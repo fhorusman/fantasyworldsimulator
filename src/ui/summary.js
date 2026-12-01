@@ -126,6 +126,10 @@ export function summarize(sim, from, to) {
   if (f.clashes.length) edge.push(`${plural(f.clashes.length, 'border clash', 'border clashes')} without war. `);
   if (f.raids || f.monsterRaids) edge.push(`${plural(f.raids, 'raid')} by soldiers and ${plural(f.monsterRaids, 'monster raid')} struck outlying places.`);
   if (edge.length) lines.push(['Frontiers', edge]);
+  const money = {};
+  for (const e of c.list) if (e.cat === 'economy') money[e.sub] = (money[e.sub] || 0) + 1;
+  const purse = [money.bankrupt && plural(money.bankrupt, 'treasury', 'treasuries') + ' ran dry', money.tax && plural(money.tax, 'crushing tax', 'crushing taxes') + ' laid', money.debase && plural(money.debase, 'coin') + ' debased', money.default && plural(money.default, 'debt') + ' refused', money.ransom && plural(money.ransom, 'captive') + ' ransomed', money.brigands && plural(money.brigands, 'band') + ' of masked raiders'].filter(Boolean);
+  if (purse.length) lines.push(['Treasury', [`${purse.join(', ')}.`]]);
   const calamity = Object.entries(c.disasters).sort((x, y) => y[1] - x[1]).map(([k, n]) => plural(n, ...(DISASTER[k] || DISASTER.other)));
   if (calamity.length) lines.push(['Calamity', [`${calamity.join(', ')}.`]]);
   const monsters = [];

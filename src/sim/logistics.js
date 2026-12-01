@@ -4,6 +4,7 @@
 // weeks of food and otherwise lives off settled land or off supply by water; fleets are slow to gather.
 import { GW, GH, N, CELL, B } from '../gen/constants.js';
 import { RACES } from './defs.js';
+import { spend } from './finance.js';
 
 const K = 4; // a travel block is 4 x 4 cells (40 km)
 const MARCH = 20, SAIL = 110, SWIM = 60, ENVOY = 2.2; // km a day; envoys travel light
@@ -218,8 +219,9 @@ export function navies(sim) {
     const want = dockTarget(r, ports);
     const had = r.ships >= 6;
     if (r.ships < want) {
-      const build = Math.min(want - r.ships, Math.max(1, Math.ceil(want * 0.14)), Math.floor(r.treasury * 0.4));
-      if (build > 0) { r.ships += build; r.treasury -= build * 0.6; }
+      const hull = 1.5 * (r.price || 1); // shipwrights are paid from the treasury
+      const build = Math.min(want - r.ships, Math.max(1, Math.ceil(want * 0.14)), Math.floor(Math.max(0, r.treasury) * 0.4 / hull));
+      if (build > 0) { r.ships += build; spend(sim, r, 'navy', build * hull); }
     } else if (r.ships > want * 1.3) r.ships = Math.ceil(r.ships * 0.95); // hulls rot without crews
     if (!had && r.ships >= 6 && sim.year > 5 && !r.sailed) {
       r.sailed = sim.year;

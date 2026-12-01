@@ -9,6 +9,7 @@ import { titleFor, fullName } from './realms.js';
 import { envoy, approach } from './logistics.js';
 import { RESOURCES } from '../gen/features.js';
 import { temperOf } from './rulers.js';
+import { earn, spend, transferGold } from './finance.js';
 
 export function opinion(sim, a, b) {
   if (a.id === b.id) return 100;
@@ -159,7 +160,7 @@ export function diplomacy(sim) {
       }
     } else if (act === 'gift') {
       if (a.treasury < 40) continue;
-      a.treasury -= 25; b.treasury += 25; addOpinion(sim, b, a, 10);
+      transferGold(sim, a, b, 25, 'gifts', 'other'); addOpinion(sim, b, a, 10);
       const gift = rng.pick(['a pair of white hounds', 'chests of spice', 'a song composed for the occasion', 'fine horses', 'a relic returned after many years', 'a masterwork clock', 'pearls and amber']);
       sim.log({ cat: 'diplomacy', sub: 'gift', title: `Envoys of ${a.name} visit ${b.name}`, text: `An embassy from ${a.name} presented ${gift} to the court of ${b.name}.`, realms: [a.id, b.id], importance: 1, fields: [['Gift', gift], far], route: way.path });
     } else if (act === 'tribute') {
@@ -168,7 +169,7 @@ export function diplomacy(sim) {
       const submits = soldiersOf(sim, a) > soldiersOf(sim, b) * (rb && rb.martial > 0.6 ? 3.6 : 2.4) * nerve;
       if (submits) {
         const sum = Math.round(b.treasury * 0.4);
-        b.treasury -= sum; a.treasury += sum; grievance(sim, b, a, 14, 'tribute');
+        transferGold(sim, b, a, sum, 'tribute'); grievance(sim, b, a, 14, 'tribute');
         const id = sim.log({ cat: 'diplomacy', sub: 'tribute', title: `${b.name} pays tribute to ${a.name}`, text: `Under threat of arms, ${b.name} sent ${sum} crowns of tribute to ${a.name}.`, realms: [a.id, b.id], importance: 2, fields: [['Demanded by', a.name], ['Paid', `${sum} crowns`], ['Answer', 'Accepted'], far], route: way.path });
         b.grievances[a.id].event = id;
       } else {
@@ -259,8 +260,7 @@ function vassalTribute(sim) {
     if (a.overlord == null) continue;
     const lord = sim.realms[a.overlord];
     if (!lord.alive) { a.overlord = null; continue; }
-    const t = a.treasury * 0.08;
-    a.treasury -= t; lord.treasury = Math.min(4000, lord.treasury + t);
+    transferGold(sim, a, lord, Math.max(0, a.treasury) * 0.08, 'tribute');
   }
 }
 
@@ -313,8 +313,8 @@ function gnomeCaravans(sim) {
   for (const a of sim.aliveRealms()) {
     if ((a.race !== 'gnome' && a.race !== 'birdman') || !rng.chance(0.03) || a.trade.size < 1) continue;
     const partners = [...a.trade].sort((x, y) => x - y).map((i) => sim.realms[i]);
-    for (const p of partners) { p.treasury = Math.min(4000, p.treasury + 60); addOpinion(sim, p, a, 5); }
-    a.treasury = Math.min(4000, a.treasury + 40 * partners.length);
+    for (const p of partners) { earn(sim, p, 'trade', 60); addOpinion(sim, p, a, 5); }
+    earn(sim, a, 'trade', 40 * partners.length);
     const what = a.race === 'gnome' ? 'Grand Fair of Contraptions' : 'Great Sky Caravan';
     const cap = sim.capital(a);
     sim.log({ cat: 'diplomacy', sub: 'fair', title: `${what} of ${a.name}`, text: `${a.name} hosted traders from ${partners.map((p) => p.name).join(', ')}, and coin flowed in every direction.`, settlements: cap ? [cap.id] : [], realms: [a.id, ...partners.map((p) => p.id)], importance: 1, fields: [['Host', a.name], ['Partners', String(partners.length)]] });
@@ -322,7 +322,7 @@ function gnomeCaravans(sim) {
 }
 
 export const reasonText = (r) => ({
-  forest: 'the burning and felling of forests', mining: 'over-mining on its borders', clash: 'blood spilled in border clashes', raid: 'raids on its people', insult: 'an insult that demands blood', hunting: 'settlers on sacred hunting grounds', land: 'settlers on its land', secession: 'the secession of its own lands', claim: 'rival claims to the same lands', tribute: 'a quarrel over tribute', faith: 'the blood of martyrs', conquest: 'the memory of conquered towns',
+  forest: 'the burning and felling of forests', mining: 'over-mining on its borders', clash: 'blood spilled in border clashes', raid: 'raids on its people', insult: 'an insult that demands blood', hunting: 'settlers on sacred hunting grounds', land: 'settlers on its land', secession: 'the secession of its own lands', claim: 'rival claims to the same lands', tribute: 'a quarrel over tribute', faith: 'the blood of martyrs', conquest: 'the memory of conquered towns', brigands: 'bandits and pirates in its pay', enslaved: 'its people carried off and sold as slaves', captive: 'a captive put to death for an unpaid ransom',
 }[r] || 'old hatreds');
 
 export { enemies, isForestBiome, B, domainOf };

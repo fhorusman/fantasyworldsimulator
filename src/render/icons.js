@@ -220,12 +220,14 @@ const SYM = {
   fist: (p) => { p.line([[-12, 22], [-12, -22]], 5, '#fff'); p.poly([[-12, -21], [19, -12], [-12, -1]], '#fff', INK, 2); },
   mask: (p) => { p.poly([[-18, -17], [0, -12], [18, -17], [15, 8], [0, 21], [-15, 8], [-18, -17]], '#fff'); for (const x of [-7.5, 7.5]) p.rect(x - 4, -5, 8, 5, INK, INK, 1); p.line([[-7, 9], [0, 12], [7, 9]], 3, INK); },
   temple: (p) => { p.poly([[-21, -5], [0, -19], [21, -5], [-21, -5]], '#fff'); for (const x of [-13, 0, 13]) p.rect(x - 3.5, -5, 7, 19, '#fff', INK, 2); p.rect(-22, 14, 44, 6, '#fff', INK, 2); },
+  coins: (p) => { for (const [x, y] of [[-9, 13], [-9, 4], [-9, -5], [9, 13], [9, 4]]) p.oval(x, y, 11, 5, '#fff', INK, 2.4); p.oval(4, -14, 9, 9, '#fff', INK, 2.4); },
+  chain: (p) => { for (const [x, y] of [[-14, 12], [0, 0], [14, -12]]) p.oval(x, y, 10, 7, null, '#fff', 5); },
   home: (p) => { p.poly([[-20, -1], [0, -20], [20, -1], [14, -1], [14, 19], [-14, 19], [-14, -1], [-20, -1]], '#fff'); },
 };
 
 export const SYMBOLS = Object.keys(SYM);
-export const EVENT_SYM = { war: 'swords', battle: 'burst', peace: 'dove', disaster: 'quake', stampede: 'claw', monster: 'claw', diplomacy: 'scroll', legend: 'star', rise: 'crown', fall: 'broken', politics: 'fist', court: 'mask', religion: 'temple', settlement: 'home' };
-export const SUB_SYM = { wildfire: 'flame', earthquake: 'quake', eruption: 'flame', tsunami: 'wave', flood: 'wave', hurricane: 'storm', drought: 'sun', winter: 'snow', plague: 'skull', famine: 'skull', rift: 'quake', marriage: 'rings', raid: 'swords', slain: 'swords', undead: 'skull', lich: 'skull', abdication: 'crown', council: 'crown', epithet: 'star' };
+export const EVENT_SYM = { war: 'swords', battle: 'burst', peace: 'dove', disaster: 'quake', stampede: 'claw', monster: 'claw', diplomacy: 'scroll', legend: 'star', rise: 'crown', fall: 'broken', politics: 'fist', court: 'mask', religion: 'temple', settlement: 'home', economy: 'coins' };
+export const SUB_SYM = { wildfire: 'flame', earthquake: 'quake', eruption: 'flame', tsunami: 'wave', flood: 'wave', hurricane: 'storm', drought: 'sun', winter: 'snow', plague: 'skull', famine: 'skull', rift: 'quake', marriage: 'rings', raid: 'swords', slain: 'swords', undead: 'skull', lich: 'skull', abdication: 'crown', council: 'crown', epithet: 'star', ransom: 'chain', captive: 'chain', brigands: 'mask' };
 export const eventSymbol = (e) => SUB_SYM[e.sub] || EVENT_SYM[e.cat] || 'star';
 const RES_SYM = { iron: 'ore', copper: 'ore', silver: 'ore', gold: 'ore', mithril: 'ore', coal: 'ore', marble: 'ore', obsidian: 'ore', salt: 'ore', peat: 'ore', gems: 'gem', amber: 'gem', timber: 'timber', fish: 'fish', pearls: 'pearl', furs: 'fur', spice: 'herb', herbs: 'herb', horses: 'horse', basin: 'wheat', mana: 'mana' };
 export const resourceSymbol = (kind) => RES_SYM[kind] || 'ore';

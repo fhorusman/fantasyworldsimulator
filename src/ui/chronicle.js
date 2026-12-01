@@ -8,6 +8,7 @@ import { esc, num, img, link } from './html.js';
 import { eventRow } from './inspector.js';
 import { cover, coverWord, ROOT_POP, ROOT_YEARS } from '../sim/frontiers.js';
 import { useWorld, withRulers } from './people.js';
+import { TAXES } from '../sim/finance.js';
 import { summarize, gist, periodRange, periodOf, periodTitle } from './summary.js';
 
 export const PAGE = 12;
@@ -174,6 +175,19 @@ export function matters(sim) {
     const status = c.council ? 'A council rules in the crowned head’s name' : doubt ? (ruledByStrength(r) ? 'The tribes speak of a challenge' : r.legitimacy < 50 || r.stability < 45 ? 'The lords are muttering about abdication' : 'Doubts about fitness to rule') : 'Broken by strain';
     out.push({ key: `court:${r.id}`, group: 'Courts', scope: `realm:${r.id}`, title: `The court of ${sim.rulerTitle(r)}`, icon: eventSpec({ cat: 'court' }), status, ids: c.record.length ? c.record : r.history,
       body: `<p>${link('realm', r.id, r.name)}</p><p class="sub">${esc(traitNames(c).join(', '))}</p>` });
+  }
+  // empty treasuries and prisoners waiting for their ransom
+  for (const r of sim.aliveRealms()) {
+    if (!r.broke) continue;
+    const m = r.memory.bankrupt;
+    out.push({ key: `purse:${r.id}`, group: 'Treasuries', scope: `realm:${r.id}`, title: `The empty treasury of ${r.name}`, icon: eventSpec({ cat: 'economy' }), status: `${r.broke} year${r.broke === 1 ? '' : 's'} of unpaid bills · taxes ${TAXES[r.tax ?? 1].label.toLowerCase()}`, ids: m ? [m.event] : r.history, show: m?.event,
+      body: `<p>${link('realm', r.id, r.name)} owes ${num(r.debt || 0)} crowns. Soldiers desert while their pay is owed.</p>` });
+  }
+  for (const id of sim.captives || []) {
+    const c = sim.chars[id], q = c.captive;
+    if (!q || !c.alive) continue;
+    out.push({ key: `captive:${id}`, group: 'Treasuries', scope: `realm:${q.from}`, title: `${c.name} held for ransom`, icon: { t: 'seal', sym: 'chain', color: CATS.economy.color }, status: `Prisoner of ${sim.realms[q.by].name} since year ${q.year}`, ids: [q.event], show: q.event,
+      body: `<p>${withRulers(sim.events[q.event].title)}: a captive of ${link('realm', q.by, sim.realms[q.by].name)}, waiting for ${link('realm', q.from, sim.realms[q.from].name)} to pay.</p>` });
   }
   out.push(...frontierMatters(sim));
   for (const w of sim.wonders) {

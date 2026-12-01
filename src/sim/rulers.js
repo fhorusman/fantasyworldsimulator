@@ -7,6 +7,7 @@ import { newCharacter, crown, kill, splinter, titleFor, fullName } from './realm
 import { addOpinion, grievance, leaveAlliance, contacts } from './diplomacy.js';
 import { activeWarsOf, atWar } from './war.js';
 import { ruledByStrength, challenge } from './tribal.js';
+import { earn, spend } from './finance.js';
 
 const blank = () => Object.fromEntries([...SCALES.map((k) => [k, 1]), ...SUMS.map((k) => [k, 0])]);
 function blend(...parts) {
@@ -33,7 +34,7 @@ export const cripple = (c) => (c.traits || []).reduce((t, k) => t + TRAITS[k].cr
 export function temperOf(sim, realm) {
   const c = sim.chars[realm.ruler];
   if (!c?.temper) return NEUTRAL;
-  if (realm.race !== 'undead' && isChild(sim, c)) return REGENCY;
+  if (realm.race !== 'undead' && (isChild(sim, c) || c.captive)) return REGENCY; // a captive ruler's kin govern meanwhile
   return c.council ? COUNCIL : c.temper;
 }
 
@@ -175,13 +176,13 @@ export const DECISIONS = [
   }),
   D('tax', (c) => w(c, { greedy: 3, spendthrift: 1, wealth: 1 }), ({ sim, realm, who, places }) => {
     const take = Math.round(60 + realm.population * 0.0012);
-    realm.treasury = Math.min(4000, realm.treasury + take); realm.corruption = Math.min(100, realm.corruption + 2);
+    earn(sim, realm, 'tax', take); realm.corruption = Math.min(100, realm.corruption + 2);
     for (const s of places) s.unrest = Math.min(100, s.unrest + 8);
     return { title: `${realm.name} groans under a new levy`, text: `${who} laid a fresh tax on ${sim.rng.pick(['hearths', 'salt', 'windows', 'bridges', 'weddings', 'boats and carts'])} and gathered ${take.toLocaleString('en-US')} crowns.`, effect: 'Treasury up; unrest and corruption up' };
   }),
-  D('largesse', (c) => w(c, { generous: 3, idealist: 1, concord: 0.4 }), ({ realm, who, places }) => {
+  D('largesse', (c) => w(c, { generous: 3, idealist: 1, concord: 0.4 }), ({ sim, realm, who, places }) => {
     if (realm.treasury < 140) return null;
-    realm.treasury -= 110; realm.legitimacy = Math.min(100, realm.legitimacy + 7);
+    spend(sim, realm, 'gifts', 110); realm.legitimacy = Math.min(100, realm.legitimacy + 7);
     for (const s of places) { s.unrest *= 0.75; s.stores = Math.min(1, s.stores + 0.15); }
     return { title: `${realm.name} receives the ruler’s bounty`, text: `${who} opened the treasury, filled the town granaries and forgave old debts.`, effect: '110 crowns spent; calmer, better-fed towns' };
   }),
@@ -196,13 +197,13 @@ export const DECISIONS = [
   D('pilgrimage', (c) => w(c, { pious: 2.5, devout: 2, devotion: 1 }), ({ sim, realm, c, who }) => {
     const god = sim.gods[sim.religions[realm.religion].god];
     const cost = Math.min(realm.treasury, 60);
-    realm.treasury -= cost; realm.legitimacy = Math.min(100, realm.legitimacy + 8); realm.stability -= 2; c.stress = Math.max(0, c.stress - 20);
+    spend(sim, realm, 'court', cost); realm.legitimacy = Math.min(100, realm.legitimacy + 8); realm.stability -= 2; c.stress = Math.max(0, c.stress - 20);
     return { title: `${fullName(c)} goes on pilgrimage`, text: `${who} left the cares of rule to walk barefoot to the oldest shrine of ${god.name}.`, effect: 'Legitimacy up; strain eased; affairs wait' };
   }),
   D('feast', (c) => w(c, { spendthrift: 2.5, alcoholic: 1.5, revel: 2 }), ({ sim, realm, c, who }) => {
     const cost = Math.round(Math.min(realm.treasury, 70 + realm.treasury * 0.2));
     if (cost < 40) return null;
-    realm.treasury -= cost; c.stress = Math.max(0, c.stress - 25); realm.corruption = Math.min(100, realm.corruption + 1);
+    spend(sim, realm, 'festivals', cost); c.stress = Math.max(0, c.stress - 25); realm.corruption = Math.min(100, realm.corruption + 1);
     return { title: `A ruinous festival in ${realm.name}`, text: `${who} held ${sim.rng.pick(['a month of banquets', 'a tournament no one had asked for', 'a masque with a thousand lanterns', 'a hunt followed by forty nights of drinking'])}, at a cost of ${cost.toLocaleString('en-US')} crowns.`, effect: 'Treasury drained; strain eased' };
   }),
   D('decree', (c) => w(c, { maniac: 5 }), ({ sim, realm, who }) => {
@@ -220,7 +221,7 @@ export const DECISIONS = [
   D('walls', (c) => w(c, { cautious: 2.5, timid: 2.5, paranoid: 1, guarded: 2, blood: 0.5 }), ({ sim, realm, who, places }) => {
     const s = pickPlace(sim, places.filter((p) => p.walls < 2 && p.pop > 300));
     if (!s || realm.treasury < 120) return null;
-    realm.treasury -= 90; s.walls++; sim.version.places++;
+    spend(sim, realm, 'forts', 90); s.walls++; sim.version.places++;
     return { title: `New walls rise at ${s.name}`, text: `Fearing what may come, ${who} spent the year’s savings on ditches, gates and stone at ${s.name}.`, settlements: [s.id], importance: 1, effect: 'The town is harder to take' };
   }),
   D('amnesty', (c) => w(c, { merciful: 3, idealist: 0.5 }), ({ realm, who, places }) => {
@@ -241,7 +242,7 @@ export const DECISIONS = [
     const o = sim.rng.pick(needy);
     if (!o) return null;
     const woe = woeOf(sim, o);
-    realm.treasury -= 80; o.treasury = Math.min(4000, o.treasury + 60); addOpinion(sim, o, realm, 18);
+    spend(sim, realm, 'gifts', 80); earn(sim, o, 'other', 60); addOpinion(sim, o, realm, 18);
     for (const s of sim.placesOf(o)) s.stores = Math.min(1, s.stores + 0.2);
     return { title: `${realm.name} sends relief to ${o.name}`, text: `Hearing of the ${woe.word} in ${o.name}, ${who} sent grain, healers and silver, asking nothing in return.`, realms: [realm.id, o.id], causes: [woe.m.event], effect: 'Warmer relations; the neighbour recovers' };
   }),
@@ -294,7 +295,7 @@ function yearNews(sim) {
 
 function happenings(sim, realm, c, news) {
   const t = c.tally, got = { ...news.of(realm.id) };
-  for (const k of ['victory', 'defeat', 'famine', 'plague', 'disaster', 'uprising', 'coup', 'scandal', 'beast', 'lastLoss', 'wonder']) {
+  for (const k of ['bankrupt', 'victory', 'defeat', 'famine', 'plague', 'disaster', 'uprising', 'coup', 'scandal', 'beast', 'lastLoss', 'wonder']) {
     const m = realm.memory[k];
     if (m && m.year === sim.year) got[k] = m.event;
   }
@@ -310,6 +311,7 @@ function happenings(sim, realm, c, news) {
     if (winners.includes(realm.id)) {
       t.won++; got.victory ??= war.endEvent;
       t.taken += war.captured.filter((q) => q.to === realm.id && sim.settlements[q.s].realm === realm.id).length;
+      t.sacked = (t.sacked || 0) + (war.sacked || []).filter((q) => q.by === realm.id).length;
       if (war.saviour === c.id) t.saved++;
     } else if (losers.includes(realm.id)) { t.lost++; got.defeat ??= war.endEvent; }
   }
@@ -318,7 +320,7 @@ function happenings(sim, realm, c, news) {
   return got;
 }
 
-const STRAIN = { defeat: 28, lastLoss: 12, famine: 12, plague: 16, disaster: 7, uprising: 20, coup: 30, scandal: 8, beast: 10, grief: 36 };
+const STRAIN = { bankrupt: 14, defeat: 28, lastLoss: 12, famine: 12, plague: 16, disaster: 7, uprising: 20, coup: 30, scandal: 8, beast: 10, grief: 36 };
 function strain(sim, c, got) {
   let add = Object.entries(STRAIN).reduce((s, [k, v]) => s + (k in got ? v : 0), 0);
   // acting against one's own nature costs the most
@@ -599,9 +601,9 @@ export function reign(sim) {
     shiftMood(sim, realm, c, got);
     compose(c);
     if (!fixed && forced(sim, realm, c)) continue;
-    christen(sim, realm, c, 0.12);
+    christen(sim, realm, c, 0.14);
     const places = sim.placesOf(realm);
-    if (places.length && !c.council) decide(sim, realm, c, places);
+    if (places.length && !c.council && !c.captive) decide(sim, realm, c, places);
     realm.stability = clamp(realm.stability, 0, 100); realm.legitimacy = clamp(realm.legitimacy, 0, 100);
   }
 }

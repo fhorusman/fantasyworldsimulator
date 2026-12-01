@@ -9,6 +9,7 @@ import { temperOf } from './rulers.js';
 import { soldiersOf, activeWarsOf, atWar } from './war.js';
 import { suitability, spacingOk, foundColony, capacity, destroy, transfer, aroundCell, MAX_SETTLEMENTS } from './settlements.js';
 import { canSettle, campaign } from './logistics.js';
+import { afford, spend } from './finance.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -205,6 +206,9 @@ export function claims(sim) {
     if (sim.recall(realm, 'overrun', 8)) brake *= 0.6 + Math.max(0, daring) * 0.5;
     // nearly every people wants more ground, the restless ones more often
     if (!rng.chance((def.expansion * 0.7 + 0.18) * temper.settle * 0.3 * brake * clamp(1 - total / (MAX_SETTLEMENTS * 0.98), 0.04, 1))) continue;
+    // pioneers need tools, seed and a stockade, paid by the crown
+    const cost = 45 * (realm.price || 1);
+    if (!afford(sim, realm, cost)) continue;
     const src = rng.pick(sources);
     const far = realm.race === 'merfolk' || realm.race === 'birdman' ? 28 : 21;
     // open ground is sought first; a village inside the borders is the fallback
@@ -256,6 +260,7 @@ export function claims(sim) {
       s = raisePost(sim, realm, src, best.c, best.w.why);
       if (s.founded === sim.year) ev = claimEvent(sim, realm, s, src, s.came, best.w.why, where);
     }
+    spend(sim, realm, 'posts', cost);
     total++;
     if (holder && holder.alive) {
       const g = sim.grievance(holder, realm, holder.race === 'beastman' ? 30 : 16, holder.race === 'beastman' ? 'hunting' : 'land');

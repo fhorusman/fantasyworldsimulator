@@ -8,6 +8,7 @@ import { LIFESPAN, BODY, DIET, BROOD, natureLine } from '../sim/peoples.js';
 import { TRAITS, CREEDS, MOODS } from '../sim/traits.js';
 import { CAUSES } from '../sim/causes.js';
 import { GATHER_EVERY } from '../sim/tribal.js';
+import { TAXES } from '../sim/finance.js';
 
 const badge = (sym, ring = '#6b5636', tint) => ({ t: 'badge', sym, ring, ...(tint ? { tint } : {}) });
 const town = (tier, kind = 'town', color = '#b5432f') => ({ t: 'settlement', race: 'human', tier, kind, color });
@@ -130,7 +131,7 @@ export const SECTIONS = [
     E('legitimacy', 'Legitimacy', 'How rightful people think the ruler is, 0 to 100.', 'A coup becomes possible below 44 when stability is also under 55 and an ambitious general is at hand.'),
     E('corruption', 'Corruption', 'How much wealth and justice leak away, 0 to 100.', 'Cuts tax income. Above 62 it can break out as scandal, and it can feed revolt and schism.'),
     E('weariness', 'War weariness', 'How tired of fighting the realm is.', 'Grows with losses. A weary realm will not start new wars and seeks peace.'),
-    E('treasury', 'Treasury', 'Crowns in the realm’s coffers, up to 4,000.', 'Filled by tax (less corruption), trade and mines; drained by soldiers’ pay, gifts, tribute and hired help.', { match: ['crowns'] }),
+    E('treasury', 'Treasury', 'Crowns in the realm’s coffers, up to 4,000.', 'Filled by taxes, trade, mines, tribute and plunder; emptied by soldiers’ pay, the fleet, the court, war, building and festivals. Without money a realm cannot raise posts, forts, ships or public works, and an empty treasury leaves soldiers unpaid. See “Treasury and taxes”.', { match: ['crowns'] }),
     E('prestige', 'Prestige', 'Fame of the realm.', 'Won by victories, heroes, wonders and size; it slowly fades.'),
     E('territory', 'Territory', 'Land and water the realm claims, in square kilometres.', ''),
     E('settlements', 'Settlements', 'The towns, villages and forts a realm holds.', 'A realm with none left has fallen.'),
@@ -157,6 +158,23 @@ export const SECTIONS = [
     E('peace', 'Peace', 'The end of a war, by victory or by agreement.', 'A victor may take land, tribute or vassals.', { icon: seal('dove', CATS.peace.color) }),
   ] },
 
+  { id: 'economy', title: 'Treasury and taxes', entries: [
+    E('taxes', 'Taxes', 'What the realm takes from its people each year: light, fair, heavy or crushing.', `${TAXES.map((t) => `${t.label}: ${t.text}`).join(' ')} Tax is paid by the working age, less what corrupt officials skim. Heavy and crushing taxes raise unrest every year, and crushing ones make uprisings far likelier.`, { match: ['tax', 'light', 'fair', 'heavy', 'crushing'] }),
+    E('upkeep', 'Upkeep', 'The bills a realm must pay every year whatever its ruler wants.', 'Soldiers’ pay, the war chest in wartime, ships, frontier posts and forts, the court, and interest on debts. Prices raise them all.', { match: ['soldiers’ pay', 'war chest', 'interest', 'recruiting'] }),
+    E('prices', 'Prices', 'How dear things are in the realm, 100% being usual.', 'They climb when granaries are bare, in wartime and after the coin is debased, making every bill bigger.'),
+    E('debt', 'Debts', 'Money a court has borrowed from lenders.', 'Lenders allow about three years of revenue, less to a ruler of doubtful legitimacy. Interest is about 8% a year. Careful courts pay debts back in good years.', { match: ['debts', 'owes', 'borrowed', 'lenders'] }),
+    E('bankrupt', 'Empty treasury', 'The coffers are bare and no one will lend more, so the year’s bills go unpaid.', 'Unpaid soldiers desert, so the army shrinks; stability and legitimacy fall; a realm at war tires of it quickly and is likely to lose; public works fall into ruin. The ruler suffers strain. Most rulers answer by raising taxes, which can bring revolt.', { icon: seal('coins', CATS.economy.color), match: ['the treasury is empty and bills go unpaid'] }),
+    E('purse', 'How a court keeps the purse', 'Careful, steady, careless or reckless; and stingy, measured, open-handed or lavish.', 'Wisdom and traits decide it. A careful ruler keeps a reserve, changes taxes early and by a little, repays debts and will not start a war it cannot pay for. A careless one notices only when the coffers are bare, then raises taxes too far. A lavish court spends on festivals and works and may borrow for them; a stingy one saves, but its towns develop slowly.', { match: ['keeps the purse', 'careful', 'steady', 'careless', 'reckless', 'stingy', 'measured', 'open-handed', 'lavish'] }),
+    E('levy', 'Under arms', 'How many of the people able to fight the realm keeps as soldiers, 100% being usual.', 'More in wartime and next to hostile neighbours, which costs recruiting money and pay; fewer when soldiers cannot be paid and desert.', { match: ['levy'] }),
+    E('works', 'Public works', 'Granaries, paved roads and bridges, a market hall, an aqueduct and cisterns, schools and hospices: built one after another in a town when the court pays for them.', 'Each one lets the town feed 4% more people, adds 4% to its taxes and calms it a little. A town can hold one more than its size rank (a capital two more). They decay when the treasury is empty and suffer when the town is sacked.', { match: ['public works', 'granaries'] }),
+    E('festival', 'Festival', 'Fairs, games and feasts paid for by the court.', 'Raises stability and legitimacy and calms the towns. Lavish courts hold them often and grandly, sometimes on borrowed money.', { match: ['festivals'] }),
+    E('plunder', 'Plunder', 'Silver and goods carried off by a victorious army.', 'A raid brings a little, a captured town more, and a sacked town most, above all a capital with the treasury inside. Greedy or penniless rulers sack captured towns more often.', { match: ['lost to plunder', 'ransack'] }),
+    E('ransom', 'Ransom', 'Gold paid to free a commander or ruler taken captive in battle.', 'A beaten general or ruler may be taken alive. A ruler’s ransom is far dearer. Courts pay if they can and value the captive; a ruler in captivity is replaced by a regency meanwhile. Captives no one pays for may be freed, or put to death by a cruel captor, which leaves a lasting grudge.', { icon: seal('chain', CATS.economy.color), syms: ['chain'], match: ['ransoms', 'held for ransom', 'prisoners', 'captive'] }),
+    E('slaves', 'Sold as slaves', 'Townsfolk carried off by raiders or conquerors and sold.', 'Orcs, lizardfolk and beastmen do it most, gentle peoples hardly ever; cruel and greedy rulers more, merciful and just ones almost never. The victims’ realm holds a grudge.', { match: ['slaves sold', 'slaves'] }),
+    E('brigands', 'Masked raiders', 'Soldiers sent out as bandits or pirates to rob a neighbour’s merchants in secret.', 'Penniless, greedy or cruel rulers do it. If the trick comes out, the victim has a lawful cause for war.', { icon: seal('mask', CATS.economy.color), match: ['bandits', 'pirates', 'in the pay of'] }),
+    E('debase', 'Debased coin', 'Silver cut with lead in the royal mint.', 'Brings quick money, but prices rise for 15 years, trade earns less and corruption grows.', { match: ['coin debased'] }),
+    E('default', 'Refusing the debts', 'A ruler declares the crown’s debts void.', 'The debts vanish, but no lender will help the realm for 30 years and legitimacy falls.'),
+  ] },
   { id: 'causes', title: 'Causes of war and succession', entries: [
     E('war-cause', 'Kind of cause', 'Every war is declared for a reason. Most are ones the world accepts as lawful: winning back lost towns, avenging raids, a claim to a throne, defending an ally.', 'A ruler weighs every reason they have and names the strongest, preferring a lawful one. Wars of plain ambition are less likely, and every court nearby thinks worse of the realm that wages one. After a long peace, restless captains make any war more likely, and in a quiet age, when fewer wars have broken out over the last ten years than the world’s warlike peoples usually start, rulers grow bolder and take worse odds (and a little more careful when there are more).', { match: ['causes of war'] }),
     ...Object.entries(CAUSES).map(([k, c]) => E(`cause-${k}`, c.label, c.text, c.just ? 'Counted as a lawful cause.' : 'Not counted as a lawful cause: neighbours grow warier of the attacker.')),
@@ -262,6 +280,7 @@ export const SECTIONS = [
     cat('court', 'The lives of rulers: changes of character, decisions and nicknames.', 'Hidden from the map unless switched on under Layers.', 'mask'),
     cat('religion', 'Faiths spreading, splitting and working miracles.', '', 'temple'),
     cat('settlement', 'Towns founded, grown, emptied or resettled.', '', 'home'),
+    cat('economy', 'Money matters: crushing taxes, empty treasuries, debased coin, ransoms, great festivals and works, and raiders in a ruler’s secret pay.', '', 'coins'),
     E('causes', 'Caused by and Led to', 'Links between records: what brought an event about and what followed.', 'History is a chain of causes; follow it in either direction.', { match: ['caused by', 'led to'] }),
     E('markers', 'Event markers', 'Round seals on the map showing where recent things happened.', 'Choose how many years and which kinds under Layers.', { icon: seal('swords'), group: 'events', match: ['event markers', 'event markers on the map'] }),
   ] },

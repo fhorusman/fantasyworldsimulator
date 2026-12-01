@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.7)
+# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.8)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
@@ -13,7 +13,11 @@ page rebuilt and republished, source archive saved, this file and CHANGELOG.md u
 Every checkpoint is labelled. Stage N is released as version 1.N; a fix between stages is 1.N.1.
 The number is set in `src/version.js`, shown in the page, and used in file names and publish labels.
 
-Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon).
+Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon), [C] third request (1 Dec),
+[D] fourth request (1 Dec, the economy).
+
+Stage 8 was split on 1 Dec 2026: the economy stayed stage 8 (1.8); technology, faith and magic became
+stage 9 (1.9), and the stages after it moved up by one.
 
 ## Overview
 | Stage | Theme | Needs | Version | Status |
@@ -25,12 +29,13 @@ Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon
 | 5 | Land claims, frontiers, garrisons | 4 | 1.5 | Done |
 | 6 | Causes of war and succession | 4 | 1.6 | Done |
 | 7 | Racial traits and demographics | - | 1.7 | Done |
-| 8 | Economy; technology, faith and magic | - | 1.8 | Next |
-| 9 | Merchants, guilds, slavery | 8 | 1.9 | To do |
-| 10 | Mercenaries, pirates, bandits | 5, 8, 9 | 1.10 | To do |
-| 11 | Apex monsters | - | 1.11 | To do |
-| 12 | Demon king and global disasters | 5, 11 | 1.12 | To do |
-| 13 | Biographies, wonders, final balance | 4, 11, 12 | 1.13 | To do |
+| 8 | Economy: taxes, upkeep, debt, plunder, ransom | 4, 5 | 1.8 | Done |
+| 9 | Technology, faith and magic | 8 | 1.9 | Next |
+| 10 | Merchants, guilds, slavery | 8 | 1.10 | To do |
+| 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | To do |
+| 12 | Apex monsters | - | 1.12 | To do |
+| 13 | Demon king and global disasters | 5, 12 | 1.13 | To do |
+| 14 | Biographies, wonders, final balance | 4, 12, 13 | 1.14 | To do |
 
 Version 1.0 was the first release.
 
@@ -105,37 +110,127 @@ Tag [C]: third request (1 Dec 2026), the basic requirements for this stage.
   a town to a post (`pioneers` in `src/sim/frontiers.js`).
 - Done when: traits shown in the interface and used by the simulation (incl. ruler traits).
 
-## Stage 8 - Wealth and power
+## Stage 8 - Economy (done, v1.8)
 - [A] Economic system (income, upkeep, prices).
+- [D] Money pays for expansion (frontier posts), armies on land (the levy) and at sea (ships), war campaigns
+  (the war chest), settlement development and public facilities (public works), festivals and more.
+  Without money none of it can be done; a realm that does it anyway fails when the treasury is empty.
+- [D] An empty treasury leads to higher taxes, and taxes lead to peasant uprisings.
+- [D] A spendthrift ruler can bring the realm to crisis; a stingy one develops it slowly; a wise ruler keeps
+  the balance and a foolish one cannot.
+- [D] Other incomes: raiding other realms, robbing merchants while posing as bandits or pirates, ransoming
+  prisoners of war (most of all those of high rank), sacking cities, selling slaves. Stage 10 (slavery,
+  trade) and stage 11 (mercenaries, pirates, bandits) build on these.
+- Done when: the purse follows the ruler in a test (careless courts go broke more often, crushing taxes
+  bring more revolts, stingy courts build less), and every new income occurs.
+
+## Stage 9 - Technology, faith and magic
 - [A] Technology, faith and magic as a triangle of parameters.
 - Found in v1.2: the blessings of the sea, storm, moon and nature gods are described but have no
   effect, and mana nodes do nothing. Give them effects here and update the dictionary.
-- Done when: all three parameters affect events; armies and frontiers cost upkeep (garrisons are
-  not paid by posting yet).
+- [C] Decided: magic is rare and mighty.
 
-## Stage 9 - Trade
+### Core model [C]
+- Focus: each realm has a point inside the triangle (three shares adding up to 100%). Rulers,
+  peoples, land and events pull it around.
+- Mastery: a separate level for each corner. It grows with focus and decays when neglected.
+  Focus shows where effort goes; mastery shows how far the realm has got. Decay gives dark ages.
+
+### The three corners [C]
+| | Technology | Faith | Magic |
+|---|---|---|---|
+| Fed by | Minerals, towns, trade | Temples, gods, hardship | Mana nodes, the few gifted people |
+| Gives | Farm yield, forts, supply, ships, cheaper upkeep | Legitimacy, morale, healing, god blessings | Wards, weather, scrying, great force in battle |
+| Costs | Materials and slow building | Tithes and a powerful clergy | Mana, patronage, and mages who die |
+| Spreads by | Trade routes and capture | Migration, marriage, missionaries | Barely: master to apprentice, or a mage moving |
+| Crisis | Mines and forests run out | Schism, purge, holy war | Wild surge: blight, monsters, undead |
+
+Faith should cross the map quickly, technology should follow the travel network, and magic should
+stay local and worth fighting over.
+
+### Rare and mighty magic
+The decision is [C]; the details below are proposed starting points, open to change.
+- No everyday magic in the simulation. Magic acts through named mages, tracked as people.
+- Only a handful of great mages alive in a world at once (start tuning at about 3 to 8).
+- Magic focus cannot buy a mage. It raises the chance of finding and training one, and of keeping lore.
+- Magic mastery rests on living mages and preserved lore. A mage who dies without an apprentice
+  causes a sharp fall.
+- A mage is in one place at a time and travels like anyone else (`travel` in `src/sim/logistics.js`).
+- A great mage can decide a battle, most of all near a mana node. Counters: god-blessed champions,
+  assassins, and attacks on several places at once.
+- Mages have ambitions: they may stay loyal, leave for a rival, or seize power.
+- A great working that fails causes the wild surge.
+- Mage births, great workings, defections and deaths go in the chronicle.
+
+### Effects on the simulation [C]
+- War: no fixed rock-paper-scissors. Technology favours long campaigns and sieges, faith favours
+  defence of holy ground and crusades (160 days against 75 for ordinary war), magic favours short
+  battles near mana.
+- Land: mana nodes are a reason to claim, like mines, so border clashes happen over them.
+- Rulers: beliefs and traits pull focus (a pious ruler toward faith even when walls are needed),
+  through `temperOf`. Sudden swings cause unrest.
+- Peoples: a soft bias, not a lock (dwarves and gnomes to technology, fae and elves to magic).
+  A devout dwarf kingdom should be rare but possible.
+- Gods: sea, storm, moon and nature blessings scale with faith mastery.
+- Monsters: three ways to slay a dragon (siege engine, blessed blade, great spell), each making a
+  different legend.
+
+### Mixes and tensions [C]
+| Mix | Identity | Possible wonder |
+|---|---|---|
+| Technology + faith | Monastic engineers | Great cathedral-fortress |
+| Technology + magic | Artificers | Golems, skyships |
+| Faith + magic | Oracles and saints | Sacred grove, prophecy engine |
+| Balanced centre | Stable, rarely brilliant | Few extremes, few crises |
+
+With rare magic, wonders that need it should be one-off works tied to a particular mage.
+Tensions: clergy against mages (witch hunts), clergy against guilds (heresy trials), engineers
+against mages (mining that damages mana nodes).
+
+### Rise and fall [C]
+1. A realm specialises and grows strong.
+2. High mastery raises upkeep and the risk of that corner's crisis.
+3. The crisis or a conquest destroys the capital, and mastery drops.
+4. Knowledge stays in the ruins as relics, holy sites or sealed spells.
+5. A later hero or realm recovers it (stage 14).
+
+### Interface [C]
+- A map colour mode blending three colours by each realm's focus, with strength showing mastery;
+  one value per realm passed to the three.js terrain shader through a small data texture.
+- Mage markers on the map, since magic lives in particular people.
+- On the realm card, the triangle with a trail of where the realm has been over the centuries.
+
+### Scope
+- First pass (1.9): focus and mastery, rare mages, mana nodes, god blessings,
+  one crisis per corner.
+- Later (stage 14): wonders from mixed corners and recovery of lost knowledge.
+- Done when: all three parameters affect events; a test that forces every realm into one corner shows measurable
+  differences in wars, population and collapses; the number of great mages stays within its set
+  range over 500 years.
+
+## Stage 10 - Trade
 - [A] Merchants and guilds trading by land and sea.
 - [A] Slavery system.
 - Done when: trade routes visible; slavery and revolts occur and are recorded.
 
-## Stage 10 - Hired and lawless
+## Stage 11 - Hired and lawless
 - [A] Mercenaries: paid for with money, low loyalty, flee or betray when losing.
 - [A] Pirates and bandits (prey on trade routes and weak garrisons).
 - Done when: each occurs at a sensible rate over 500 years.
 
-## Stage 11 - Apex monsters
+## Stage 12 - Apex monsters
 - [A] Personalities: hunt people for food; rob gold for the lair (like Smaug); kidnap or curse
   princes and princesses.
 - [A] Some breed, some come back to life; a mechanism keeps their number balanced.
 - Done when: 500-year balance test.
 
-## Stage 12 - Calamities
+## Stage 13 - Calamities
 - [A] Rare, aggressive demon king or queen who commands monsters and so grows or refills an army
   quickly; can only be defeated by heroes blessed by the gods.
 - [A] Global disasters: heatwave, everlasting winter, hurricanes, mega earthquake and tsunami.
 - Done when: both occur rarely and the world can recover.
 
-## Stage 13 - Legends
+## Stage 14 - Legends
 - [A] Track legends, heroes and villains; click a name for biography, feats and accomplishments.
 - [A] Wonders of the world and legendary creations, tracked as in use, lost or destroyed.
 - Full review of every request against the finished game; final balance.
@@ -193,7 +288,7 @@ Tag [C]: third request (1 Dec 2026), the basic requirements for this stage.
 - Always true at year end: a realm's garrisons plus `realm.field` equal `realm.soldiers`. Systems
   that move or kill soldiers should change `garrison` or `field`; they are shared out again yearly.
 - `realm.stretch` (soldiers wanted / soldiers at home) and `cover(settlement)` are what mercenaries,
-  bandits (stage 10) and demon armies (stage 12) should prey upon.
+  bandits (stage 11) and demon armies (stage 13) should prey upon.
 - Settlement type `post` (900 people and 15 years to take root). Use `type === 'town'` where only
   settled places count.
 - Tests: `node test/frontiers.mjs` (about 4 minutes), `node build.mjs && node test/frontiers.cjs [phone]`.
@@ -244,7 +339,7 @@ Tag [C]: third request (1 Dec 2026), the basic requirements for this stage.
   `realm.workers`, `realm.ages` and `realm.moved` are set yearly.
 - Racism: every ruler may gain `bigot` on taking the throne (chance 0.6 x supremacy); opinion of
   other peoples drops by 8 x supremacy; minority towns gain unrest each year.
-- Stage 13 (biographies) and stage 9 (slavery) can read `supremacy` and minority unrest.
+- Stage 14 (biographies) and stage 10 (slavery) can read `supremacy` and minority unrest.
 - Tests: `node test/peoples.mjs [seeds] [years]` (age shares valid, racism common, minorities
   restless, growth follows lifespan and brood). Browser checks not run (Playwright not installed).
 - Speed: about 4% slower than 1.6 (53 against 51 ms a year, seed 7, 300 years).
@@ -254,6 +349,41 @@ Tag [C]: third request (1 Dec 2026), the basic requirements for this stage.
   wars per warlike realm 5.91 a century in years 1-200 and 4.43 in years 301-500 (75%).
 - Balance over 5 worlds, 500 years (1.6 in brackets): wars 382 (342), events 9,978 (9,902),
   settlements 502 (535), population 3.98 million (4.02), stability 54 (56), living realms 38 (34).
+
+## State after stage 8
+- `src/sim/finance.js`: the purse. Move money only through `earn` and `spend` (or `transferGold`) so it shows
+  in the ledger (`realm.book`); check `afford(sim, realm, cost)` before optional spending. `budget` runs
+  before `settle.economy` each year.
+- Realm fields: `tax` (0-3), `levy` (multiplies `soldiersOf`), `debt`, `broke` (years of unpaid bills),
+  `price`, `upkeep`, `revenue`, `debased`, `defaulted`, `enslaved`, `masked`. Settlement field `works` (0-5).
+- `prudence` and `lavishness` describe how the ruler keeps the purse; `warPurse` scales the wish for war.
+- Captives: `capture` in a lost battle, `sim.captives`, a captive ruler's realm is run as a regency
+  (`temperOf`). New grievances `brigands`, `enslaved`, `captive`; new cause of war `brigands` (lawful).
+- For stage 10: `enslave` and `slaverChance` (by people and ruler), `realm.enslaved`, `sim.slavesSold`.
+  For stage 11: `brigands` (raiders in disguise), the `mercs` and `hire` ledger lines.
+- Event category `economy` (Treasury); journal group "Treasuries" (empty treasuries, captives).
+- Tests: `node test/economy.mjs [seeds] [years]` (about 2 minutes). Browser checks not run (Playwright not installed).
+- Over three worlds, 400 years: realms of careful rulers are broke 3.5% of years, careless 6.0%, lavish
+  8.1%; crushing taxes 5.9% against 30.4%. Uprisings per 100 realm-years: light taxes 0.03, fair 0.26,
+  heavy 1.00, crushing 1.41. Public works per 100 realm-years: stingy courts 10.4, measured 13.2, lavish 22.0.
+- Balance over 5 worlds, 500 years, measured before the last small tuning (1.7 in brackets): wars 364 (382), events 10,460 (9,978),
+  settlements 453 (502), population 4.21 million (3.98), stability 54 (54), living realms 33 (38).
+  Wars per century for seeds 1, 2, 7, 42, 99: 103-106-66-62-42, 113-83-92-68-48, 107-51-38-34-36,
+  108-90-79-62-58, 112-76-56-66-65.
+- Speed: about the same as 1.7 (40-55 ms a year in one world).
+
+## Sources for the stage 9 design
+Read as search excerpts and one online book review; the books named were not read.
+- Genovese's conditions for slave revolt (review): https://www.nybooks.com/articles/1980/04/17/why-didnt-slaves-rebel/
+- Zanj rebellion: https://www.britannica.com/event/Zanj-rebellion and https://www.nmc.utoronto.ca/node/872
+- Spartacus: https://www.britannica.com/print/article/234712 and https://historycollection.com/spartacus-slave-terrorized-rome/
+- Palmares: https://EN.wikipedia.com/wiki/Palmares_(quilombo) and https://kentakepage.com/ngola-janga-or-palmares-of-brazil/
+- Mamluks: https://en.wikipedia.org/wiki/Mamluk_Sultanate
+- Black Sea and wider slave trades: https://en.wikipedia.com/wiki/Crimean_slave_trade and https://www.britannica.com/topic/slavery-sociology/The-international-slave-trade
+- Sources of captives: https://www.cambridge.org/core/books/abs/cambridge-world-history-of-slavery/trade-in-slaves-in-the-black-sea-russia-and-eastern-europe/3864C15075B035E3EC090A1D4D357BF2
+- Traffickers and trade routes: https://brewminate.com/medieval-slave-trade-trafficking-networks/
+- Religion and who was sold where: https://www.wikipedia.com/wiki/Slavery_in_medieval_Europe
+- Debt bondage in Southeast Asia: https://rd.springer.com/chapter/10.1057/978-1-349-95957-0_6
 
 ## Sources used for stage 6
 - Medieval just-war thinking (lawful authority, just cause, right intent):

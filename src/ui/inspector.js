@@ -9,6 +9,7 @@ import { RESOURCES, describeCell } from '../gen/features.js';
 import { CELL } from '../gen/constants.js';
 import { ruledByStrength, might, championName } from '../sim/tribal.js';
 import { CAUSES } from '../sim/causes.js';
+import { TAXES, INCOME, OUTGO, worksOf, prudence, lavishness, prudenceWord, lavishWord, creditLimit } from '../sim/finance.js';
 import { GROUPS, agesOf } from '../sim/demography.js';
 import { natureLine } from '../sim/peoples.js';
 import { courtCard, characterTags, fateOf } from './court.js';
@@ -45,6 +46,7 @@ function settlement(sim, s) {
       ['Population', gone ? '' : num(s.pop)], ['People', RACES[s.race].name], ['Faith', gone ? '' : godOf(sim, s.religion)],
       ['Founded', `Year ${s.founded}${s.founder ? ` by ${esc(s.founder)}` : ''}`],
       ['Walls', gone ? '' : ['None', 'Palisade', 'Stone walls', 'Great walls'][Math.min(3, s.walls)]],
+      ['Public works', gone ? '' : worksOf(s).join(', ')],
       ['Harbour', !gone && s.port ? 'Yes' : ''],
       ['Wonders', s.wonders.filter((i) => sim.wonders[i].alive).map((i) => link('wonder', i, sim.wonders[i].name)).join(', ')],
       ['Ruled by', !gone && s.capital && realm.alive ? withRulers(sim.rulerTitle(realm)) : ''],
@@ -70,6 +72,28 @@ function watchCard(sim, s) {
       [post ? 'Post since' : 'Took root', `Year ${post ? s.postAt : s.rootedAt ?? s.postAt}`],
       ['Takes root', post ? `At ${num(ROOT_POP)} people, no sooner than year ${s.postAt + ROOT_YEARS}` : ''],
     ])}${post ? meter('Taking root', rooting) : ''}` : '');
+}
+
+// the realm's purse: what came in and went out last year, and how the court keeps it
+function treasuryCard(sim, r) {
+  if (r.race === 'undead' || !r.book) return '';
+  const b = r.book, row = (names, o) => Object.entries(o).filter(([, v]) => v >= 0.5).sort((x, y) => y[1] - x[1]).map(([k, v]) => [names[k] || k, num(v)]);
+  const ins = row(INCOME, b.in), outs = row(OUTGO, b.out);
+  const tin = Object.entries(b.in).filter(([k]) => k !== 'loans').reduce((a, [, v]) => a + v, 0), tout = Object.values(b.out).reduce((a, v) => a + v, 0);
+  const lim = creditLimit(r);
+  const captives = (sim.captives || []).map((i) => sim.chars[i]).filter((c) => c.captive && (c.captive.by === r.id || c.captive.from === r.id));
+  return '<h4>Treasury</h4>' + `<p class="sub">${r.broke ? '<b class="warn">The treasury is empty and bills go unpaid.</b> ' : ''}Year ${b.year}: ${num(tin)} crowns came in and ${num(tout)} went out.</p>`
+    + rows([
+      ['Taxes', `${TAXES[r.tax ?? 1].label}: ${esc(TAXES[r.tax ?? 1].text)}`],
+      ['Debts', r.debt >= 1 ? `${num(r.debt)} crowns${lim ? ` of ${num(lim)} the lenders allow` : ''}` : ''],
+      ['Lenders', r.defaulted != null && lim === 0 ? `None since the default of year ${r.defaulted}` : ''],
+      ['Prices', `${Math.round((r.price || 1) * 100)}% of the usual${(r.debased || 0) > sim.year ? ', coin debased' : ''}`],
+      ['Under arms', `${Math.round((r.levy ?? 1) * 100)}% of the usual levy`],
+      ['Keeps the purse', sim.ruler(r)?.traits ? `${prudenceWord(prudence(sim, r))} and ${lavishWord(lavishness(sim, r)).toLowerCase()}` : ''],
+      ['Sold as slaves', r.enslaved ? `${num(r.enslaved)} people in all` : ''],
+      ['Prisoners', captives.map((c) => `${esc(fullName(c))} (${c.captive.by === r.id ? `held from ${esc(sim.realms[c.captive.from].name)}` : `held by ${esc(sim.realms[c.captive.by].name)}`})`).join(', ')],
+    ])
+    + `<details><summary>Last year’s accounts</summary>${table('Income', ['Source', 'Crowns'], ins)}${table('Spending', ['On', 'Crowns'], outs)}</details>`;
 }
 
 // where a realm's soldiers stand
@@ -104,7 +128,7 @@ function realm(sim, r, pinned) {
       ['Ruler', ruler ? `${esc(titleFor(r, ruler))} ${esc(fullName(ruler))}${sexIcon(ruler.female)}, aged ${sim.age(ruler)}` : 'Vacant throne'],
       ['Capital', sim.capital(r) ? townLink(sim, r.capital) : ''], ['Founded', `Year ${r.founded}`], ['Faith', godOf(sim, r.religion)],
       ['Population', num(r.population)], ['Soldiers', num(soldiersOf(sim, r))], ['Settlements', num(r.places)], ['Territory', `${num(r.area)} km²`],
-      ['Fleet', r.race === 'merfolk' ? 'None needed: its hosts swim' : r.ships >= 6 ? `${num(r.ships)} ships, able to carry ${num(r.ships * BERTHS)} soldiers` : r.ships ? `${num(r.ships)} boats, no war fleet` : 'No navy'], ['Treasury', `${num(r.treasury)} crowns`], ['Prestige', num(r.prestige)],
+      ['Fleet', r.race === 'merfolk' ? 'None needed: its hosts swim' : r.ships >= 6 ? `${num(r.ships)} ships, able to carry ${num(r.ships * BERTHS)} soldiers` : r.ships ? `${num(r.ships)} boats, no war fleet` : 'No navy'], ['Treasury', `${num(r.treasury)} crowns${r.debt >= 1 ? `, owes ${num(r.debt)}` : ''}`], ['Prestige', num(r.prestige)],
       ['Alliance', alliance ? esc(alliance.name) : ''], ['Overlord', r.overlord != null ? realmLink(sim, r.overlord) : ''],
       ['Succession', GOVS[r.gov].hereditary ? 'By blood' : GOVS[r.gov].elected ? 'By election' : 'By strength'],
       ['Next great gathering', ruledByStrength(r) && !r.horde && r.nextGathering != null ? `Year ${r.nextGathering}` : ''],
@@ -113,6 +137,7 @@ function realm(sim, r, pinned) {
     + (wars.length ? `<h4>Wars</h4><ul class="plain">${wars.map((w) => `<li>${link('event', w.event, w.name)} <small>${esc(CAUSES[w.cause]?.label || '')}</small></li>`).join('')}</ul>` : '')
     + (r.alive && ruler ? courtCard(sim, r, ruler, eventRow) : '')
     + (r.alive && r.race !== 'undead' && r.population ? `<h4>The people</h4>${rows([['Nature', esc(natureLine(r.race))], ['Belief of the people', `“${esc(RACES[r.race].creed)}”`], ['Moved to towns with room', r.moved ? `${num(r.moved)} last year` : '']])}${ageMeters(r.ages.map((v) => v / r.population))}` : '')
+    + (r.alive ? treasuryCard(sim, r) : '')
     + (r.alive && places.length ? armyCard(sim, r, places) : '')
     + (r.alive && ruledByStrength(r) && !r.horde && r.champions?.length ? `<details><summary>Champions of the tribes (${r.champions.length})</summary>${table('', ['Champion', 'Age', 'Bouts won', 'Strength'], r.champions.map((i) => sim.chars[i]).filter((c) => c.alive).sort((a, b) => might(sim, b) - might(sim, a)).map((c) => [{ html: `${esc(championName(c))}${sexIcon(c.female)}` }, String(sim.age(c)), String(c.renown || 0), String(Math.round(might(sim, c) * 100))]))}</details>` : '')
     + (r.alive && places.length ? `<details><summary>Settlements (${places.length})</summary>${table('', ['Name', 'Kind', 'People'], places.map((s) => [{ html: townLink(sim, s.id) }, s.capital ? 'Capital' : TIERS[s.tier] && tierName(s), num(s.pop)]))}</details>` : '')

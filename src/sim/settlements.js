@@ -10,6 +10,7 @@ import { REALM_NAMES } from './realmnames.js';
 import { createRealm, realmFounded } from './realms.js';
 import { bless } from './religion.js';
 import { canSettle } from './logistics.js';
+import { earn, spend, afford } from './finance.js';
 
 export const MAX_SETTLEMENTS = 820;
 
@@ -339,6 +340,7 @@ export function capacity(sim, s) {
   if (s.capital) k *= 1.65;
   if (s.port) k *= 1.14;
   if (s.type === 'fort') k *= 0.12;
+  k *= 1 + 0.04 * (s.works || 0); // granaries, roads, markets and aqueducts
   for (const w of s.wonders) if (sim.wonders[w].alive) k *= 1.22;
   k *= 1 + Math.min(600, sim.year) * 0.00055;
   k *= 0.85 + (realm.stability / 100) * 0.3;
@@ -416,10 +418,7 @@ export function economy(sim) {
   for (const realm of pops) {
     if (realm.race === 'undead') continue;
     const ruler = sim.ruler(realm);
-    let income = (realm.workers ?? realm.population) * 0.0016 * (1 - realm.corruption / 220); // the working age earns it
-    income += realm.trade.size * 3 * (bless(sim, realm, 'sky') ? 1.4 : 1);
-    const temper = temperOf(sim, realm);
-    realm.treasury = clamp(realm.treasury + income * temper.income + temper.gold - (realm.soldiers || 0) * 0.0007 - realm.treasury * 0.012, 0, 4000);
+    const temper = temperOf(sim, realm); // taxes, upkeep and spending are in finance.js
     if (ruler) {
       const drift = (ruler.greed - 0.5) * 4.2 - (ruler.wisdom - 0.5) * 2.6 + (realm.places > 10 ? 0.35 : -0.2) + temper.cor * 0.45 - 0.22 - (bless(sim, realm, 'knowledge') ? 0.5 : 0);
       realm.corruption = clamp(realm.corruption + drift, 0, 100);
@@ -436,7 +435,7 @@ export function economy(sim) {
     const taken = Math.max(0.15, res.max * rate);
     res.amount = Math.max(0, res.amount - taken);
     res.worked = realm.id;
-    realm.treasury = Math.min(4000, realm.treasury + (taken / res.max) * RESOURCES[res.kind].value * 22);
+    realm.mined = (realm.mined || 0) + earn(sim, realm, 'mines', (taken / res.max) * RESOURCES[res.kind].value * 22);
     if (res.amount <= 0 && RESOURCES[res.kind].value >= 5) {
       const near = sim.nearestSettlement(res.x, res.y, (s) => s.realm === o);
       sim.log({ cat: 'settlement', sub: 'depleted', title: `The ${res.vein || RESOURCES[res.kind].name} is exhausted`, text: `After years of digging, the miners of ${realm.name}${near ? ` at ${near.name}` : ''} brought up nothing but bare rock. The ${RESOURCES[res.kind].name.toLowerCase()} is gone.`, x: res.x, y: res.y, realms: [o], importance: 2, fields: [['Resource', RESOURCES[res.kind].name], ['Total extracted', `${res.max} ${RESOURCES[res.kind].unit}`]] });
@@ -490,7 +489,7 @@ export function fortify(sim) {
     const places = sim.placesOf(realm);
     const temper = temperOf(sim, realm);
     // border forts against hostile neighbours
-    if (realm.treasury > 260 && total < MAX_SETTLEMENTS && rng.chance(0.025 * temper.fort) && places.filter((p) => p.type === 'fort').length < Math.ceil(places.length / 5)) {
+    if (afford(sim, realm, 180 * (realm.price || 1)) && total < MAX_SETTLEMENTS && rng.chance(0.025 * temper.fort) && places.filter((p) => p.type === 'fort').length < Math.ceil(places.length / 5)) {
       const neigh = sim.adj.get(realm.id);
       if (!neigh) continue;
       const foe = [...neigh.keys()].map((id) => sim.realms[id]).filter((o) => o.alive && sim.opinion(realm, o) < -18);
@@ -510,7 +509,7 @@ export function fortify(sim) {
       }
       if (best >= 0) {
         const f = createSettlement(sim, { cell: best, race: realm.race, realm, pop: 220, type: 'fort' });
-        src.pop -= 220; realm.treasury -= 180; total++;
+        src.pop -= 220; spend(sim, realm, 'forts', 180 * (realm.price || 1)); total++;
         sim.log({ cat: 'settlement', sub: 'fort', title: `${realm.name} raises the fortress of ${f.name}`, text: `Wary of ${sim.realms[target.realm].name}, ${realm.name} garrisoned a new fortress at ${f.name}.`, settlements: [f.id], realms: [realm.id], importance: 1, fields: [['Garrison', '220'], ['Watching', sim.realms[target.realm].name]] });
       }
     }

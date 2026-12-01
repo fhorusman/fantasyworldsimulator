@@ -377,7 +377,7 @@ export function internalPolitics(sim) {
 
     // commoners rise
     const angry = places.filter((s) => s.unrest > 38 && s.type === 'town').sort((a, b) => b.unrest - a.unrest || a.id - b.id);
-    const spark = Math.max(0, realm.corruption - 45) / 260 + (sim.recall(realm, 'famine', 2) ? 0.1 : 0) + Math.max(0, unrest - 40) / 400;
+    const spark = Math.max(0, realm.corruption - 45) / 260 + (sim.recall(realm, 'famine', 2) ? 0.1 : 0) + Math.max(0, unrest - 40) / 400 + Math.max(0, (realm.tax ?? 1) - 1) * 0.025 + (realm.broke ? 0.03 : 0);
     if (angry.length && places.length >= 2 && !sim.recall(realm, 'uprising', 14) && rng.chance(spark)) { uprising(sim, realm, angry); continue; }
 
     // ambitious generals move against a ruler who has lost legitimacy
@@ -393,7 +393,7 @@ function uprising(sim, realm, angry) {
   const heart = angry[0];
   const cap = sim.capital(realm);
   const rebels = angry.filter((s) => s !== cap && Math.hypot(s.x - heart.x, s.y - heart.y) < 140).slice(0, Math.max(1, Math.floor(sim.placesOf(realm).length / 2)));
-  const causes = sim.causesOf(realm, ['scandal', 'famine', 'defeat', 'disaster', 'plague', 'succession'], 12);
+  const causes = sim.causesOf(realm, ['tax', 'bankrupt', 'scandal', 'famine', 'defeat', 'disaster', 'plague', 'succession'], 12);
   const ruler = sim.ruler(realm);
   if (heart === cap && realm.corruption > 66 && realm.race === 'human' && realm.gov !== 'Republic') {
     // the capital itself rises: revolution
@@ -413,7 +413,7 @@ function uprising(sim, realm, angry) {
   const crownPower = soldiersOf(sim, realm) * (0.28 + realm.stability / 260) * (realm.exhaustion > 25 ? 0.7 : 1);
   const odds = strength * rng.range(0.7, 1.5) / (crownPower + 1);
   const leader = newCharacter(sim, realm.race, { realm: realm.id, role: 'rebel' });
-  const id = sim.log({ cat: 'politics', sub: 'uprising', title: `The commoners of ${heart.name} rise up`, text: `Led by ${fullName(leader)}, ${rebels.length > 1 ? `${rebels.length} settlements` : heart.name} took up arms against ${titleFor(realm, ruler)} ${fullName(ruler)}.`, settlements: rebels.map((s) => s.id), realms: [realm.id], causes, importance: 3, fields: [['Leader', fullName(leader)], ['Rebel strength', Math.round(strength).toLocaleString('en-US')], ['Crown forces', Math.round(crownPower).toLocaleString('en-US')], ['Grievance', realm.corruption > 55 ? 'Corrupt rule' : sim.recall(realm, 'famine', 3) ? 'Hunger' : 'War and hardship']] });
+  const id = sim.log({ cat: 'politics', sub: 'uprising', title: `The commoners of ${heart.name} rise up`, text: `Led by ${fullName(leader)}, ${rebels.length > 1 ? `${rebels.length} settlements` : heart.name} took up arms against ${titleFor(realm, ruler)} ${fullName(ruler)}.`, settlements: rebels.map((s) => s.id), realms: [realm.id], causes, importance: 3, fields: [['Leader', fullName(leader)], ['Rebel strength', Math.round(strength).toLocaleString('en-US')], ['Crown forces', Math.round(crownPower).toLocaleString('en-US')], ['Grievance', realm.tax >= 3 ? 'Crushing taxes' : realm.broke ? 'Unpaid soldiers and an empty treasury' : realm.tax >= 2 && sim.recall(realm, 'tax', 12) ? 'Heavy taxes' : realm.corruption > 55 ? 'Corrupt rule' : sim.recall(realm, 'famine', 3) ? 'Hunger' : 'War and hardship']] });
   sim.remember(realm, 'uprising', id);
   if (odds > 0.85) {
     const gov = realm.race === 'human' ? (rebels.length > 2 ? 'Republic' : 'Free City') : realm.gov === 'Empire' ? 'Kingdom' : realm.gov;

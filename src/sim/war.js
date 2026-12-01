@@ -13,6 +13,7 @@ import { transfer, destroy } from './settlements.js';
 import { ignite } from './nature.js';
 import { temperOf, motives as rulerMotives, warNotes, restraint } from './rulers.js';
 import { warCauses, griefKind, CAUSES } from './causes.js';
+import { earn, spend, transferGold, plunder, enslave, capture, warPurse } from './finance.js';
 import { musterPoint, available, draw, stationed, militia, cover, coverWord } from './frontiers.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -23,7 +24,7 @@ export function soldiersOf(sim, realm) {
   const mob = RACES[realm.race].mob;
   for (const s of sim.settlements) if (s.state === 'alive' && s.realm === realm.id) n += s.type === 'fort' ? s.pop * 0.55 : hands(s) * mob; // the working age fills the ranks
   if (realm.race === 'undead') return Math.round(n + (realm.risen || 0));
-  n *= (0.72 + realm.stability / 320) * (1 - Math.min(0.75, realm.losses));
+  n *= (0.72 + realm.stability / 320) * (1 - Math.min(0.75, realm.losses)) * (realm.levy ?? 1); // the levy: how many the treasury keeps under arms
   if (realm.horde) n *= 1.4;
   return Math.max(0, Math.round(n));
 }
@@ -118,7 +119,7 @@ export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', cause 
     for (const [side, payer] of [[att, A], [def, D]]) {
       if (payer.treasury < 420 || payer.race === 'undead' || !rng.chance(0.3)) continue;
       const m = sim.aliveRealms().find((o) => o.race === 'birdman' && free(o) && o.exhaustion < 10 && !activeWarsOf(sim, o).length && opinion(sim, o, payer) > -5);
-      if (m && join(side, m)) { payer.treasury -= 220; m.treasury += 220; mercs.push(`${m.name} (hired by ${payer.name})`); }
+      if (m && join(side, m)) { spend(sim, payer, 'mercs', 220); earn(sim, m, 'hire', 220); mercs.push(`${m.name} (hired by ${payer.name})`); }
     }
   }
   const all = [...att, ...def];
@@ -197,6 +198,7 @@ export function declarations(sim) {
     if (activeWarsOf(sim, A).length >= (A.horde ? 2 : 1) || A.exhaustion > 9 || A.stability < 30) continue;
     let best = null, held = null;
     // a long peace breeds restless captains and forgotten fears of war
+    const purse = warPurse(sim, A); // can the treasury pay for it, if the ruler cares to ask
     const restless = 1 + clamp((sim.year - (A.memory.war?.year ?? A.founded) - 12) / 40, 0, 1.3);
     for (const D of others) {
       if (D.race === 'undead' || (A.truce[D.id] || 0) > sim.year) continue;
@@ -224,7 +226,7 @@ export function declarations(sim) {
       const elusive = { fae: 0.1, birdman: 0.45, gnome: 0.5, elf: 0.65 }[D.race] ?? 1;
       // rulers judge the odds as their nature lets them; a cause held to be holy forgives bad ones
       const zeal = m.free ? 0.35 : 0;
-      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold * Math.sqrt(sim.tension) - 0.55, zeal, 1.3) * (op > 32 && !m.free ? (CAUSES[m.kind]?.just ? 0.45 : 0.15) : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war * restless * sim.tension * (m.free || CAUSES[m.kind]?.just ? 1 : 0.6);
+      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold * Math.sqrt(sim.tension) - 0.55, zeal, 1.3) * (op > 32 && !m.free ? (CAUSES[m.kind]?.just ? 0.45 : 0.15) : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war * restless * sim.tension * (m.free || CAUSES[m.kind]?.just ? 1 : 0.6) * purse;
       if (temper.war < 0.65 && (!held || want(1) / temper.war > held.desire) && want(1) / temper.war > 0.45) held = { D, desire: want(1) / temper.war };
       if (want(1) * (1 + temper.whim) <= Math.max(0.2, best?.desire || 0)) continue;
       // only now ask the marshals whether an army could get there
@@ -257,14 +259,16 @@ function raid(sim, A, D, cause, target = null) {
   const lost = Math.round(raiders * (win ? 0.08 : 0.3));
   const burned = win && t.type === 'post' && raiders > guard * 1.8 && rng.chance(0.5);
   const sent = draw(sim, A, road.from, party);
-  if (win) { t.pop -= dead; t.damage = Math.min(0.4, t.damage + 0.2); t.unrest += 12; t.garrison = Math.round(stationed(t) * 0.65); const loot = Math.min(D.treasury, 40); D.treasury -= loot; A.treasury += loot; }
+  if (win) { t.pop -= dead; t.damage = Math.min(0.4, t.damage + 0.2); t.unrest += 12; t.garrison = Math.round(stationed(t) * 0.65); }
+  const loot = win ? plunder(sim, A, D, t, 'raid') : 0;
+  const slaves = win ? enslave(sim, A, D, t, 0.02) : null;
   A.losses = Math.min(0.8, A.losses + lost / (soldiersOf(sim, A) + 200));
   const how = cause == null ? `finding ${t.name} thinly watched` : `while ${D.name} was still reeling`;
   const id = sim.log({
     cat: 'battle', sub: 'raid', title: `${A.name} raids ${t.name}`,
-    text: win ? `Raiders from ${A.name} fell upon ${t.name}, ${how}, carrying off grain and silver and leaving ${fmt(dead)} dead.${burned ? ' The post was put to the torch.' : ''}` : `Raiders from ${A.name} tried ${t.name}, ${how}, but its defenders drove them off.`,
+    text: win ? `Raiders from ${A.name} fell upon ${t.name}, ${how}, carrying off grain and silver and leaving ${fmt(dead)} dead.${slaves ? ` They dragged ${fmt(slaves.n)} captives away to be sold.` : ''}${burned ? ' The post was put to the torch.' : ''}` : `Raiders from ${A.name} tried ${t.name}, ${how}, but its defenders drove them off.`,
     settlements: [t.id], realms: [A.id, D.id], causes: [cause], importance: burned ? 2 : cause == null ? 1 : 2, route: road.travel.path,
-    fields: [['Kind', cause == null ? 'Raid on a thin border' : 'Opportunistic raid'], ['Journey', road.text], ['Watch', `${coverWord(watch)} (${fmt(watch * 100)}% of the soldiers it needs)`], ...(sent.length ? [['Raiders drawn from', sent.slice(0, 3).map((s) => s.name).join(', ')]] : []), ['Result', burned ? `${t.name} burned` : win ? `${A.name} plundered ${t.name}` : `${t.name} held`]],
+    fields: [['Kind', cause == null ? 'Raid on a thin border' : 'Opportunistic raid'], ['Journey', road.text], ['Watch', `${coverWord(watch)} (${fmt(watch * 100)}% of the soldiers it needs)`], ...(sent.length ? [['Raiders drawn from', sent.slice(0, 3).map((s) => s.name).join(', ')]] : []), ['Result', burned ? `${t.name} burned` : win ? `${A.name} plundered ${t.name}` : `${t.name} held`], ...(loot ? [['Plunder', `${fmt(loot)} crowns`]] : []), ...(slaves ? [['Sold as slaves', `${fmt(slaves.n)} people, for ${fmt(slaves.gold)} crowns`]] : [])],
     tables: [{ title: 'Forces', head: ['', A.name, t.name], rows: [['Fighters', fmt(raiders), fmt(guard)], ['Losses', fmt(lost), fmt(dead)]] }],
   });
   const g = grievance(sim, D, A, cause == null ? 12 : 18, 'raid'); g.event = id; g.year = sim.year;
@@ -360,10 +364,10 @@ function seaBattle(sim, war, side, A, t, voyage, defenders, surface) {
 
 function chooseGeneral(sim, realm) {
   const ruler = sim.ruler(realm);
-  const gens = realm.generals.map((i) => sim.chars[i]).filter((g) => g.alive);
+  const gens = realm.generals.map((i) => sim.chars[i]).filter((g) => g.alive && !g.captive);
   if (!gens.length) gens.push(addGeneral(sim, realm));
   const lead = temperOf(sim, realm).lead;
-  if (ruler && ruler.alive && !ruler.council && ruler.martial > (lead > 1 ? 0.45 : 0.62) && sim.age(ruler) >= RACES[realm.race].adult && sim.rng.chance(clamp(0.4 * lead, 0, 0.8))) return ruler;
+  if (ruler && ruler.alive && !ruler.council && !ruler.captive && ruler.martial > (lead > 1 ? 0.45 : 0.62) && sim.age(ruler) >= RACES[realm.race].adult && sim.rng.chance(clamp(0.4 * lead, 0, 0.8))) return ruler;
   return sim.rng.weighted(gens, (g) => 0.2 + g.martial);
 }
 
@@ -495,7 +499,7 @@ function battle(sim, war, side) {
   const winner = attWins ? A : D, loser = attWins ? D : A;
   const winSide = attWins ? side : 1 - side;
   let outcome = '';
-  let captured = false, razed = false, submit = null;
+  let captured = false, razed = false, submit = null, spoils = 0, sold = null;
   war.exhaustion[side] += (lossA / (soldiersOf(sim, A) + nA + 1)) * 55;
   war.exhaustion[1 - side] += (lossD / (soldiersOf(sim, D) + nD + 1)) * 55;
   if (attWins) {
@@ -504,9 +508,11 @@ function battle(sim, war, side) {
     else {
       const seaMismatch = (t.race === 'merfolk') !== (A.race === 'merfolk');
       const cruel = A.race === 'orc' || (sim.ruler(A)?.cruelty ?? 0) > 0.8;
+      const grasping = A.broke > 0 || sim.ruler(A)?.traits?.includes('greedy') || (sim.ruler(A)?.greed ?? 0) > 0.8;
       if (A.race === 'undead') { transfer(sim, t, A); t.lost = { realm: D.id, year: sim.year, event: war.event }; A.risen = (A.risen || 0) + lossD * 0.55; captured = true; outcome = `${t.name} fell, and its dead rose to serve ${A.name}.`; }
       else if (D.race === 'undead') { if (t.pop < 900 || rng.chance(0.6)) { razed = true; outcome = `The necropolis of ${t.name} was put to the torch.`; } else { transfer(sim, t, A); t.race = A.race; t.religion = A.religion; captured = true; outcome = `${t.name} was cleansed and claimed by ${A.name}.`; } }
-      else if (seaMismatch || (cruel && rng.chance(0.4))) {
+      else if (seaMismatch || (cruel && rng.chance(0.4)) || (grasping && rng.chance(0.3))) {
+        spoils = plunder(sim, A, D, t, 'sack'); sold = enslave(sim, A, D, t, 0.08); (war.sacked ||= []).push({ s: t.id, by: A.id });
         const slain = t.pop * rng.range(0.18, 0.4); t.pop -= slain; t.damage = 0.4; t.walls = Math.max(0, t.walls - 1);
         if (t.pop < 450) { razed = true; outcome = `${t.name} was sacked and razed.`; } else outcome = `${t.name} was sacked; ${fmt(slain)} townsfolk perished.`;
       } else {
@@ -515,6 +521,7 @@ function battle(sim, war, side) {
           submit = D;
           outcome = `The gates of ${t.name} were opened and ${D.name} bent the knee to ${A.name}.`;
         } else {
+        spoils = plunder(sim, A, D, t, 'take'); sold = enslave(sim, A, D, t, 0.03);
         war.captured.push({ s: t.id, from: D.id, to: A.id });
         transfer(sim, t, A); t.lost = { realm: D.id, year: sim.year, event: war.event }; captured = true; t.walls = Math.max(0, t.walls - 1); t.damage = 0.15;
         outcome = `${t.name} was taken by ${A.name}.`;
@@ -525,7 +532,13 @@ function battle(sim, war, side) {
 
   war.score += (winSide === 0 ? 1 : -1) * (6 + (captured || razed ? (t.capital || t.wasCapital ? 18 : 10) : 0) + edge * 4);
   const deaths = [];
-  const fallen = (g, p, realm) => { if (g.alive && rng.chance(p)) { const wasRuler = realm.ruler === g.id; kill(sim, g, `wounds taken at ${t.name}`); deaths.push({ g, realm, wasRuler }); } };
+  const taken = [];
+  const fallen = (g, p, realm) => {
+    if (!g.alive || g.captive) return;
+    if (rng.chance(p)) { const wasRuler = realm.ruler === g.id; kill(sim, g, `wounds taken at ${t.name}`); deaths.push({ g, realm, wasRuler }); }
+    // a beaten commander may be taken alive and held for ransom
+    else if (realm === loser && realm.race !== 'undead' && winner.race !== 'undead' && rng.chance((realm.ruler === g.id ? 0.06 : 0.1) * (1 + edge * 0.5))) taken.push({ g, realm });
+  };
   fallen(attWins ? gD : gA, gD === gA ? 0 : ((attWins ? gD : gA).role === 'ruler' ? 0.09 : 0.11), loser);
   fallen(attWins ? gA : gD, 0.025, winner);
 
@@ -538,12 +551,13 @@ function battle(sim, war, side) {
   const title = `${earlier ? `${['Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'][earlier - 1] || 'Another'} ` : ''}${noun} of ${t.name}`;
   const id = sim.log({
     cat: 'battle', sub: kind, title,
-    text: `At ${place}, ${label(A, gA)} led ${fmt(nA)} warriors against ${fmt(nD)} defenders under ${label(D, gD)}. ${winner.name} carried the day. ${outcome}${deaths.length ? ` ${deaths.map((q) => `${label(q.realm, q.g)} was slain`).join(' and ')}.` : ''}`,
+    text: `At ${place}, ${label(A, gA)} led ${fmt(nA)} warriors against ${fmt(nD)} defenders under ${label(D, gD)}. ${winner.name} carried the day. ${outcome}${deaths.length ? ` ${deaths.map((q) => `${label(q.realm, q.g)} was slain`).join(' and ')}.` : ''}${taken.length ? ` ${taken.map((q) => `${label(q.realm, q.g)} was taken captive`).join(' and ')}.` : ''}`,
     x, y, settlements: [t.id], realms: [...new Set([...aParts, ...dParts].map((p) => p.r.id))], causes: [war.event], importance: nA + nD > 9000 || captured && t.wasCapital ? 4 : 2, route: c.travel.path,
-    fields: [['War', war.name], ['Theme', kind], ['Victor', winner.name], ['Result', outcome], ...(storm ? [['Storm', 'The attacking fleet was scattered on the crossing']] : [])],
+    fields: [['War', war.name], ['Theme', kind], ['Victor', winner.name], ['Result', outcome], ...(storm ? [['Storm', 'The attacking fleet was scattered on the crossing']] : []), ...(spoils ? [['Plunder', `${fmt(spoils)} crowns`]] : []), ...(sold ? [['Sold as slaves', `${fmt(sold.n)} people, for ${fmt(sold.gold)} crowns`]] : []), ...(taken.length ? [['Held for ransom', taken.map((q) => label(q.realm, q.g)).join(', ')]] : [])],
     tables: [{ title: 'The armies', head: ['', 'Attacker', 'Defender'], rows: [['Realms', names(aParts), names(dParts)], ['Commander', label(A, gA), label(D, gD)], ['Stationed there', '—', fmt(posted)], ['Marched from', drawnText(drawn.get(A.id)), drawnText(drawn.get(D.id))], ['Journey', c.text, dm ? dm.text : 'Garrison only'], ['Supply', c.supply, dm ? dm.supply : 'Behind its own walls'], ['Lost on the way', fmt(aLost), fmt(dLost)], ['Soldiers', fmt(nA), fmt(nD)], ['Losses', fmt(lossA), fmt(lossD)], ['Survivors', fmt(nA - lossA), fmt(nD - lossD)]] }],
   });
   war.battles.push(id);
+  for (const q of taken) capture(sim, q.g, q.realm, winner, id);
   t.lastHarm = { event: id, year: sim.year };
   sim.remember(winner, 'victory', id); sim.remember(loser, 'defeat', id);
   winner.prestige += 3; loser.stability -= 4; loser.legitimacy -= 3; winner.legitimacy += 1.5;
@@ -601,7 +615,7 @@ export function wage(sim) {
     if (!war.active) continue;
     war.quiet = fought ? 0 : (war.quiet || 0) + 1;
     war.exhaustion[0] += 3.4; war.exhaustion[1] += 3;
-    for (const id of war.att) { const r = sim.realms[id]; r.exhaustion = Math.min(60, r.exhaustion + 3.6); r.treasury = Math.max(0, r.treasury - 12); }
+    for (const id of war.att) { const r = sim.realms[id]; r.exhaustion = Math.min(60, r.exhaustion + 3.6); } // the war chest is paid in finance.js
     for (const id of war.def) { const r = sim.realms[id]; r.exhaustion = Math.min(60, r.exhaustion + 3); }
     if (war.type === 'crusade') {
       if (war.quiet >= 6) endWar(sim, war, null, 'the armies of the living could not reach the dead');
@@ -707,7 +721,7 @@ export function endWar(sim, war, winSide, how, causeEvent = null, vanished = nul
           }
         }
         const tribute = Math.round(L.treasury * clamp(0.25 + margin / 150, 0.25, 0.75));
-        if (tribute > 5) { L.treasury -= tribute; W.treasury = Math.min(4000, W.treasury + tribute); gains.push(`Receives ${tribute} crowns in reparations`); losses.push(`Pays ${tribute} crowns in reparations`); }
+        if (tribute > 5) { transferGold(sim, L, W, tribute, 'tribute'); gains.push(`Receives ${tribute} crowns in reparations`); losses.push(`Pays ${tribute} crowns in reparations`); }
         if (margin > 24 && L.overlord == null && W.overlord !== L.id && soldiersOf(sim, L) < soldiersOf(sim, W) * 0.55 && L.race !== 'undead' && rng.chance(0.4)) {
           L.overlord = W.id; leaveAlliance(sim, L, null);
           gains.push(`Takes ${L.name} as a vassal`); losses.push('Becomes a vassal');

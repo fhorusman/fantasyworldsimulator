@@ -17,6 +17,7 @@ import * as undead from './undead.js';
 import * as legends from './legends.js';
 import * as rulers from './rulers.js';
 import * as frontiers from './frontiers.js';
+import * as finance from './finance.js';
 
 export class Sim {
   constructor(world, feat) {
@@ -37,6 +38,7 @@ export class Sim {
     this.events = [];
     this.retired = []; // rulers who gave up a throne and still live
     this.wonders = [];
+    this.captives = []; // characters of rank held for ransom
     this.artifacts = [];
     this.deathSites = [];
     this.history = [];
@@ -238,6 +240,7 @@ export class Sim {
     settle.harvest(this);
     demography.migrate(this);
     nature.plagues(this);
+    finance.budget(this);
     settle.economy(this);
     logistics.navies(this);
     realms.characters(this);

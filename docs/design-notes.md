@@ -8,6 +8,28 @@ The stage plan and all requested enhancements are in `claude/chronicle-atlas-roa
 ## Version numbers
 Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons). Set in `src/version.js`; history in `CHANGELOG.md`.
 
+## How stage 8 works (v1.8, `src/sim/finance.js`)
+- Every crown moves through `earn(sim, realm, kind, v)` or `spend(sim, realm, kind, v)`, which keep the year's
+  ledger in `realm.book` (`in`, `out`, `unpaid`). `spend` borrows what the coffers lack while lenders allow
+  (`creditLimit`: about three years of revenue, scaled by legitimacy; none for 30 years after a default).
+- `budget` runs early each year (before `settle.economy`): prices, taxes, trade, then upkeep (pay, war chest,
+  ships, posts and forts, court, interest). Unpaid bills set `realm.broke`: soldiers desert (`realm.levy` falls),
+  stability, legitimacy and war weariness suffer, and public works decay.
+- The ruler's way with money is two numbers: `prudence` (wisdom and thrift; careful to reckless) and
+  `lavishness` (generosity and vanity; stingy to lavish). Careful courts change taxes early and by one step,
+  keep a reserve, repay debts and weigh the war chest before declaring (`warPurse`). Careless ones act only
+  once the coffers are bare and then raise taxes by one or two steps.
+- `realm.tax` is 0-3 (light, fair, heavy, crushing): it scales revenue and adds unrest and granary losses each
+  year; it also raises the spark of an uprising in `realms.internalPolitics`.
+- `realm.levy` multiplies `soldiersOf`: about 1 in peace, up to 1.35 at war, down to 0.4 when soldiers desert.
+- Public works (`s.works`, 0-5) raise a town's food capacity and tax by 4% each.
+- Plunder (`plunder`), slave sales (`enslave`), captives held for ransom (`capture`, `sim.captives`) and
+  raiders in disguise (`brigands`, cause of war `brigands`) are the dark incomes. Stage 10 (slavery) can read
+  `realm.enslaved` and `sim.slavesSold`; stage 11 (bandits, pirates, mercenaries) can build on `brigands` and
+  the `mercs`/`hire` ledger lines.
+- Old fixed sums elsewhere (legends, beasts, expeditions) still change `treasury` directly; they show in the
+  treasury but not in the ledger.
+
 ## How stage 5 works (v1.5, `src/sim/frontiers.js`)
 - Claims: most peoples stake claims, restless ones more often. A claim sends pioneers and a small escort from a town to raise a frontier post. Open ground is sought first; now and then a village is laid out inside the borders instead. Soil weighs most in choosing ground; minerals draw dwarves, gnomes, humans and some others.
 - Posts: more pioneers follow each year, fewer if the post is poorly guarded or lately attacked. A post with 900 people that has stood 15 years takes root as a village.
@@ -106,7 +128,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 
 ## Known limits
 - No save/load. A world is recovered by seed, then advancing to the same year. Followed realms are forgotten on reload.
-- The blessings of the sea, storm, moon and nature gods are described but have no effect, and mana nodes do nothing (planned for stage 8).
+- The blessings of the sea, storm, moon and nature gods are described but have no effect, and mana nodes do nothing (planned for stage 9).
 - Late worlds have fewer, larger realms, so the raw number of wars per century still falls; per living realm it now holds steady (stage 6).
 - Wars of succession by marriage claim are rare (a few per world), because most heirless crowns pass to distant kin first.
 - v1.4 writes about a quarter more records than 1.3 (9,700 against 7,800 per 500-year world in a five-world test).
@@ -114,7 +136,6 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - v1.5 is about a third slower per simulated year than 1.4 (about 61 against 46 ms, three worlds, 400 years), mostly because there are more settlements. Its worlds end 500 years with about 11% more settlements, 14% more people and 6% more records (five worlds).
 - Nearly all soldiers are posted on borders, frontiers, forts and cities; ordinary heartland places hold about 5%.
 - Many places count as being on a hostile border, since any disliked neighbour within about 100 km makes one.
-- Garrisons cost no extra pay yet (planned for stage 8).
 - The garrison counts on the map are off until switched on under Layers; zoomed out they can crowd.
 - A person crowned in a second realm keeps the number from the first (rare).
 - The original brief's sentence "toggle to color the map based on political area, biome, ..." was cut off. Modes provided: atlas, biome, political, peoples, faiths, elevation, temperature, rainfall, danger, population.

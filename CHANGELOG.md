@@ -1,5 +1,36 @@
 # Chronicle Atlas: version history
 
+## 1.8 (1 Dec 2026) - Economy
+- Every realm now keeps accounts. Income: taxes on the working age (light, fair, heavy or crushing),
+  trade, mines, tribute, plunder, ransoms, slave sales and raiders in disguise. Upkeep: soldiers' pay,
+  the war chest in wartime, ships, frontier posts and forts, the court, and interest on debts.
+  Prices rise with bare granaries, war and debased coin.
+- Money is needed for everything: frontier posts, forts, ships, raising more soldiers (the levy),
+  campaigns, public works (granaries, roads, market halls, aqueducts, schools) and festivals. Public
+  works let a town feed more people and pay more tax.
+- When lenders will give no more, bills go unpaid: soldiers desert, stability falls, a realm at war
+  tires quickly and is likely to lose, and works decay. Rulers answer with higher taxes, which raise
+  unrest and bring uprisings; desperate courts debase the coin or refuse their debts.
+- The ruler's character decides how the purse is kept: careful rulers keep a reserve, adjust taxes
+  early and by a little, repay debts and avoid wars they cannot pay for; careless ones notice too
+  late and overreact; lavish courts spend on festivals and works and go broke more often; stingy
+  ones save but develop slowly.
+- Dark incomes: raids and captured towns bring plunder, and greedy or penniless rulers sack cities
+  more often. Some peoples and rulers sell captured townsfolk as slaves. Beaten generals and rulers
+  may be taken captive and ransomed, freed, or executed. Penniless or greedy rulers send soldiers
+  disguised as bandits or pirates to rob a neighbour; if caught, the victim gains a lawful cause of
+  war ("Masked raiders").
+- New nicknames earned through money and plunder: the Pauper, the Spendthrift, the Captive, the
+  Sacker of Cities; public works count toward "the Builder". Nicknames come a little more readily.
+- On the page: a Treasury section on realm cards (taxes, debts, prices, levy, how the purse is kept,
+  prisoners, last year's accounts), public works on settlement cards, a new chronicle category
+  "Treasury", empty treasuries and captives in the journal, a Treasury line in summaries, and a guide
+  section "Treasury and taxes".
+- New check: `node test/economy.mjs [seeds] [years]`.
+- The roadmap's stage 8 was split: technology, faith and magic are now stage 9 (1.9), and the
+  stages after it moved up by one.
+- A seed grows the same land as before, but history differs from 1.7.
+
 ## 1.7 (1 Dec 2026) - Peoples
 - Every people now has a nature: a lifespan (short-lived, normal, long-lived, immortal, undead), a
   body (strong, tough, lithe, aquatic, flight, ordinary, frail), a diet (carnivore, vegetarian,

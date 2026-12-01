@@ -85,6 +85,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - `node test/balance.mjs [seeds] [years]` (pace of history over several worlds)
 - `node test/guide.mjs` (dictionary coverage, every record reachable, summaries, tooltips)
 - `node test/names.mjs` (name pool counts, regnal numbering)
+- `node test/peoples.mjs [seeds] [years]` (age groups, racism, minorities, growth by lifespan and brood)
 - `node test/reach.mjs` (no event links peoples who cannot reach each other)
 - `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs [seeds] [years] [--quiet]` (event details; causes of war, succession paths and late-war balance; about 4 minutes)
 - `node test/frontiers.cjs [phone]`, `node test/court.cjs [phone]`, `node test/journal.cjs [phone]`, `node test/people.cjs [phone]`, `node test/ui.cjs [phone]`, `node test/mouse.cjs` (browser tests, need Playwright)
@@ -92,7 +93,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 ## Layout
 - `src/core` seeded RNG, names
 - `src/gen` world generation: 512 x 320 cells, 10 km each
-- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons, causes of war, rule by strength (gatherings, elders, challenges)
+- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons, causes of war, rule by strength (gatherings, elders, challenges), the nature of peoples and age groups
 - `src/render` three.js terrain shader, rivers, terrain symbols, icons, routes, street-level detail, ink overlay, camera
 - `src/ui` top bar, layers, chronicle, summaries, dictionary, guide, tooltips, ruler marks and cards, realms, gods, census, detail cards
 

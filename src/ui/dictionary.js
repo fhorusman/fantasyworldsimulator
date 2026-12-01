@@ -3,7 +3,8 @@
 //   what: what it is        game: what it means for the world's logic
 //   icon: a marker drawn beside the entry    line: a line style drawn beside it
 //   syms: painted symbols it explains         match: other labels on screen that mean the same
-import { CATS } from '../sim/defs.js';
+import { CATS, RACES } from '../sim/defs.js';
+import { LIFESPAN, BODY, DIET, BROOD, natureLine } from '../sim/peoples.js';
 import { TRAITS, CREEDS, MOODS } from '../sim/traits.js';
 import { CAUSES } from '../sim/causes.js';
 import { GATHER_EVERY } from '../sim/tribal.js';
@@ -101,7 +102,7 @@ export const SECTIONS = [
     E('mode-atlas', 'Painted atlas', 'The land as a hand-painted map, with realm colours along the borders.', '', { match: ['colour the map by'] }),
     E('mode-biome', 'Biomes', 'Each colour is a kind of country: forest, desert, swamp and so on.', 'The biome decides food, travel speed and which people thrive there.', { match: ['terrain'] }),
     E('mode-political', 'Political realms', 'Each realm filled with its own colour.', ''),
-    E('mode-race', 'Peoples', 'Colours show which people rule each land.', 'Peoples differ in where they thrive, how fast they grow and how they fight.'),
+    E('mode-race', 'Peoples', 'Colours show which people rule each land.', 'Peoples differ in where they thrive, how fast they grow and how they fight. See “Peoples and age groups”.'),
     E('mode-religion', 'Faiths', 'Colours show each realm’s state faith.', 'Shared faith draws realms together; rival gods push them apart.', { match: ['state faiths'] }),
     E('mode-elevation', 'Elevation', 'Height of the land, green lowlands to white peaks.', 'High ground slows armies and favours defenders.'),
     E('mode-temperature', 'Temperature', 'Blue is frozen, red is scorching.', 'Shapes the biomes.', { match: ['height', 'temperature'] }),
@@ -166,6 +167,19 @@ export const SECTIONS = [
     E('champion', 'Champion', 'A renowned warrior of one of the tribes of a realm ruled by strength. Generals fight as champions too.', 'Strength comes from martial skill, renown from bouts won, and age: fighters are at their best between youth and middle age. Crippling faults weaken them.', { match: ['champions of the tribes', 'challenger', 'bouts won'] }),
     E('elders', 'Council of elders', 'If the leader of a realm ruled by strength dies between gatherings, the elders hold the seat for a short while.', 'When one champion is clearly the strongest (a fifth stronger than the next), the elders name them leader. Otherwise they call an emergency gathering, and its winner takes the empty seat.', { match: ['named by the elders'] }),
     E('challenge', 'Challenge', 'A leader of a realm ruled by strength who has crippling faults may be challenged at once, without waiting for the gathering.', 'The strongest champion fights the leader. The winner keeps or takes the seat. It takes the place of forced abdication for these realms.', { match: ['right of challenge'] }),
+  ] },
+
+  { id: 'peoples', title: 'Peoples and age groups', entries: [
+    E('nature', 'Nature of a people', 'Each people has a lifespan, a body, a diet and a rate of bearing young.', 'These set how fast it grows, how it fights and raids, and what land feeds it. Shown on realm cards and in the tooltip of each people.', { match: ['nature'] }),
+    ...Object.entries(RACES).map(([k, r]) => E(`people-${k}`, r.name, `${natureLine(k)}. At home in ${r.likes}.`, `Believes: “${r.creed}”`)),
+    ...Object.entries(LIFESPAN).map(([k, v]) => E(`life-${k}`, v.label, v.text, v.game)),
+    ...Object.entries(BODY).map(([k, v]) => E(`body-${k}`, v.label, v.text, v.game)),
+    ...Object.entries(DIET).map(([k, v]) => E(`diet-${k}`, v.label, v.text, v.game)),
+    ...Object.entries(BROOD).map(([k, v]) => E(`brood-${k}`, v.label, v.text, v.game)),
+    E('supremacy', 'Belief in supremacy', 'Every people believes it stands above all the others.', 'It makes every realm think less of realms of other peoples, makes racist rulers common (about half of them), and leaves towns ruled by another people restless.', { match: ['belief of the people'] }),
+    E('age-groups', 'Age groups', 'The share of a town’s people who are young, of working age, or elders.', 'Births follow the town’s growth; the young come of age, workers grow old, and elders die or, among immortals, fade. Hunger takes the young and old first; soldiers who die in battle are taken from the working age.', { match: ['young', 'elders'] }),
+    E('working-age', 'Working age', 'Those old enough to work and fight and not yet elders.', 'They earn the realm’s income and fill its ranks: the more of them, the more crowns and soldiers. A town full of children or elders yields less than one of the same size in its prime.', { match: ['of working age'] }),
+    E('migration', 'Moving to towns with room', 'People of working age leaving a crowded or troubled town for a town of their own people with room to spare, in the same realm and within about 450 km.', 'Up to 4% of the working age moves each year.', { match: ['moved to towns with room'] }),
   ] },
 
   { id: 'diplomacy', title: 'Diplomacy', entries: [

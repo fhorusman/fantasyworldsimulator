@@ -1,5 +1,27 @@
 # Chronicle Atlas: version history
 
+## 1.7 (1 Dec 2026) - Peoples
+- Every people now has a nature: a lifespan (short-lived, normal, long-lived, immortal, undead), a
+  body (strong, tough, lithe, aquatic, flight, ordinary, frail), a diet (carnivore, vegetarian,
+  omnivore, mana-feeder) and a brood (high-, normal- or low-yield). Orcs and beastmen are
+  short-lived and bear many young; elves and fae are immortal and bear few.
+- These are used by the simulation: growth comes from lifespan and brood; strong and frail bodies
+  fight 10% better or worse; tough peoples lose 20% fewer soldiers in battle and people to plague;
+  lithe and winged raiders strike harder; diets change which land feeds a people (mana-feeders draw
+  on ley energy); immortal rulers never grow doddering and fade instead of dying of age.
+- Every people believes in its own supremacy: realms think less of other peoples, about half of
+  all rulers are racist, and towns ruled by another people are about 2.5 times as restless.
+- Age groups: every town counts its young, working age and elders. The working age earns the
+  income and fills the ranks. Hunger takes the young and old first; the fallen are taken from the
+  working age. Working people move from crowded or troubled towns to towns of their own people with
+  room in the same realm.
+- On the page: "The people" on realm cards (nature, belief, age groups, movers), age groups on
+  settlement cards, the nature and belief of each people in its tooltip, and a guide section
+  "Peoples and age groups" with an entry for every people and every trait.
+- New check: `node test/peoples.mjs [seeds] [years]`.
+- Wars of the ruler's own nature are now a little less eager, since racist rulers are common.
+- A seed grows the same land as before, but history differs from 1.6.
+
 ## 1.6 (1 Dec 2026) - War and succession
 - Every war now has a kind of cause (16 kinds), shown on the declaration, the realm card and in
   the guide. New causes: winning back lost towns, freeing kin or fellow believers under foreign

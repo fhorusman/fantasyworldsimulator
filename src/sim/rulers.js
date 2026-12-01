@@ -73,6 +73,11 @@ export function awaken(sim, realm, c) {
     const k = pickTrait(sim, c);
     if (k) c.traits.push(k);
   }
+  // every people believes in its own supremacy, and most rulers share the belief
+  if (!c.traits.includes('bigot') && !c.traits.some((o) => opposed(o, 'bigot')) && sim.rng.chance(RACES[c.race].supremacy * 0.6)) {
+    if (c.traits.length >= 3) c.traits.pop();
+    c.traits.push('bigot');
+  }
   c.creed = pickCreed(sim, c, realm);
   return compose(c);
 }
@@ -98,7 +103,8 @@ export function motives(sim, A, D, op) {
   if (!c?.traits || temperOf(sim, A) !== c.temper) return [];
   const out = [];
   const add = (w, cb, trait, more = {}) => out.push({ w, type: 'conquest', cb, trait, event: null, ...more });
-  if (has(c, 'bigot') && D.race !== A.race) add(0.5, `scorn for the ${RACES[D.race].name.toLowerCase()} of ${D.name}`, 'bigot', { free: op < 0 });
+  // racism is common, so it mostly sours relations; only the bitterest scorn is reason enough for war
+  if (has(c, 'bigot') && D.race !== A.race) add(0.32, `scorn for the ${RACES[D.race].name.toLowerCase()} of ${D.name}`, 'bigot', { free: op < -30 });
   if (has(c, 'bloodthirsty')) add(0.5, 'the ruler’s thirst for blood', 'bloodthirsty');
   if (has(c, 'greedy') && D.treasury > A.treasury * 1.2) add(0.42, `envy of the gold of ${D.name}`, 'greedy');
   if (has(c, 'proud', 'wrathful') && op < -5) add(0.4, 'a slight to the ruler’s honour', has(c, 'proud') ? 'proud' : 'wrathful');
@@ -367,7 +373,7 @@ function learn(sim, realm, c, got) {
   }
   const old = ageShare(sim, c), years = sim.year - c.crowned;
   const maybe = (p, k, why, gain = true) => { if (room() && rng.chance(p * LEARNING)) (gain ? take : shed)(c, k, changes, why, null); };
-  if (old > 0.82 && breeds(c.race, 'doddering') > 0) maybe(old > 0.95 ? 0.08 : 0.025, 'doddering', 'great age');
+  if (old > 0.82 && RACES[c.race].lifespan !== 'immortal' && breeds(c.race, 'doddering') > 0) maybe(old > 0.95 ? 0.08 : 0.025, 'doddering', 'great age');
   if (old > 0.7) { maybe(0.05, 'philanderer', 'the cooling of age', false); maybe(0.04, 'wrathful', 'the mellowing of age', false); }
   if (years >= 10) { maybe(0.018 * c.wisdom, 'wise', 'long experience of rule'); maybe(0.008, 'patient', 'long experience of rule'); }
   if (c.tally.wars >= 3) maybe(0.025, 'bloodthirsty', 'years of war');

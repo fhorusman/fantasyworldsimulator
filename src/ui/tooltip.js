@@ -7,6 +7,7 @@ import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
 import { esc, num, cap } from './html.js';
 import { sexSign } from './people.js';
 import { traitNames } from '../sim/rulers.js';
+import { natureLine } from '../sim/peoples.js';
 import { cover, coverWord, STANDS } from '../sim/frontiers.js';
 
 const clip = (s, n = 150) => { const t = String(s || ''); if (t.length <= n) return t; const cut = t.slice(0, n); return `${cut.slice(0, cut.lastIndexOf(' '))}…`; };
@@ -86,7 +87,7 @@ export function createTooltips({ balloon, getSim, getMapMode }) {
     if (d.go && sim) { const [kind, id] = d.go.split(':'); return describeItem(sim, { kind, id: Number(id) }); }
     const category = d.cat || d.mapcat;
     if (category) return fromEntry(`cat-${category}`);
-    if (d.race !== undefined) { const r = RACES[d.race]; return r ? note(r.name, `At home in ${r.likes}. Lives about ${r.life[0]}–${r.life[1]} years.`) : note('All peoples', 'Show every realm.'); }
+    if (d.race !== undefined) { const r = RACES[d.race]; return r ? note(r.name, `${natureLine(d.race)}. At home in ${r.likes}. ${r.lifespan === 'immortal' ? 'Does not die of age' : `Lives about ${r.life[0]}–${r.life[1]} years`}. Believes: “${r.creed}”`) : note('All peoples', 'Show every realm.'); }
     const key = d.tab ? `tab-${d.tab}` : d.years ? `y${d.years}` : el.id;
     if (HELP[key]) return note(...HELP[key]);
     if (el.id === 'mode') return fromEntry(`mode-${getMapMode()}`);

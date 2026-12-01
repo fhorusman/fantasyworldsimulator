@@ -54,6 +54,7 @@ export function newCharacter(sim, race, { age, role = 'noble', realm = null, hou
 
 export function kill(sim, ch, cause) {
   if (!ch.alive) return;
+  if (cause === 'old age' && RACES[ch.race].lifespan === 'immortal') cause = 'weariness of the world: they faded';
   ch.alive = false; ch.died = sim.year; ch.cause = cause;
 }
 

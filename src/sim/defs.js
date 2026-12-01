@@ -20,7 +20,7 @@ export const RACES = {
     likes: 'ancient and enchanted forests',
   },
   dwarf: {
-    name: 'Dwarves', one: 'Dwarven', color: '#c9822a', life: [190, 320], adult: 45, growth: 0.0085, mob: 0.065, q: 1.3,
+    name: 'Dwarves', one: 'Dwarven', color: '#c9822a', life: [190, 320], adult: 45, growth: 0.0085, mob: 0.065, q: 1.2,
     aggression: 0.38, expansion: 0.42, diplomacy: 0.45, realms: [3, 5], size: [3, 5], reach: 38,
     habitat: H({ MOUNTAIN: 1, CANYON: 0.9, HIGHLAND: 0.72, HILLS: 0.45, CRYSTAL: 0.5, PEAK: 0.35, VOLCANIC: 0.2 }),
     govs: ['Hold-Kingdom', 'Thanedom'],
@@ -34,14 +34,14 @@ export const RACES = {
     likes: 'badlands, steppes and rugged hills',
   },
   fae: {
-    name: 'Fae', one: 'Fae', color: '#c05fc0', life: [320, 720], adult: 50, growth: 0.0065, mob: 0.03, q: 1.3,
+    name: 'Fae', one: 'Fae', color: '#c05fc0', life: [320, 720], adult: 50, growth: 0.0065, mob: 0.03, q: 1.4,
     aggression: 0.08, expansion: 0.14, diplomacy: 0.25, realms: [2, 3], size: [2, 3], reach: 28,
     habitat: H({ ENCHANTED: 1, RIFT: 0.95, ANCIENT: 0.35, CRYSTAL: 0.3, FOREST: 0.12 }),
     govs: ['Fae Court'],
     likes: 'mystic forests, ley-line rifts and floating isles',
   },
   beastman: {
-    name: 'Beastmen', one: 'Beastfolk', color: '#8c4f22', life: [45, 70], adult: 14, growth: 0.019, mob: 0.075, q: 1.12,
+    name: 'Beastmen', one: 'Beastfolk', color: '#8c4f22', life: [45, 70], adult: 14, growth: 0.019, mob: 0.075, q: 1.04,
     aggression: 0.6, expansion: 0.45, diplomacy: 0.3, realms: [4, 6], size: [2, 4], reach: 34,
     habitat: H({ JUNGLE: 1, SAVANNA: 0.9, TAIGA: 0.75, HIGHLAND: 0.55, ANCIENT: 0.2, STEPPE: 0.2, FOREST: 0.2 }),
     govs: ['Pack-Clan', 'Great Tribe'],
@@ -62,7 +62,7 @@ export const RACES = {
     likes: 'swamps, river deltas and mangrove coasts',
   },
   gnome: {
-    name: 'Gnomes', one: 'Gnomish', color: '#d1546d', life: [160, 290], adult: 35, growth: 0.011, mob: 0.028, q: 0.85,
+    name: 'Gnomes', one: 'Gnomish', color: '#d1546d', life: [160, 290], adult: 35, growth: 0.011, mob: 0.028, q: 0.94,
     aggression: 0.08, expansion: 0.38, diplomacy: 0.92, realms: [2, 4], size: [3, 5], reach: 40,
     habitat: H({ HILLS: 1, CRYSTAL: 1, GRASS: 0.2, HIGHLAND: 0.3, BASIN: 0.25, FOREST: 0.15 }),
     govs: ['Guild Commonwealth'],
@@ -84,6 +84,46 @@ export const RACES = {
   },
 };
 
+// ---- the nature of each people (stage 7) -------------------------------------------
+// lifespan: short, normal, long, immortal or undead. body: strong, tough, lithe, aquatic, flight, normal, weak.
+// diet: carnivore, vegetarian, omnivore, mana (feeds on ley energy) or none. brood: high, normal or low yield.
+// supremacy: how firmly the people believes it is above all others (every people does, some more).
+export const NATURE = {
+  human: { lifespan: 'normal', body: ['normal'], diet: 'omnivore', brood: 'high', supremacy: 0.75, creed: 'The world was left unfinished for humans to master; the other peoples are drafts the gods threw away.' },
+  elf: { lifespan: 'immortal', body: ['lithe'], diet: 'vegetarian', brood: 'low', supremacy: 0.85, creed: 'The elves are the first-born; every other people is a clumsy echo that withers too soon.' },
+  dwarf: { lifespan: 'long', body: ['tough', 'strong'], diet: 'omnivore', brood: 'low', supremacy: 0.8, creed: 'Dwarves were carved from the heart of the mountain; the rest are soft clay.' },
+  orc: { lifespan: 'short', body: ['strong'], diet: 'carnivore', brood: 'high', supremacy: 0.9, creed: 'Only the strong deserve the earth, and none are stronger than the orcs.' },
+  fae: { lifespan: 'immortal', body: ['weak', 'flight'], diet: 'mana', brood: 'low', supremacy: 0.8, creed: 'The fae are dreams made flesh; mortals are a passing season.' },
+  beastman: { lifespan: 'short', body: ['strong', 'lithe'], diet: 'carnivore', brood: 'high', supremacy: 0.75, creed: 'The blood of the pack is the true blood; the smooth-skinned are prey that learned to talk.' },
+  birdman: { lifespan: 'normal', body: ['flight'], diet: 'carnivore', brood: 'low', supremacy: 0.8, creed: 'The sky-born look down on every other people, as the gods intended.' },
+  lizardfolk: { lifespan: 'normal', body: ['tough', 'aquatic'], diet: 'carnivore', brood: 'normal', supremacy: 0.7, creed: 'The saurians are the oldest blood; the warm-blooded are a fever the world will sweat out.' },
+  gnome: { lifespan: 'long', body: ['weak'], diet: 'omnivore', brood: 'normal', supremacy: 0.65, creed: 'Gnomes are the clever ones; the other peoples are muscle that needs directing.' },
+  merfolk: { lifespan: 'long', body: ['aquatic'], diet: 'carnivore', brood: 'normal', supremacy: 0.75, creed: 'The sea is the world; the dry folk are castaways clinging to its rocks.' },
+  undead: { lifespan: 'undead', body: ['tough'], diet: 'none', brood: 'none', supremacy: 1, creed: 'All that lives will one day serve the dead.' },
+};
+// yearly birth surplus: the lifespan sets the pace, the brood scales it
+export const GROWTH_BASE = { short: 0.0175, normal: 0.017, long: 0.0105, immortal: 0.0075, undead: 0 };
+export const BROOD_RATE = { high: 1.22, normal: 1, low: 0.78, none: 0 };
+for (const [k, n] of Object.entries(NATURE)) Object.assign(RACES[k], n, { growth: GROWTH_BASE[n.lifespan] * BROOD_RATE[n.brood] });
+export const hasBody = (race, k) => RACES[race].body.includes(k);
+// strong and weak bodies tell in battle; lithe and winged ones make better raiders
+export const brawn = (race) => (hasBody(race, 'strong') ? 1.1 : 1) * (hasBody(race, 'weak') ? 0.9 : 1);
+export const stealth = (race) => (hasBody(race, 'lithe') ? 1.2 : 1) * (hasBody(race, 'flight') ? 1.25 : 1);
+export const hardiness = (race) => (hasBody(race, 'tough') ? 0.8 : 1); // share of losses a tough people suffers
+
+// what each diet makes of the land
+const SET = (names) => new Set(names.map((n) => B[n]));
+const GAME = SET(['GRASS', 'STEPPE', 'SAVANNA', 'TAIGA', 'TUNDRA', 'FOREST', 'JUNGLE', 'HILLS', 'HIGHLAND', 'SWAMP', 'MANGROVE', 'ANCIENT', 'BADLANDS']);
+const TILLED = SET(['BASIN']);
+const GREEN = SET(['FOREST', 'ANCIENT', 'ENCHANTED', 'JUNGLE', 'BASIN', 'GRASS', 'MANGROVE']);
+const BARE = SET(['STEPPE', 'TUNDRA', 'DESERT', 'BADLANDS', 'WASTE', 'VOLCANIC', 'CANYON']);
+export const dietFood = (diet, biome, ley) => {
+  if (diet === 'carnivore') return GAME.has(biome) ? 1.12 : TILLED.has(biome) ? 0.85 : 1;
+  if (diet === 'vegetarian') return GREEN.has(biome) ? 1.12 : BARE.has(biome) ? 0.72 : 1;
+  if (diet === 'mana') return 0.7 + ley * 0.9;
+  return 1;
+};
+
 // food a cell yields before race adaptation
 export const FOOD = (() => {
   const a = H({
@@ -94,10 +134,10 @@ export const FOOD = (() => {
   return a;
 })();
 
-export const raceFood = (race, biome) => {
+export const raceFood = (race, biome, ley = 0) => {
   const h = RACES[race].habitat[biome];
   if (race === 'merfolk') return h > 0 ? FOOD[biome] * 0.4 + h * 0.6 : 0;
-  return FOOD[biome] * 0.55 + h * 0.62;
+  return (FOOD[biome] * 0.55 + h * 0.62) * dietFood(RACES[race].diet, biome, ley);
 };
 
 export const AFFINITY = {

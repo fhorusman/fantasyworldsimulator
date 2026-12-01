@@ -7,6 +7,7 @@ import * as religion from './religion.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
+import * as demography from './demography.js';
 import * as diplomacy from './diplomacy.js';
 import * as war from './war.js';
 import * as logistics from './logistics.js';
@@ -190,11 +191,13 @@ export class Sim {
   }
 
   refreshStats() {
-    for (const r of this.realms) { r.population = 0; r.places = 0; r.area = 0; }
+    for (const r of this.realms) { r.population = 0; r.places = 0; r.area = 0; r.workers = 0; r.ages = [0, 0, 0]; }
     for (const s of this.settlements) {
       if (s.state !== 'alive') continue;
       const r = this.realms[s.realm];
       r.population += s.pop; r.places++;
+      const a = demography.agesOf(s);
+      r.workers += demography.hands(s); for (let k = 0; k < 3; k++) r.ages[k] += s.pop * a[k];
     }
     for (let i = 0; i < N; i++) { const o = this.owner[i]; if (o >= 0) this.realms[o].area++; }
     for (const r of this.realms) { r.area *= CELL * CELL; r.soldiers = r.alive ? war.soldiersOf(this, r) : 0; }
@@ -233,6 +236,7 @@ export class Sim {
     nature.climate(this);
     nature.disasters(this);
     settle.harvest(this);
+    demography.migrate(this);
     nature.plagues(this);
     settle.economy(this);
     logistics.navies(this);

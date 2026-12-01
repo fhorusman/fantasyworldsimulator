@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.6)
+# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.7)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
@@ -24,8 +24,8 @@ Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon
 | 4 | Ruler personality and decisions | - | 1.4 | Done |
 | 5 | Land claims, frontiers, garrisons | 4 | 1.5 | Done |
 | 6 | Causes of war and succession | 4 | 1.6 | Done |
-| 7 | Racial traits and demographics | - | 1.7 | Next |
-| 8 | Economy; technology, faith and magic | - | 1.8 | To do |
+| 7 | Racial traits and demographics | - | 1.7 | Done |
+| 8 | Economy; technology, faith and magic | - | 1.8 | Next |
 | 9 | Merchants, guilds, slavery | 8 | 1.9 | To do |
 | 10 | Mercenaries, pirates, bandits | 5, 8, 9 | 1.10 | To do |
 | 11 | Apex monsters | - | 1.11 | To do |
@@ -91,7 +91,15 @@ Version 1.0 was the first release.
   and gathering rules here. `canBeForced` in `src/sim/rulers.js` is the switch.
 - Done when: cause variety and succession paths measured in test/audit.mjs.
 
-## Stage 7 - Peoples
+## Stage 7 - Peoples (done, v1.7)
+Tag [C]: third request (1 Dec 2026), the basic requirements for this stage.
+- [C] Lifespan: short-lived, normal, long-lived, immortal, undead.
+- [C] Body: strong, tough, lithe, aquatic, flight, normal, weak.
+- [C] Needs: diets (carnivore, mana-feeder, vegetarian; omnivore and none added).
+- [C] Reproduction: high-yield, normal, low-yield.
+- [C] Every people is very likely to be racist: each believes in its own supremacy.
+- [C] Warlike peoples are short-lived but bear many young.
+- [C] Demography by age group: a bigger working age means more production and more soldiers.
 - [A] More racial traits per race: personality, lifespan compared with humans, body, psychology, needs.
 - [A] Demographic system (age groups, births, deaths, migration). Pioneers already move people from
   a town to a post (`pioneers` in `src/sim/frontiers.js`).
@@ -223,6 +231,29 @@ Version 1.0 was the first release.
   Wars per century for seeds 1, 2, 7, 42, 99: 82-97-90-75-75, 100-64-64-66-62, 87-72-48-50-33,
   92-81-66-44-37, 111-71-56-41-48.
 - Speed: about 10% slower than 1.5 in one world (seed 7, 500 years), from more wars.
+
+## State after stage 7
+- Race nature is data in `NATURE` (`src/sim/defs.js`), merged into `RACES` (`lifespan`, `body`,
+  `diet`, `brood`, `supremacy`, `creed`); `growth` is now `GROWTH_BASE[lifespan] * BROOD_RATE[brood]`.
+  Effects: `brawn` (battle, raids, clashes), `stealth` (raids), `hardiness` (battle and plague
+  losses), `dietFood` (inside `raceFood`, which now takes the cell's ley energy).
+- Words for the guide and cards: `src/sim/peoples.js` (`LIFESPAN`, `BODY`, `DIET`, `BROOD`, `natureLine`).
+- `src/sim/demography.js`: `s.ages` = shares of young, working age, elders. `age` runs in `harvest`,
+  `bury` takes battle dead from the working age, `migrate` runs after `harvest`. `hands(s)` is the
+  working age scaled by `WORK0` (0.47); soldiers, garrisons, militia and income use it.
+  `realm.workers`, `realm.ages` and `realm.moved` are set yearly.
+- Racism: every ruler may gain `bigot` on taking the throne (chance 0.6 x supremacy); opinion of
+  other peoples drops by 8 x supremacy; minority towns gain unrest each year.
+- Stage 13 (biographies) and stage 9 (slavery) can read `supremacy` and minority unrest.
+- Tests: `node test/peoples.mjs [seeds] [years]` (age shares valid, racism common, minorities
+  restless, growth follows lifespan and brood). Browser checks not run (Playwright not installed).
+- Speed: about 4% slower than 1.6 (53 against 51 ms a year, seed 7, 300 years).
+- Racist rulers about 46%; unrest in towns of the ruling people about 13, of other peoples about 33.
+- Working-age share: about 42-45% for short-lived, high-yield peoples, 50-56% for long-lived and immortal ones.
+- Audit, three worlds, 700 years: lawful causes 59%; the ruler's nature 22%, plain ambition 18%;
+  wars per warlike realm 5.91 a century in years 1-200 and 4.43 in years 301-500 (75%).
+- Balance over 5 worlds, 500 years (1.6 in brackets): wars 382 (342), events 9,978 (9,902),
+  settlements 502 (535), population 3.98 million (4.02), stability 54 (56), living realms 38 (34).
 
 ## Sources used for stage 6
 - Medieval just-war thinking (lawful authority, just cause, right intent):

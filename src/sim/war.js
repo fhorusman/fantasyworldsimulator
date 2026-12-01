@@ -4,7 +4,8 @@ import { B, isForestBiome } from '../gen/constants.js';
 import { campaign, approach, travel, routeText, fleetPower, loseShips, hasNavy, portsOf, BERTHS } from './logistics.js';
 import { shortName } from './realmnames.js';
 import { ADJ } from '../core/names.js';
-import { RACES, tierName } from './defs.js';
+import { RACES, tierName, brawn, stealth, hardiness } from './defs.js';
+import { hands, bury } from './demography.js';
 import { bless } from './religion.js';
 import { opinion, addOpinion, grievance, leaveAlliance, reasonText, contacts } from './diplomacy.js';
 import { titleFor, fullName, kill, succession, fallRealm, addGeneral, newCharacter, crown } from './realms.js';
@@ -20,7 +21,7 @@ export function soldiersOf(sim, realm) {
   if (!realm.alive) return 0;
   let n = 0;
   const mob = RACES[realm.race].mob;
-  for (const s of sim.settlements) if (s.state === 'alive' && s.realm === realm.id) n += s.pop * (s.type === 'fort' ? 0.55 : mob);
+  for (const s of sim.settlements) if (s.state === 'alive' && s.realm === realm.id) n += s.type === 'fort' ? s.pop * 0.55 : hands(s) * mob; // the working age fills the ranks
   if (realm.race === 'undead') return Math.round(n + (realm.risen || 0));
   n *= (0.72 + realm.stability / 320) * (1 - Math.min(0.75, realm.losses));
   if (realm.horde) n *= 1.4;
@@ -251,7 +252,7 @@ function raid(sim, A, D, cause, target = null) {
   const raiders = road.arrive;
   const watch = cover(t);
   const guard = (militia(t) + stationed(t) * 0.75) * (0.75 + t.walls * 0.4);
-  const win = raiders * RACES[A.race].q * rng.range(0.7, 1.4) > guard * RACES[t.race].q;
+  const win = raiders * RACES[A.race].q * brawn(A.race) * stealth(A.race) * rng.range(0.7, 1.4) > guard * RACES[t.race].q * brawn(t.race);
   const dead = Math.round(win ? Math.min(t.pop * 0.12, raiders * 0.7) : raiders * 0.12);
   const lost = Math.round(raiders * (win ? 0.08 : 0.3));
   const burned = win && t.type === 'post' && raiders > guard * 1.8 && rng.chance(0.5);
@@ -461,7 +462,7 @@ function battle(sim, war, side) {
   const nD = Math.max(20, Math.round(dParts.reduce((s, p) => s + p.n, 0) + garrison));
   const gA = chooseGeneral(sim, A), gD = chooseGeneral(sim, D);
   const b = sim.world.biome[t.cell];
-  const quality = (parts) => parts.reduce((s, p) => s + p.n * RACES[p.r.race].q * (bless(sim, p.r, 'war') ? 1.08 : 1) * (p.r.horde ? 1.12 : 1) * (sim.artifacts.some((x) => x.realm === p.r.id && !x.lost) ? 1.07 : 1), 0) / (parts.reduce((s, p) => s + p.n, 0) || 1);
+  const quality = (parts) => parts.reduce((s, p) => s + p.n * RACES[p.r.race].q * brawn(p.r.race) * (bless(sim, p.r, 'war') ? 1.08 : 1) * (p.r.horde ? 1.12 : 1) * (sim.artifacts.some((x) => x.realm === p.r.id && !x.lost) ? 1.07 : 1), 0) / (parts.reduce((s, p) => s + p.n, 0) || 1);
   const wonderGuard = t.wonders.some((w) => sim.wonders[w].alive && /Gate|Wall|Labyrinth|Sanctum/.test(sim.wonders[w].name)) ? 0.35 : 0;
   let defMod = 1.08 + RACES[D.race].habitat[b] * 0.28 + t.walls * 0.17 + wonderGuard;
   if ((D.wardUntil || 0) > sim.year) defMod += 0.35;
@@ -482,12 +483,12 @@ function battle(sim, war, side) {
   const edge = clamp(Math.max(ratio, 1 / ratio) - 1, 0, 1.5);
   const loserFrac = clamp(0.17 + edge * 0.24 + rng.range(-0.04, 0.07), 0.08, 0.65);
   const winnerFrac = clamp(loserFrac * 0.62 / (1 + edge) + rng.range(-0.01, 0.03), 0.02, 0.45);
-  const lossA = Math.round(nA * (attWins ? winnerFrac : loserFrac));
-  const lossD = Math.round(nD * (attWins ? loserFrac : winnerFrac));
+  const lossA = Math.round(nA * (attWins ? winnerFrac : loserFrac) * hardiness(A.race));
+  const lossD = Math.round(nD * (attWins ? loserFrac : winnerFrac) * hardiness(D.race));
   const spread = (parts, loss, n) => { for (const p of parts) { const d = Math.round(loss * p.n / n); bleed(sim, p.r, d); war.dead[p.r.id] = (war.dead[p.r.id] || 0) + d; } };
   spread(aParts, lossA, aParts.reduce((s, p) => s + p.n, 0));
   spread(dParts, lossD, nD);
-  if (garrison > 0) { t.pop = Math.max(20, t.pop - lossD * (garrison / nD)); t.garrison = Math.max(0, Math.round(posted * (1 - Math.min(1, lossD / nD)))); }
+  if (garrison > 0) { const fell = Math.min(t.pop - 20, lossD * (garrison / nD)); t.pop = Math.max(20, t.pop - lossD * (garrison / nD)); bury(t, fell); t.garrison = Math.max(0, Math.round(posted * (1 - Math.min(1, lossD / nD)))); }
 
   const x = t.x + rng.range(-9, 9), y = t.y + rng.range(-9, 9);
   const place = t.name;

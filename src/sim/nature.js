@@ -2,7 +2,7 @@
 import { clamp } from '../core/rng.js';
 import { ADJ } from '../core/names.js';
 import { GW, GH, N, CELL, B, N8, isForestBiome, isWaterBiome, kmToCell, cellCenterKm } from '../gen/constants.js';
-import { RACES } from './defs.js';
+import { RACES, hardiness } from './defs.js';
 import { bless } from './religion.js';
 import { destroy, aroundCell, refreshLand } from './settlements.js';
 
@@ -36,7 +36,7 @@ function strike(sim, hits, cause, { obliterate = false } = {}) {
   let victims = 0;
   const ruined = [];
   for (const h of hits) {
-    const dead = Math.round(h.s.pop * clamp(h.frac, 0, 0.97));
+    const dead = Math.round(h.s.pop * clamp(h.frac * (cause === 'plague' ? hardiness(h.s.race) : 1), 0, 0.97)); // tough peoples shrug off sickness better
     if (dead <= 0) continue;
     h.s.pop -= dead; victims += dead;
     h.s.damage = Math.min(0.45, h.s.damage + h.frac);

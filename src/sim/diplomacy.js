@@ -20,7 +20,7 @@ export function opinion(sim, a, b) {
   if (a.ties.has(b.id)) v += 18;
   if (a.alliance != null && a.alliance === b.alliance) v += 30;
   if (a.overlord === b.id) v -= 4;
-  if (a.race !== b.race) v -= temperOf(sim, a).scorn;
+  if (a.race !== b.race) v -= temperOf(sim, a).scorn + RACES[a.race].supremacy * 8;
   const border = sim.adj.get(a.id)?.get(b.id) || 0;
   if (border) v -= Math.min(16, border / 7) * (0.3 + RACES[a.race].aggression);
   if (a.race === 'human' && b.race === 'human' && (a.gov === 'Republic') !== (b.gov === 'Republic')) v -= 7;

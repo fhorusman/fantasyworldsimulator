@@ -9,6 +9,8 @@ import { RESOURCES, describeCell } from '../gen/features.js';
 import { CELL } from '../gen/constants.js';
 import { ruledByStrength, might, championName } from '../sim/tribal.js';
 import { CAUSES } from '../sim/causes.js';
+import { GROUPS, agesOf } from '../sim/demography.js';
+import { natureLine } from '../sim/peoples.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
 import { townLayout, townRadius } from '../render/detail.js';
@@ -48,6 +50,7 @@ function settlement(sim, s) {
       ['Ruled by', !gone && s.capital && realm.alive ? withRulers(sim.rulerTitle(realm)) : ''],
     ])
     + (gone ? '' : meter('Unrest', s.unrest / 100) + meter('Food stores', Math.min(1, s.stores)) + meter('Damage', Math.min(1, s.damage)))
+    + (gone || s.race === 'undead' ? '' : `<h4>Age groups</h4>${ageMeters(agesOf(s))}<p class="sub">${num(s.pop * agesOf(s)[1])} of working age${s.race !== sim.realms[s.realm].race ? ` · ruled by another people, so restless` : ''}</p>`)
     + (gone || !s.need ? '' : watchCard(sim, s))
     + (L && !gone ? `<h4>Notable places</h4><p class="tags">${L.notable.map((n) => `<span>${esc(n.name)}</span>`).join('')}</p>` : '')
     + history(sim, s.history, `settlement:${s.id}`);
@@ -109,6 +112,7 @@ function realm(sim, r, pinned) {
     + (r.alive ? meter('Stability', r.stability / 100) + meter('Legitimacy', r.legitimacy / 100) + meter('Corruption', r.corruption / 100) + meter('War weariness', r.exhaustion / 100) : '')
     + (wars.length ? `<h4>Wars</h4><ul class="plain">${wars.map((w) => `<li>${link('event', w.event, w.name)} <small>${esc(CAUSES[w.cause]?.label || '')}</small></li>`).join('')}</ul>` : '')
     + (r.alive && ruler ? courtCard(sim, r, ruler, eventRow) : '')
+    + (r.alive && r.race !== 'undead' && r.population ? `<h4>The people</h4>${rows([['Nature', esc(natureLine(r.race))], ['Belief of the people', `“${esc(RACES[r.race].creed)}”`], ['Moved to towns with room', r.moved ? `${num(r.moved)} last year` : '']])}${ageMeters(r.ages.map((v) => v / r.population))}` : '')
     + (r.alive && places.length ? armyCard(sim, r, places) : '')
     + (r.alive && ruledByStrength(r) && !r.horde && r.champions?.length ? `<details><summary>Champions of the tribes (${r.champions.length})</summary>${table('', ['Champion', 'Age', 'Bouts won', 'Strength'], r.champions.map((i) => sim.chars[i]).filter((c) => c.alive).sort((a, b) => might(sim, b) - might(sim, a)).map((c) => [{ html: `${esc(championName(c))}${sexIcon(c.female)}` }, String(sim.age(c)), String(c.renown || 0), String(Math.round(might(sim, c) * 100))]))}</details>` : '')
     + (r.alive && places.length ? `<details><summary>Settlements (${places.length})</summary>${table('', ['Name', 'Kind', 'People'], places.map((s) => [{ html: townLink(sim, s.id) }, s.capital ? 'Capital' : TIERS[s.tier] && tierName(s), num(s.pop)]))}</details>` : '')
@@ -116,6 +120,8 @@ function realm(sim, r, pinned) {
     + `<details><summary>Line of rulers (${r.rulers.length})</summary>${table('', ['Name', 'From', 'Fate'], past)}</details>`
     + history(sim, r.history, `realm:${r.id}`);
 }
+
+const ageMeters = (a) => GROUPS.map((g, k) => meter(g, a[k])).join('');
 
 function event(sim, e) {
   const causes = e.causes.map((i) => sim.events[i]);

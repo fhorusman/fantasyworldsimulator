@@ -5,6 +5,7 @@ import { GW, GH, N, CELL, B, N8, isWaterBiome, isForestBiome, kmToCell } from '.
 import { coastValue } from '../gen/noisetex.js';
 import { RESOURCES } from '../gen/features.js';
 import { RACES, raceFood, TIER_POP, tierName } from './defs.js';
+import { age, hands } from './demography.js';
 import { REALM_NAMES } from './realmnames.js';
 import { createRealm, realmFounded } from './realms.js';
 import { bless } from './religion.js';
@@ -35,7 +36,7 @@ export function suitability(sim, race, cell) {
   if (x < 3 || y < 3 || x > GW - 4 || y > GH - 4) return -1;
   let food = 0, n = 0, coast = false, minerals = 0, other = 0;
   aroundCell(cell, 2, (i) => {
-    food += raceFood(race, world.biome[i]); n++;
+    food += raceFood(race, world.biome[i], world.ley[i]); n++;
     if (world.ocean[i]) coast = true;
     const r = sim.resourceByCell.get(i);
     if (r && r.amount > 0) { if (RESOURCES[r.kind].mineral) minerals += RESOURCES[r.kind].value; else other += RESOURCES[r.kind].value; }
@@ -60,7 +61,7 @@ export function refreshLand(sim, s) {
   const { world } = sim;
   let k = 0, forest = [], coast = false;
   aroundCell(s.cell, 3, (i) => {
-    let f = raceFood(s.race, world.biome[i]);
+    let f = raceFood(s.race, world.biome[i], world.ley[i]);
     const r = sim.resourceByCell.get(i);
     if (r && (r.kind === 'basin' || r.kind === 'fish')) f += 0.5;
     k += f;
@@ -351,6 +352,7 @@ export function harvest(sim) {
     if (s.state !== 'alive') continue;
     const realm = sim.realms[s.realm];
     if (s.race === 'undead') continue;
+    const before = s.pop;
     let blight = 0, scorch = 0, flood = 0, n = 0;
     aroundCell(s.cell, 2, (i) => { blight += sim.blight[i]; scorch += sim.scorch[i]; flood += sim.flood[i]; n++; });
     blight /= n; scorch /= n; flood /= n;
@@ -384,6 +386,9 @@ export function harvest(sim) {
       s.pop += s.pop * g * (1 - s.pop / food) * 1.5 + (s.pop < 400 ? rng.int(0, 3) : 0);
       if (H > 1.0) s.stores = Math.min(1, s.stores + 0.12);
     }
+    age(sim, s, before);
+    // every people believes itself above the rest: those ruled by another people chafe
+    if (s.race !== realm.race && realm.race !== 'undead') s.unrest = Math.min(100, s.unrest + 2.5 * RACES[realm.race].supremacy);
     s.unrest *= 0.9;
   }
   for (const [rid, f] of byRealm) {
@@ -411,7 +416,7 @@ export function economy(sim) {
   for (const realm of pops) {
     if (realm.race === 'undead') continue;
     const ruler = sim.ruler(realm);
-    let income = realm.population * 0.0016 * (1 - realm.corruption / 220);
+    let income = (realm.workers ?? realm.population) * 0.0016 * (1 - realm.corruption / 220); // the working age earns it
     income += realm.trade.size * 3 * (bless(sim, realm, 'sky') ? 1.4 : 1);
     const temper = temperOf(sim, realm);
     realm.treasury = clamp(realm.treasury + income * temper.income + temper.gold - (realm.soldiers || 0) * 0.0007 - realm.treasury * 0.012, 0, 4000);

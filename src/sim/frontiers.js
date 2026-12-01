@@ -3,7 +3,8 @@
 import { clamp } from '../core/rng.js';
 import { GW, GH, CELL } from '../gen/constants.js';
 import { RESOURCES } from '../gen/features.js';
-import { RACES, raceFood } from './defs.js';
+import { RACES, raceFood, brawn } from './defs.js';
+import { hands } from './demography.js';
 import { temperOf } from './rulers.js';
 import { soldiersOf, activeWarsOf, atWar } from './war.js';
 import { suitability, spacingOk, foundColony, capacity, destroy, transfer, aroundCell, MAX_SETTLEMENTS } from './settlements.js';
@@ -54,8 +55,8 @@ function standing(sim, realm, s) {
 
 // ---- garrisons -----------------------------------------------------------------
 const ranks = (race) => clamp(RACES[race].mob / 0.055, 0.55, 1.5);
-export const militia = (s) => s.pop * RACES[s.race].mob * 0.25; // townsfolk who snatch up arms
-export const stationed = (s) => s.garrison ?? s.pop * RACES[s.race].mob * 0.5;
+export const militia = (s) => hands(s) * RACES[s.race].mob * 0.25; // townsfolk of working age who snatch up arms
+export const stationed = (s) => s.garrison ?? hands(s) * RACES[s.race].mob * 0.5;
 export const cover = (s) => (s.need ? stationed(s) / s.need : 1);
 export const coverWord = (c) => (c >= 1.1 ? 'Well held' : c >= 0.85 ? 'Held' : c >= 0.6 ? 'Thinly held' : 'Barely held');
 export const stretchWord = (v) => (v <= 0.9 ? 'Soldiers to spare' : v <= 1.15 ? 'Fully committed' : v <= 1.5 ? 'Over-stretched' : 'Badly over-stretched');
@@ -66,7 +67,7 @@ function need(sim, realm, s, at, cap) {
   const mob = RACES[s.race].mob, k = ranks(s.race);
   const base = s.type === 'post' ? 38 : s.type === 'fort' ? 55 : at.stand === 'heart' ? 8 : 14;
   const share = { hostile: 0.86, border: 0.62, frontier: 0.6, wild: 0.52, heart: 0.34 }[at.stand];
-  let n = base * k * (1 + at.wild * 1.4) + s.pop * mob * (share + at.wild * 0.28);
+  let n = base * k * (1 + at.wild * 1.4) + hands(s) * mob * (share + at.wild * 0.28);
   if (s.type === 'fort') n += s.pop * 0.3;
   if (s.capital) n += s.pop * mob * 0.18;
   // places far from the seat of power are slow to reinforce
@@ -156,7 +157,7 @@ export function worth(sim, race, cell) {
   const s = suitability(sim, race, cell);
   if (s < 0) return null;
   let food = 0, n = 0;
-  aroundCell(cell, 2, (i) => { food += raceFood(race, sim.world.biome[i]); n++; });
+  aroundCell(cell, 2, (i) => { food += raceFood(race, sim.world.biome[i], sim.world.ley[i]); n++; });
   food /= n;
   const m = MINERS[race] ? mineralsAt(sim, cell) : { value: 0, best: null };
   const ore = Math.min(1.2, m.value * 0.12 * (MINERS[race] || 0));
@@ -349,8 +350,8 @@ export function clash(sim, A, D, target) {
   if (nA < 25 || nD < 5 || nA < nD * (0.7 / clamp(temper.bold, 0.6, 1.6))) return null; // they glower and go home
   const road = campaign(sim, A, start, target, nA, { kind: 'raid' });
   if (!road.ok) return null; // no way to reach the quarrel
-  const pa = nA * RACES[A.race].q * Math.exp(rng.gauss() * 0.25);
-  const pd = nD * RACES[D.race].q * (1.12 + target.walls * 0.15) * Math.exp(rng.gauss() * 0.25);
+  const pa = nA * RACES[A.race].q * brawn(A.race) * Math.exp(rng.gauss() * 0.25);
+  const pd = nD * RACES[D.race].q * brawn(D.race) * (1.12 + target.walls * 0.15) * Math.exp(rng.gauss() * 0.25);
   const won = pa > pd;
   const lostA = Math.round(nA * rng.range(...(won ? [0.04, 0.12] : [0.14, 0.3])));
   const lostD = Math.round(nD * rng.range(...(won ? [0.14, 0.3] : [0.04, 0.12])));

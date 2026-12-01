@@ -1,0 +1,173 @@
+// The tooltip balloon: a name and a short note for whatever the pointer rests on
+// (press and hold on a touch screen). Words come from the dictionary and the world.
+import { CATS, RACES, tierName } from '../sim/defs.js';
+import { RESOURCES } from '../gen/features.js';
+import { BIOMES, CELL } from '../gen/constants.js';
+import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
+import { esc, num, cap } from './html.js';
+import { sexSign } from './people.js';
+import { traitNames } from '../sim/rulers.js';
+import { cover, coverWord, STANDS } from '../sim/frontiers.js';
+
+const clip = (s, n = 150) => { const t = String(s || ''); if (t.length <= n) return t; const cut = t.slice(0, n); return `${cut.slice(0, cut.lastIndexOf(' '))}…`; };
+const note = (title, text = '', kind = '') => ({ title, kind, text });
+export const fromEntry = (id, full = true) => {
+  const e = BY_ID.get(id);
+  return e ? note(e.term, full && e.game ? `${e.what} ${e.game}` : e.what) : null;
+};
+
+const settlementEntry = (tier, kind) => (kind === 'capital' ? 'set-capital' : kind === 'ruin' ? 'set-ruin' : kind === 'fort' ? 'set-fort' : kind === 'post' ? 'set-post' : +tier === 3 ? 'set-city' : +tier === 2 ? 'set-town' : 'set-village');
+// what a painted marker means
+export function describeIcon(code) {
+  if (!code) return null;
+  if (code.startsWith('set:')) { const [, tier, kind] = code.split(':'); return fromEntry(settlementEntry(tier, kind), false); }
+  const e = bySymbol(code);
+  return e ? fromEntry(e.id, false) : null;
+}
+
+// a particular thing in the world
+export function describeItem(sim, item) {
+  if (!item) return null;
+  const { feat } = sim;
+  const ref = item.ref;
+  switch (item.kind) {
+    case 'settlement': {
+      const s = sim.settlements[item.id], r = sim.realms[s.realm];
+      if (s.state !== 'alive') return note(s.name, `${cap(s.cause || 'abandoned')}. Empty since year ${s.stateYear}.`, 'Ruins');
+      return note(s.name, `${num(s.pop)} people of the ${RACES[s.race].name}, ruled by ${r.name}.${s.need ? ` ${num(s.garrison)} soldiers on watch: ${coverWord(cover(s)).toLowerCase()}.` : ''}`, `${s.capital ? 'Capital ' : ''}${tierName(s)}`);
+    }
+    case 'realm': {
+      const r = sim.realms[item.id];
+      const who = r.alive ? sim.ruler(r) : null;
+      return note(r.name, r.alive ? `${who ? `${sim.rulerTitle(r)} ${sexSign(who.female)} rules ` : ''}${num(r.population)} people in ${num(r.places)} settlement${r.places === 1 ? '' : 's'}.${who?.traits?.length ? ` Ruler: ${traitNames(who).join(', ').toLowerCase()}.` : ''}` : `Fell in year ${r.fallen}.`, `${r.gov} of the ${RACES[r.race].name}`);
+    }
+    case 'event': { const e = sim.events[item.id]; return note(e.title, clip(e.text), `Year ${e.year} · ${CATS[e.cat].label}`); }
+    case 'beast': { const b = sim.beasts[item.id]; return note(b.name, b.alive ? `A legendary beast of might ${num(b.power)}. It raids lands within ${num(b.radius * CELL)} km of its lair.` : `Slain by ${b.slainBy || 'persons unknown'}.`, b.label); }
+    case 'den': { const d = sim.dens[item.id]; return note(d.species.name, d.alive ? `${num(d.pop)} creatures on land that feeds ${num(d.cap)}.${d.pop > d.cap * 1.15 ? ' Overcrowded: a stampede threatens.' : ''}` : 'Wiped out.', `Monster den · ${d.name}`); }
+    case 'poi': { const p = feat.pois.find((q) => q.id === item.id); return note(p.name, clip(p.desc), BY_ID.get(`poi-${p.type}`)?.term || cap(p.type.replace(/_/g, ' '))); }
+    case 'resource': { const r = feat.resources.find((q) => q.id === item.id); const e = BY_ID.get(`res-${r.kind}`); return note(r.vein || RESOURCES[r.kind].name, e ? e.what : '', RESOURCES[r.kind].name); }
+    case 'wonder': { const w = sim.wonders[item.id]; return note(w.name, `It is said ${w.effect}.`, w.alive ? 'Wonder of the world' : 'Lost wonder'); }
+    case 'god': { const g = sim.gods[item.id]; return note(g.name, `${g.female ? 'Goddess' : 'God'} of ${g.domain}. ${g.blessing}`, g.title); }
+    case 'watch': {
+      const s = sim.settlements[item.id];
+      return note(`${num(s.garrison)} soldiers at ${s.name}`, `It needs about ${num(s.need)} to feel safe. ${STANDS[s.stand] || ''}.`, coverWord(cover(s)));
+    }
+    case 'building': return note(ref.name, clip(ref.desc), 'Notable place');
+    case 'micro': return note(ref.name, clip(ref.desc), 'Wayside place');
+    default: return null;
+  }
+}
+
+// what the map pointer rests on
+export function describeMap(sim, world, feat, found) {
+  const { hit, feature } = found;
+  if (hit?.cluster) return note(`${hit.cluster.length} places here`, `${hit.cluster.slice(0, 4).map((c) => c.name).join(', ')}${hit.cluster.length > 4 ? '…' : ''}. Click to open them.`);
+  if (hit) return describeItem(sim, hit.item);
+  if (!feature) return null;
+  if (feature.item) return describeItem(sim, feature.item);
+  if (feature.region) return note(feature.region.name, `A named ${feature.region.type.replace(/_/g, ' ')}.`);
+  if (feature.id) return fromEntry(feature.id);
+  const i = feature.terrain, owner = sim.owner[i];
+  const region = feat.regions[feat.regionOf[i]] || feat.regions[feat.landRegion[i]];
+  const biome = String(BIOMES[world.biome[i]].name);
+  return note(region?.name || biome, owner >= 0 ? `Claimed by ${sim.realms[owner].name}.` : world.h[i] < 0 ? 'Open water.' : 'Unclaimed wilds.', region ? biome : '');
+}
+
+const PICK = '[data-tip], img[data-icon], [data-go], [data-cat], [data-mapcat], [data-race], [data-tab], [data-view], button, select, label.check, .chip, dt, .meter > span, .tile small, th, h4, summary';
+
+export function createTooltips({ balloon, getSim, getMapMode }) {
+  let timer = 0, over = null, touch = null, swallow = false;
+
+  function describe(el) {
+    const sim = getSim();
+    const d = el.dataset;
+    if (d.tip) return fromEntry(d.tip);
+    if (el.tagName === 'IMG') return describeIcon(d.icon);
+    if (d.go && sim) { const [kind, id] = d.go.split(':'); return describeItem(sim, { kind, id: Number(id) }); }
+    const category = d.cat || d.mapcat;
+    if (category) return fromEntry(`cat-${category}`);
+    if (d.race !== undefined) { const r = RACES[d.race]; return r ? note(r.name, `At home in ${r.likes}. Lives about ${r.life[0]}–${r.life[1]} years.`) : note('All peoples', 'Show every realm.'); }
+    const key = d.tab ? `tab-${d.tab}` : d.years ? `y${d.years}` : el.id;
+    if (HELP[key]) return note(...HELP[key]);
+    if (el.id === 'mode') return fromEntry(`mode-${getMapMode()}`);
+    if (el.id === 'style') return fromEntry('style');
+    if (el.tagName === 'LABEL') {
+      const group = el.querySelector('[data-group]')?.dataset.group;
+      const e = (group && byGroup(group)) || lookup(el.textContent);
+      return e ? note(e.term, e.what) : null;
+    }
+    if (el.tagName === 'SELECT') return null;
+    // otherwise match the words themselves against the dictionary
+    const words = el.tagName === 'SUMMARY' && el.querySelector('b') ? '' : el.textContent;
+    const e = words && words.length < 60 ? lookup(words) : null;
+    return e ? fromEntry(e.id) : null;
+  }
+
+  function place(x, y) {
+    const w = balloon.offsetWidth, h = balloon.offsetHeight;
+    balloon.style.left = `${Math.max(8, Math.min(x - w / 2, window.innerWidth - w - 8))}px`;
+    const below = y + 20 + h < window.innerHeight - 6;
+    balloon.style.top = `${below ? y + 20 : Math.max(6, y - h - 16)}px`;
+    balloon.classList.toggle('above', !below);
+    balloon.style.setProperty('--tail', `${Math.max(12, Math.min(w - 12, x - parseFloat(balloon.style.left)))}px`);
+  }
+  function show(info, x, y) {
+    if (!info) return hide();
+    balloon.innerHTML = `<b>${esc(info.title)}</b>${info.kind ? `<small>${esc(info.kind)}</small>` : ''}${info.text ? `<span>${esc(info.text)}</span>` : ''}`;
+    balloon.hidden = false;
+    place(x, y);
+  }
+  function hide() { clearTimeout(timer); balloon.hidden = true; }
+  function later(info, x, y, wait) { clearTimeout(timer); balloon.hidden = true; timer = setTimeout(() => show(info(), x, y), wait); }
+
+  // ---- panels and buttons ------------------------------------------------------
+  const target = (node) => {
+    // climb until something has something to say
+    for (let el = node?.closest?.(PICK); el; el = el.parentElement?.closest(PICK)) {
+      const info = describe(el);
+      if (info) return { el, info: () => describe(el) };
+    }
+    return null;
+  };
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse' || e.target.closest('#map')) return;
+    const found = target(e.target);
+    if (found?.el === over) return;
+    over = found?.el || null;
+    if (!found) return hide();
+    const r = found.el.getBoundingClientRect();
+    const x = Math.min(e.clientX, r.right), y = Math.max(r.top, Math.min(e.clientY, r.bottom - 14));
+    later(found.info, x, y, 280);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#map')) return;
+    hide(); over = null; swallow = false;
+    if (e.pointerType === 'mouse') return;
+    const found = target(e.target);
+    if (!found) return;
+    touch = { x: e.clientX, y: e.clientY };
+    timer = setTimeout(() => { show(found.info(), touch.x, touch.y); swallow = true; }, 500);
+  });
+  document.addEventListener('pointermove', (e) => { if (touch && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 10) { touch = null; clearTimeout(timer); } });
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, (e) => { if (touch && !e.target.closest('#map')) { touch = null; if (!swallow) clearTimeout(timer); } });
+  // the click that ends a long press only closes the press
+  document.addEventListener('click', (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', (e) => { if (swallow || touch) e.preventDefault(); });
+  document.addEventListener('scroll', () => { over = null; hide(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+
+  // ---- the map -----------------------------------------------------------------
+  let mapKey = '';
+  function map(sim, world, feat, found, x, y, held) {
+    if (!found) { mapKey = ''; over = null; return hide(); }
+    const f = found.feature;
+    const key = found.hit ? `h${found.hit.cluster ? found.hit.x : `${found.hit.item.kind}${found.hit.item.id}`}` : f.item ? `h${f.item.kind}${f.item.id}` : f.region ? f.region.name : f.id || `t${f.terrain}`;
+    if (key === mapKey) { if (!balloon.hidden) place(x, y); return; }
+    mapKey = key;
+    // markers answer quickly; open country waits until the pointer settles
+    const wait = held ? 0 : found.hit || f.item ? 90 : f.id ? 250 : 650;
+    if (!wait) show(describeMap(sim, world, feat, found), x, y); else later(() => describeMap(sim, world, feat, found), x, y, wait);
+  }
+
+  return { hide, map };
+}

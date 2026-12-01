@@ -1,0 +1,44 @@
+<title>Chronicle Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;600;700&family=Cinzel:wght@600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
+<div id="app">
+  <div id="map"></div>
+  <header id="bar" class="surface">
+    <div id="brand"><b id="world">Chronicle Atlas</b><small><span id="version" data-tip="version"></span><span id="stats">A world is being made</span></small></div>
+    <div class="group" role="group" aria-label="Time">
+      <button type="button" class="btn primary" id="play" aria-pressed="false">Play</button>
+      <select id="speed" aria-label="Play speed"><option value="1500">Slow</option><option value="600">Steady</option><option value="150">Fast</option></select>
+      <span id="year">Year 0</span>
+      <button type="button" class="btn" data-years="1">+1</button>
+      <button type="button" class="btn" data-years="10">+10</button>
+      <button type="button" class="btn" data-years="100">+100</button>
+    </div>
+    <div class="group" role="group" aria-label="View">
+      <button type="button" class="btn" id="layerbtn" aria-pressed="false">Layers</button>
+      <button type="button" class="btn" id="sidebtn" aria-pressed="true">Records</button>
+      <button type="button" class="btn" id="seedtoggle" aria-pressed="false">Seed</button>
+    </div>
+    <div class="group" id="seedbox">
+      <form class="group" id="seedform"><label for="seed"><small>Seed</small></label><input type="text" id="seed" inputmode="numeric" maxlength="40" autocomplete="off"><button type="submit" class="btn">Generate</button></form>
+      <button type="button" class="btn" id="random">New random world</button>
+    </div>
+  </header>
+  <aside id="layers" class="surface" aria-label="Map layers" hidden></aside>
+  <aside id="side" class="surface" aria-label="Records">
+    <nav id="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="chronicle" aria-selected="true">Chronicle</button>
+      <button type="button" role="tab" data-tab="realms" aria-selected="false">Realms</button>
+      <button type="button" role="tab" data-tab="gods" aria-selected="false">Gods</button>
+      <button type="button" role="tab" data-tab="census" aria-selected="false">Census</button>
+      <button type="button" role="tab" data-tab="guide" aria-selected="false">Guide</button>
+    </nav>
+    <div id="body"></div>
+  </aside>
+  <div id="zoom" role="group" aria-label="Zoom"><button type="button" class="btn" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn" id="zout" aria-label="Zoom out">−</button><button type="button" class="btn" id="zall" aria-label="Show the whole world">◎</button></div>
+  <div id="key" class="surface" hidden></div>
+  <div id="tip" class="surface" hidden></div>
+  <button type="button" id="toast" class="surface" hidden></button>
+  <div id="loading"><div class="spin"></div><h3>Chronicle Atlas</h3><p id="stage" role="status">Unrolling the parchment…</p><button type="button" class="btn" id="retry" hidden>Try another world</button></div>
+</div>
+<script>/*JS*/</script>

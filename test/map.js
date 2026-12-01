@@ -1,0 +1,18 @@
+import { generateTerrain } from '../src/gen/terrain.js';
+import { generateFeatures } from '../src/gen/features.js';
+import { createSim } from '../src/sim/engine.js';
+import { createMap } from '../src/render/map.js';
+const seed = +(location.hash.slice(1) || 12345);
+const world = generateTerrain(seed), feat = generateFeatures(world), sim = createSim(world, feat);
+for (let i = 0; i < 120; i++) sim.tick();
+const div = document.createElement('div'); div.style.cssText = 'position:fixed;inset:0'; document.body.appendChild(div);
+window.picks = [];
+const map = createMap(div, { onPick: (i) => window.picks.push({ kind: i.kind, name: i.name || i.ref?.name }) });
+map.setWorld(world, feat, sim);
+window.map = map; window.sim = sim; window.feat = feat;
+window.draw = (x, y, vw, extra) => new Promise((res) => { if (extra) map.set(extra); map.view.x = x; map.view.y = y; map.view.kpp = vw / innerWidth; const t = performance.now(); map.request(); requestAnimationFrame(() => requestAnimationFrame(() => res(Math.round(performance.now() - t)))); });
+const s = sim.aliveSettlements().filter((q) => q.race === 'human').sort((a, b) => b.pop - a.pop)[0];
+window.town = [s.x, s.y];
+window.ready = true;
+window.wild = (() => { for (const p of feat.pois) if (p.local && world.biome[p.cell] >= 0) { if (sim.owner[p.cell] < 0) return [p.x, p.y]; } return [2000, 1500]; })();
+window.ruin = (() => { const r = sim.settlements.find((q) => q.state === 'ruin'); return r ? [r.x, r.y] : window.town; })();

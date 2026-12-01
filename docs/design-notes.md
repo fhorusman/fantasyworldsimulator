@@ -1,0 +1,121 @@
+# Chronicle Atlas: design notes (updated 1 Dec 2026, version 1.5)
+
+Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
+Source archive delivered in chat: `chronicle-atlas-source-v1.5.tar.gz`
+
+The stage plan and all requested enhancements are in `claude/chronicle-atlas-roadmap.md` (also `ROADMAP.md` in the archive). Stages 1 to 5 are done; stage 6 (causes of war and succession) is next.
+
+## Version numbers
+Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons). Set in `src/version.js`; history in `CHANGELOG.md`.
+
+## How stage 5 works (v1.5, `src/sim/frontiers.js`)
+- Claims: most peoples stake claims, restless ones more often. A claim sends pioneers and a small escort from a town to raise a frontier post. Open ground is sought first; now and then a village is laid out inside the borders instead. Soil weighs most in choosing ground; minerals draw dwarves, gnomes, humans and some others.
+- Posts: more pioneers follow each year, fewer if the post is poorly guarded or lately attacked. A post with 900 people that has stood 15 years takes root as a village.
+- Garrisons: at each year's end every realm's army is shared among its places, and in wartime 30% is held back as the field army. Garrisons plus field army always equal the army. Each place needs a number of soldiers that depends on its size, kind, distance from the capital and where it stands (heartland, wild frontier, post, border, hostile border).
+- Over-stretch: soldiers needed divided by soldiers at home. Over-stretched realms claim less (bold rulers less so) and their thin places are picked for raids.
+- Marching: armies muster where soldiers are and draw them from nearby garrisons, which stay thinner until the next year's sharing out.
+- Dangers: monster raids from dens, raids on thinly guarded borders, and border clashes without war near young settlements. A clash needs a route to the place and leaves a grievance.
+- Rulers: the `settle`, `war` and `bold` parts of a ruler's temper steer claims and clashes.
+- The same seed grows the same land as 1.4, but history differs.
+
+### Modelling choices
+- Posts, garrison needs, the 30% field army, the 900 people and 15 years to take root are game tuning, not historical figures.
+- Soldiers return to the yearly sharing out; there is no multi-year march or recovery of a single garrison.
+- Mines add to how many people nearby towns can feed (except for elves and fae).
+- Villages founded inside a realm's own borders need no post.
+
+### Measured effect
+Five worlds, 400 years, raids per 1,000 place-years: realms with soldiers to spare suffered 1.1 raids by soldiers and 0.1 by monsters; over-stretched realms 3.9 and 2.6. This is a comparison, not a controlled trial: realms on hostile borders need more soldiers and also attract raiders. Claimed ground had a farm value of 0.57 against 0.40 for ordinary ground nearby. About three realms in four that lived 60 years or more claimed open land (five worlds, 500 years); about 8% of claims were chiefly for mines. About 12 posts stand in a world at any one time.
+
+## How stage 4 works (v1.4)
+- Each head of state holds up to five of 36 traits (10 good, 8 mixed, 18 bad), one of 8 beliefs and one of 8 dispositions. The data is in `src/sim/traits.js`.
+- Together these make a "temper": multipliers and bonuses read by war, diplomacy, trade, settlement, forts, great works, monster hunts, income, corruption, stability, legitimacy and unrest. Traits also shift the seven talents (martial, wisdom, ambition and so on).
+- The disposition is the state machine: it changes with events, character and chance (steady, warlike, guarded, devout, builder, revel, purge, broken).
+- Traits change with age and events, at most one a year. Strain rises with defeats, disasters, plots, grief and acting against one's nature; at 100 the ruler breaks down.
+- Rulers make personal decisions (15 kinds) at most once in six years, weighted by character and not by what is best. They may also refuse a war.
+- War motives come from character: scorn for another people, bloodlust, envy, honour, insecurity, dreams, rescuing a neighbour, or the belief that conquest will save their own realm. Rash wars note that captains advised against them.
+- Nicknames (54, six ranks) are earned from deeds, some only after death or removal. About one ruler in ten gets one, and it replaces the house name.
+- Forced abdication needs a heavy load of crippling traits, and is likelier when legitimacy and stability are low. Outcomes: a council rules in the ruler's name, abdication under pressure, deposition by force (death, prison, or flight and civil war), or the ruler crushes the plot.
+- Children rule through regents.
+- The same seed grows the same land as 1.3, but history differs.
+
+### Modelling choices
+- Forced abdication applies to hereditary realms and theocracies. Trial-by-strength realms are left for stage 6. Other elected offices are simply renewed less often for a faulty holder.
+- Undead rulers have traits that never change.
+- Only heads of state have traits.
+- "Invade to save" covers both saving the other people and saving one's own realm.
+- The trait asked for as "racist" carries that label (its key in code is `bigot`).
+
+### Measured effect
+Wars per 1,000 realm-years in test worlds where every ruler is given the same traits and belief: no traits 16, bloodthirsty and brave 38, timid and merciful 4, idealist 24, racist 36. Diligent and wise rulers started more than twice as many great works, and about twice as many towns, as rulers with no traits. These are results of this game's tuning.
+
+Research used: [stress and traits in Crusader Kings III](https://www.pcgamer.com/crusader-kings-3s-best-feature-is-that-you-can-get-so-stressed-out-you-die), [the "useless king" and rule by others](https://blog.oup.com/2017/05/simple-minded-ruler-medieval-solution/), [the deposition of Edward II](https://en.wikipedia.org/wiki/Parliament_of_1327) (first part only), [how much rulers' ability matters](https://www.nber.org/digest/202102/do-leaders-matter-historical-impact-european-monarchs). Rates and thresholds are game tuning, not historical figures.
+
+## How stage 3 works (v1.3)
+- Each people keeps its own sound. Given, house and place names are hand-written lists plus combinations of parts (`src/core/namepools.js`). A name belongs to men or to women within a people, never both.
+- Added per people: at least 137 names for each sex, 120 house names and 970 place names. Added overall: about 1,000 god names, 112 god titles, 2,600 faith names, 193 ruler titles, 112 descriptive place words, and many realm name shapes (`src/sim/realmnames.js`).
+- About two realms in five use the plain title of their government (King, Chieftain). The rest keep their own style for life (Kaisar, Great Khatun), which follows a change of government.
+- Regnal numbers are counted per realm and name, for hereditary crowns and theocracies only (a modelling choice). The first of a name shows "I" only once a second reigns.
+- A drawn mars or venus mark follows rulers' names in cards, lists, records, summaries and news.
+
+## How stage 2 works (v1.2)
+- Chronicle has three views: Journal (latest news plus ongoing wars, threats, troubled courts and wonders being built; cards can be pinned and realms followed), All records (12 per page, picked by century, decade, year, search or kind), and Summaries (whole story, centuries, decades, with turning points).
+- Realm, town, beast, den and war histories show a short preview, then "Read older entries" opens all of them.
+- Dictionary is plain data in `src/ui/dictionary.js` (271 entries in v1.5), shown in the Guide tab and used by tooltips. New stages add entries there; `test/guide.mjs` checks coverage.
+- Tooltips cover markers, names, buttons, terms, map lines, rivers, borders and terrain; press and hold on touch screens.
+- Inspired by Victoria 3's journal entries. Only the announcement summary was consulted: [Dev Diary 31](https://forum.paradoxplaza.com/forum/developer-diary/victoria-3-dev-diary-31-journal-entries.1508059/post-28039462), [AltChar](https://www.altchar.com/game-news/vic-3-journal-entry-mechanic-will-add-replace-the-usual-event-pop-ups-aXjGR7X4I17i).
+
+## How stage 1 works (`src/sim/logistics.js`)
+- Travel network of 40 km blocks that keeps straits and isthmuses; each people has its own pace per terrain.
+- About 20 km a day on easy ground; sailing is fast but needs time to gather ships.
+- A campaign has a time limit (ordinary war 75 days, hordes 110, crusades 160, undead 240, raids 32).
+- The number of soldiers that arrive depends on forage, treasury, days beyond two weeks of carried food, terrain harshness and ship capacity (14 soldiers per ship).
+- Fleets are built from port population and money. Enemy fleets can block a landing with a sea battle.
+- Sea folk can attack coasts but fight at reduced strength and cannot go far inland. Of the land peoples only lizardfolk, gnomes and fae, with a navy, can assault shallow undersea towns.
+- Allies join only if they can arrive; those who cannot are listed with the reason and are not blamed.
+- Treaties, marriages, alliances, colonies, monster hunts and crusades are all limited by travel time.
+- Selecting an event draws the route on the map.
+
+Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/collections-logistics-how-did-they-do-it-part-iii-on-the-move/), [Hundred Years War logistics](https://www.macs.hw.ac.uk/~hwloidl/hundredyearswar.com/Books/History/Logistic.htm), [English Heritage on the 1066 fleet](https://www.english-heritage.org.uk/learn/histories/1066-and-the-norman-conquest/how-to-organise-a-norman-invasion-fleet/), [feudal service](https://warhistory.org/de/article/feudalism-and-military-history). Day limits and capacities are game tuning, not historical figures.
+
+## Build and test
+- `npm i three@0.169.0 esbuild@0.23.1`, then `node build.mjs` -> `dist/chronicle-atlas.html` (and a `-standalone.html`)
+- `node test/frontiers.mjs` (garrisons add up; over-stretched realms raided more; claims favour good land; clashes; about 4 minutes)
+- `node test/rulers.mjs` (different rulers choose differently; court invariants; about 4 minutes)
+- `node test/balance.mjs [seeds] [years]` (pace of history over several worlds)
+- `node test/guide.mjs` (dictionary coverage, every record reachable, summaries, tooltips)
+- `node test/names.mjs` (name pool counts, regnal numbering)
+- `node test/reach.mjs` (no event links peoples who cannot reach each other)
+- `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs` (event details)
+- `node test/frontiers.cjs [phone]`, `node test/court.cjs [phone]`, `node test/journal.cjs [phone]`, `node test/people.cjs [phone]`, `node test/ui.cjs [phone]`, `node test/mouse.cjs` (browser tests, need Playwright)
+
+## Layout
+- `src/core` seeded RNG, names
+- `src/gen` world generation: 512 x 320 cells, 10 km each
+- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons
+- `src/render` three.js terrain shader, rivers, terrain symbols, icons, routes, street-level detail, ink overlay, camera
+- `src/ui` top bar, layers, chronicle, summaries, dictionary, guide, tooltips, ruler marks and cards, realms, gods, census, detail cards
+
+## Decisions
+- The same seed always produces the same world and history within a version.
+- Terrain is drawn per pixel, so it stays sharp from the whole world down to 1 km.
+- Town streets, buildings and wayside landmarks are generated when viewed and do not affect the simulation.
+- Roads, trails and ship lanes are pictures of connections; armies use the travel model instead. The dictionary says so.
+- Court records are kept off the map unless switched on, so they do not crowd it.
+
+## Known limits
+- No save/load. A world is recovered by seed, then advancing to the same year. Followed realms are forgotten on reload.
+- The blessings of the sea, storm, moon and nature gods are described but have no effect, and mana nodes do nothing (planned for stage 8).
+- Wars still become rarer late in many worlds (to be fixed in stage 6).
+- v1.4 writes about a quarter more records than 1.3 (9,700 against 7,800 per 500-year world in a five-world test).
+- The yearly simulation is about 6% slower than 1.3 in the same test.
+- v1.5 is about a third slower per simulated year than 1.4 (about 61 against 46 ms, three worlds, 400 years), mostly because there are more settlements. Its worlds end 500 years with about 11% more settlements, 14% more people and 6% more records (five worlds).
+- Nearly all soldiers are posted on borders, frontiers, forts and cities; ordinary heartland places hold about 5%.
+- Many places count as being on a hostile border, since any disliked neighbour within about 100 km makes one.
+- Garrisons cost no extra pay yet (planned for stage 8).
+- The garrison counts on the map are off until switched on under Layers; zoomed out they can crowd.
+- A person crowned in a second realm keeps the number from the first (rare).
+- The original brief's sentence "toggle to color the map based on political area, biome, ..." was cut off. Modes provided: atlas, biome, political, peoples, faiths, elevation, temperature, rainfall, danger, population.
+
+## Ideas for later
+Save/load, per-realm population charts, richer building art.

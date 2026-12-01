@@ -8,7 +8,8 @@ import { RACES, raceFood, TIER_POP, tierName } from './defs.js';
 import { age, hands } from './demography.js';
 import { REALM_NAMES } from './realmnames.js';
 import { createRealm, realmFounded } from './realms.js';
-import { bless } from './religion.js';
+import { grace, level, output, TECH } from './crafts.js';
+import { weatherAt } from './mages.js';
 import { canSettle } from './logistics.js';
 import { earn, spend, afford } from './finance.js';
 
@@ -341,6 +342,7 @@ export function capacity(sim, s) {
   if (s.port) k *= 1.14;
   if (s.type === 'fort') k *= 0.12;
   k *= 1 + 0.04 * (s.works || 0); // granaries, roads, markets and aqueducts
+  if (realm.race !== 'undead') k *= 1 + 0.16 * (level(realm, TECH) - 0.3); // better tools and seed
   for (const w of s.wonders) if (sim.wonders[w].alive) k *= 1.22;
   k *= 1 + Math.min(600, sim.year) * 0.00055;
   k *= 0.85 + (realm.stability / 100) * 0.3;
@@ -364,10 +366,16 @@ export function harvest(sim) {
     if (cl.harvest < -0.15 && cl.event != null) causes.push(cl.event);
     H -= blight * 0.75 + scorch * (s.race === 'elf' || s.race === 'fae' ? 0.55 : 0.3) + flood * 0.25 + s.damage;
     if (s.lastHarm && sim.year - s.lastHarm.year <= 2) causes.push(s.lastHarm.event);
-    if (bless(sim, realm, 'harvest')) H += 0.07;
-    if (bless(sim, realm, 'serpent') && H < 0.9) H += 0.08;
+    H += 0.07 * grace(sim, realm, 'harvest');
+    if (H < 0.9) H += 0.08 * grace(sim, realm, 'serpent');
+    // storm gods calm the skies, sea gods fill the nets and nature gods mend scarred woods
+    if (cl.harvest < 0) H += -cl.harvest * 0.3 * Math.min(1, grace(sim, realm, 'storm'));
+    if (s.port || s.race === 'merfolk') H += 0.035 * grace(sim, realm, 'sea');
+    if (scorch > 0) H += scorch * 0.18 * Math.min(1, grace(sim, realm, 'nature'));
+    if (H < 0.95) H += weatherAt(sim, s); // a mage nearby turns the weather
     if (realm.curse && realm.curse.until > sim.year) { H -= 0.22; causes.push(realm.curse.event); }
     const food = capacity(sim, s) * clamp(H, 0.2, 1.2);
+    s.output = output(sim, s).total;
     s.damage *= 0.55;
     const g = RACES[s.race].growth * (0.75 + realm.stability / 200);
     if (s.pop > food) {
@@ -420,7 +428,7 @@ export function economy(sim) {
     const ruler = sim.ruler(realm);
     const temper = temperOf(sim, realm); // taxes, upkeep and spending are in finance.js
     if (ruler) {
-      const drift = (ruler.greed - 0.5) * 4.2 - (ruler.wisdom - 0.5) * 2.6 + (realm.places > 10 ? 0.35 : -0.2) + temper.cor * 0.45 - 0.22 - (bless(sim, realm, 'knowledge') ? 0.5 : 0);
+      const drift = (ruler.greed - 0.5) * 4.2 - (ruler.wisdom - 0.5) * 2.6 + (realm.places > 10 ? 0.35 : -0.2) + temper.cor * 0.45 - 0.22 - 0.5 * grace(sim, realm, 'knowledge');
       realm.corruption = clamp(realm.corruption + drift, 0, 100);
     }
   }

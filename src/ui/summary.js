@@ -130,6 +130,11 @@ export function summarize(sim, from, to) {
   for (const e of c.list) if (e.cat === 'economy') money[e.sub] = (money[e.sub] || 0) + 1;
   const purse = [money.bankrupt && plural(money.bankrupt, 'treasury', 'treasuries') + ' ran dry', money.tax && plural(money.tax, 'crushing tax', 'crushing taxes') + ' laid', money.debase && plural(money.debase, 'coin') + ' debased', money.default && plural(money.default, 'debt') + ' refused', money.ransom && plural(money.ransom, 'captive') + ' ransomed', money.brigands && plural(money.brigands, 'band') + ' of masked raiders'].filter(Boolean);
   if (purse.length) lines.push(['Treasury', [`${purse.join(', ')}.`]]);
+  const arts = {};
+  for (const e of c.list) if (e.cat === 'craft' || e.sub === 'schism' || e.sub === 'purge') arts[e.sub] = (arts[e.sub] || 0) + 1;
+  const craft = [['mage-rises', 'great mage', ' appeared'], ['mage-dies', 'mage', ' died'], ['working', 'great working', ''], ['surge', 'wild surge', ''], ['defect', 'mage', ' changed masters'], ['witchhunt', 'witch hunt', ''], ['exhaustion', 'realm', ' exhausted its mines and woods'], ['schism', 'schism', ''], ['purge', 'purge', ''], ['darkage', 'seat of learning', ' lost']]
+    .filter(([k]) => arts[k]).map(([k, noun, tail]) => `${plural(arts[k], noun, k === 'witchhunt' ? 'witch hunts' : k === 'darkage' ? 'seats of learning' : `${noun}s`)}${tail}`);
+  if (craft.length) lines.push(['Craft and magic', [`${craft.join(', ')}.`]]);
   const calamity = Object.entries(c.disasters).sort((x, y) => y[1] - x[1]).map(([k, n]) => plural(n, ...(DISASTER[k] || DISASTER.other)));
   if (calamity.length) lines.push(['Calamity', [`${calamity.join(', ')}.`]]);
   const monsters = [];

@@ -6,7 +6,8 @@ import { shortName } from './realmnames.js';
 import { ADJ } from '../core/names.js';
 import { RACES, tierName, brawn, stealth, hardiness } from './defs.js';
 import { hands, bury } from './demography.js';
-import { bless } from './religion.js';
+import { grace, level, seize, nearMana, TECH, FAITH, MAGIC } from './crafts.js';
+import { summon, assassinate, battleRisk, mageName, noted } from './mages.js';
 import { opinion, addOpinion, grievance, leaveAlliance, reasonText, contacts } from './diplomacy.js';
 import { titleFor, fullName, kill, succession, fallRealm, addGeneral, newCharacter, crown } from './realms.js';
 import { transfer, destroy } from './settlements.js';
@@ -319,7 +320,7 @@ function seaBattle(sim, war, side, A, t, voyage, defenders, surface) {
   const dParts = defenders.map((r) => ({ r, ships: hulls(r, r === D ? 0.7 : 0.35) }));
   const sd = dParts.reduce((s, p) => s + p.ships, 0);
   const gA = chooseGeneral(sim, A), gD = chooseGeneral(sim, D);
-  const skill = (r, n) => n * (fleetPower(sim, r) / Math.max(1, r.race === 'merfolk' ? r.population * RACES.merfolk.mob / BERTHS : r.ships || 1));
+  const skill = (r, n) => n * (1 + 0.08 * Math.max(grace(sim, r, 'sea'), grace(sim, r, 'storm'))) * (fleetPower(sim, r) / Math.max(1, r.race === 'merfolk' ? r.population * RACES.merfolk.mob / BERTHS : r.ships || 1));
   const pa = skill(A, sa) * (1 + gA.martial * 0.5) * Math.exp(rng.gauss() * 0.22);
   const pd = dParts.reduce((s, p) => s + skill(p.r, p.ships), 0) * (1 + gD.martial * 0.5) * Math.exp(rng.gauss() * 0.22);
   const ratio = pa / pd, attWins = ratio > 1, edge = clamp(Math.max(ratio, 1 / ratio) - 1, 0, 1.5);
@@ -369,6 +370,34 @@ function chooseGeneral(sim, realm) {
   const lead = temperOf(sim, realm).lead;
   if (ruler && ruler.alive && !ruler.council && !ruler.captive && ruler.martial > (lead > 1 ? 0.45 : 0.62) && sim.age(ruler) >= RACES[realm.race].adult && sim.rng.chance(clamp(0.4 * lead, 0, 0.8))) return ruler;
   return sim.rng.weighted(gens, (g) => 0.2 + g.martial);
+}
+
+// a great mage can decide a battle, most of all beside a mana node; faith and knives answer
+function mageAid(sim, war, A, D, t, c) {
+  const { rng } = sim;
+  const node = nearMana(sim, t.x, t.y, 80);
+  const out = { att: 1, def: 1, list: [], fields: [] };
+  const sides = [[0, A, D], [1, D, A]].map(([side, r, foe]) => ({ side, r, foe, q: summon(sim, r, t) }));
+  for (const s of sides) {
+    if (!s.q || !s.q.c.alive) continue;
+    const m = s.q.c;
+    // the other side may send knives before the armies meet
+    if (s.foe.race !== 'undead' && rng.chance(0.025 + 0.03 * grace(sim, s.foe, 'trickery'))) {
+      assassinate(sim, m, s.foe, war.event);
+      out.fields.push([s.side ? 'Defending mage' : 'Attacking mage', `${mageName(m)}, murdered before the battle`]);
+      continue;
+    }
+    let boost = (0.25 + 0.6 * m.mage.power + (node ? 0.75 * m.mage.power : 0)) * (0.7 + 0.65 * level(s.r, MAGIC));
+    if (!node && c.days > 25) boost *= 0.75; // far from home and far from mana the art tires
+    // a champion blessed by the gods can stand against sorcery
+    const F = level(s.foe, FAITH);
+    const blessed = F > 0.45 && rng.chance((F - 0.35) * 0.8);
+    if (blessed) boost *= 0.45;
+    if (s.side) out.def += boost; else out.att += boost;
+    out.list.push({ c: m, side: s.side });
+    out.fields.push([s.side ? 'Defending mage' : 'Attacking mage', `${mageName(m)}: strength up ${Math.round(boost * 100)}%${node ? ', drawing on nearby mana' : ''}${blessed ? ', held back by a blessed champion' : ''}`]);
+  }
+  return out;
 }
 
 function bleed(sim, realm, dead) {
@@ -430,7 +459,7 @@ function battle(sim, war, side) {
   }
   // storms on the crossing
   let storm = 0;
-  if (overseas && rng.chance(0.05)) { storm = rng.range(0.12, 0.35); loseShips(A, A.ships * storm * 0.6); }
+  if (overseas && rng.chance(0.06 * (1 - 0.4 * Math.max(grace(sim, A, 'sea'), grace(sim, A, 'storm'))))) { storm = rng.range(0.12, 0.35); loseShips(A, A.ships * storm * 0.6); }
   const kind = theme(sim, t, A, c);
   const logistics = new Map(), drawn = new Map();
   // each host is limited by what could actually be marched, shipped and fed on the way
@@ -466,7 +495,7 @@ function battle(sim, war, side) {
   const nD = Math.max(20, Math.round(dParts.reduce((s, p) => s + p.n, 0) + garrison));
   const gA = chooseGeneral(sim, A), gD = chooseGeneral(sim, D);
   const b = sim.world.biome[t.cell];
-  const quality = (parts) => parts.reduce((s, p) => s + p.n * RACES[p.r.race].q * brawn(p.r.race) * (bless(sim, p.r, 'war') ? 1.08 : 1) * (p.r.horde ? 1.12 : 1) * (sim.artifacts.some((x) => x.realm === p.r.id && !x.lost) ? 1.07 : 1), 0) / (parts.reduce((s, p) => s + p.n, 0) || 1);
+  const quality = (parts) => parts.reduce((s, p) => s + p.n * RACES[p.r.race].q * brawn(p.r.race) * (1 + 0.08 * grace(sim, p.r, 'war')) * (war.type === 'crusade' ? 1 + 0.16 * level(p.r, FAITH) : 1) * (p.r.horde ? 1.12 : 1) * (sim.artifacts.some((x) => x.realm === p.r.id && !x.lost) ? 1.07 : 1), 0) / (parts.reduce((s, p) => s + p.n, 0) || 1);
   const wonderGuard = t.wonders.some((w) => sim.wonders[w].alive && /Gate|Wall|Labyrinth|Sanctum/.test(sim.wonders[w].name)) ? 0.35 : 0;
   let defMod = 1.08 + RACES[D.race].habitat[b] * 0.28 + t.walls * 0.17 + wonderGuard;
   if ((D.wardUntil || 0) > sim.year) defMod += 0.35;
@@ -480,15 +509,28 @@ function battle(sim, war, side) {
   if (A.race === 'merfolk' && t.race !== 'merfolk') atkMod *= 0.6; // gills and fins make poor infantry
   if (t.race === 'merfolk' && A.race !== 'merfolk') atkMod *= 0.5; // fighting while holding one's breath
   if (c.supply === 'Starved of supply') atkMod *= 0.85;
-  const pA = nA * quality(aParts) * (1 + gA.martial * 0.55) * atkMod * Math.exp(rng.gauss() * 0.2);
-  const pD = nD * quality(dParts) * (1 + gD.martial * 0.55) * defMod * Math.exp(rng.gauss() * 0.2);
+  // technology: engines against walls, and better walls to meet them
+  if (t.walls >= 1) { atkMod += 0.24 * Math.max(0, level(A, TECH) - 0.25); defMod += t.walls * 0.09 * Math.max(0, level(D, TECH) - 0.25); }
+  // faith: holy ground is held fiercely, and the devout stand longer
+  const holy = (t.capital || t.wonders.length > 0 || (t.tier >= 2 && t.religion === D.religion)) && D.race !== 'undead';
+  defMod += (holy ? 0.24 : 0.07) * level(D, FAITH);
+  atkMod += 0.05 * grace(sim, A, 'storm');
+  if (D.race === 'fae' || D.race === 'elf') defMod += 0.1 * grace(sim, D, 'moon');
+  if (kind === 'Forest battle') defMod += 0.14 * grace(sim, D, 'nature');
+  let pA = nA * quality(aParts) * (1 + gA.martial * 0.55) * atkMod * Math.exp(rng.gauss() * 0.2);
+  let pD = nD * quality(dParts) * (1 + gD.martial * 0.55) * defMod * Math.exp(rng.gauss() * 0.2);
+  const without = pA / pD;
+  const sorcery = mageAid(sim, war, A, D, t, c);
+  pA *= sorcery.att; pD *= sorcery.def;
   const ratio = pA / pD;
+  const turned = sorcery.list.length && (without > 1) !== (ratio > 1) ? sorcery.list.find((q) => q.side === (ratio > 1 ? 0 : 1)) : null;
   const attWins = ratio > 1;
   const edge = clamp(Math.max(ratio, 1 / ratio) - 1, 0, 1.5);
   const loserFrac = clamp(0.17 + edge * 0.24 + rng.range(-0.04, 0.07), 0.08, 0.65);
   const winnerFrac = clamp(loserFrac * 0.62 / (1 + edge) + rng.range(-0.01, 0.03), 0.02, 0.45);
-  const lossA = Math.round(nA * (attWins ? winnerFrac : loserFrac) * hardiness(A.race));
-  const lossD = Math.round(nD * (attWins ? loserFrac : winnerFrac) * hardiness(D.race));
+  const healed = (r) => hardiness(r.race) * (1 - 0.18 * level(r, FAITH)); // healers save some of the wounded
+  const lossA = Math.round(nA * (attWins ? winnerFrac : loserFrac) * healed(A));
+  const lossD = Math.round(nD * (attWins ? loserFrac : winnerFrac) * healed(D));
   const spread = (parts, loss, n) => { for (const p of parts) { const d = Math.round(loss * p.n / n); bleed(sim, p.r, d); war.dead[p.r.id] = (war.dead[p.r.id] || 0) + d; } };
   spread(aParts, lossA, aParts.reduce((s, p) => s + p.n, 0));
   spread(dParts, lossD, nD);
@@ -523,7 +565,7 @@ function battle(sim, war, side) {
         } else {
         spoils = plunder(sim, A, D, t, 'take'); sold = enslave(sim, A, D, t, 0.03);
         war.captured.push({ s: t.id, from: D.id, to: A.id });
-        transfer(sim, t, A); t.lost = { realm: D.id, year: sim.year, event: war.event }; captured = true; t.walls = Math.max(0, t.walls - 1); t.damage = 0.15;
+        seize(sim, A, D); transfer(sim, t, A); t.lost = { realm: D.id, year: sim.year, event: war.event }; captured = true; t.walls = Math.max(0, t.walls - 1); t.damage = 0.15;
         outcome = `${t.name} was taken by ${A.name}.`;
         }
       }
@@ -551,12 +593,18 @@ function battle(sim, war, side) {
   const title = `${earlier ? `${['Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'][earlier - 1] || 'Another'} ` : ''}${noun} of ${t.name}`;
   const id = sim.log({
     cat: 'battle', sub: kind, title,
-    text: `At ${place}, ${label(A, gA)} led ${fmt(nA)} warriors against ${fmt(nD)} defenders under ${label(D, gD)}. ${winner.name} carried the day. ${outcome}${deaths.length ? ` ${deaths.map((q) => `${label(q.realm, q.g)} was slain`).join(' and ')}.` : ''}${taken.length ? ` ${taken.map((q) => `${label(q.realm, q.g)} was taken captive`).join(' and ')}.` : ''}`,
+    text: `At ${place}, ${label(A, gA)} led ${fmt(nA)} warriors against ${fmt(nD)} defenders under ${label(D, gD)}. ${winner.name} carried the day.${turned ? ` The sorcery of ${mageName(turned.c)} decided it.` : ''} ${outcome}${deaths.length ? ` ${deaths.map((q) => `${label(q.realm, q.g)} was slain`).join(' and ')}.` : ''}${taken.length ? ` ${taken.map((q) => `${label(q.realm, q.g)} was taken captive`).join(' and ')}.` : ''}`,
     x, y, settlements: [t.id], realms: [...new Set([...aParts, ...dParts].map((p) => p.r.id))], causes: [war.event], importance: nA + nD > 9000 || captured && t.wasCapital ? 4 : 2, route: c.travel.path,
-    fields: [['War', war.name], ['Theme', kind], ['Victor', winner.name], ['Result', outcome], ...(storm ? [['Storm', 'The attacking fleet was scattered on the crossing']] : []), ...(spoils ? [['Plunder', `${fmt(spoils)} crowns`]] : []), ...(sold ? [['Sold as slaves', `${fmt(sold.n)} people, for ${fmt(sold.gold)} crowns`]] : []), ...(taken.length ? [['Held for ransom', taken.map((q) => label(q.realm, q.g)).join(', ')]] : [])],
+    fields: [['War', war.name], ['Theme', kind], ['Victor', winner.name], ['Result', outcome], ...sorcery.fields, ...(turned ? [['Decided by', mageName(turned.c)]] : []), ...(storm ? [['Storm', 'The attacking fleet was scattered on the crossing']] : []), ...(spoils ? [['Plunder', `${fmt(spoils)} crowns`]] : []), ...(sold ? [['Sold as slaves', `${fmt(sold.n)} people, for ${fmt(sold.gold)} crowns`]] : []), ...(taken.length ? [['Held for ransom', taken.map((q) => label(q.realm, q.g)).join(', ')]] : [])],
     tables: [{ title: 'The armies', head: ['', 'Attacker', 'Defender'], rows: [['Realms', names(aParts), names(dParts)], ['Commander', label(A, gA), label(D, gD)], ['Stationed there', '—', fmt(posted)], ['Marched from', drawnText(drawn.get(A.id)), drawnText(drawn.get(D.id))], ['Journey', c.text, dm ? dm.text : 'Garrison only'], ['Supply', c.supply, dm ? dm.supply : 'Behind its own walls'], ['Lost on the way', fmt(aLost), fmt(dLost)], ['Soldiers', fmt(nA), fmt(nD)], ['Losses', fmt(lossA), fmt(lossD)], ['Survivors', fmt(nA - lossA), fmt(nD - lossD)]] }],
   });
   war.battles.push(id);
+  for (const q of sorcery.list) {
+    q.c.mage.fought = sim.year;
+    noted(q.c, id);
+    if (t.realm === q.c.realm) q.c.mage.at = t.id;
+    battleRisk(sim, q.c, (q.side === 0) !== attWins, id);
+  }
   for (const q of taken) capture(sim, q.g, q.realm, winner, id);
   t.lastHarm = { event: id, year: sim.year };
   sim.remember(winner, 'victory', id); sim.remember(loser, 'defeat', id);

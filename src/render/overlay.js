@@ -5,12 +5,13 @@ import { tierName } from '../sim/defs.js';
 import { sprite, settlementSpec, eventSpec, resourceSpec, poiSpec } from './icons.js';
 import { townLayout, townRadius, microFeatures } from './detail.js';
 import { cover } from '../sim/frontiers.js';
+import { allMages, mageName } from '../sim/mages.js';
 import { createRouter } from './routes.js';
 
 export const ICON_GROUPS = [
   ['capitals', 'Capitals'], ['cities', 'Cities'], ['towns', 'Towns'], ['forts', 'Forts'], ['posts', 'Frontier posts'], ['villages', 'Villages & hamlets'], ['ruins', 'Ruins'],
   ['wonders', 'Wonders'], ['beasts', 'Legendary beasts'], ['dens', 'Monster dens'], ['magic', 'Magical places'], ['nature', 'Peaks, waters & landforms'],
-  ['landmarks', 'Local landmarks'], ['resources', 'Minerals & resources'], ['mana', 'Mana nodes'], ['events', 'Event markers'],
+  ['landmarks', 'Local landmarks'], ['resources', 'Minerals & resources'], ['mana', 'Mana nodes'], ['mages', 'Mages'], ['events', 'Event markers'],
 ];
 export const LAYERS = [['labels', 'Place names'], ['realmNames', 'Realm names'], ['borders', 'Borders'], ['roads', 'Roads & trails'], ['sea', 'Ship lanes'], ['ley', 'Ley lines'], ['art', 'Terrain symbols'], ['rhumb', 'Compass & rhumb lines'], ['garrisons', 'Garrison counts']];
 export const LAYERS_OFF = new Set(['garrisons']); // shown only when asked for
@@ -73,6 +74,15 @@ export function createOverlay(canvas) {
       const s = sim.settlements[w.settlement];
       const R = townRadius(s);
       dynItems.push({ kind: 'wonder', id: w.id, ref: w, x: s.x + R * 0.5, y: s.y - R * 0.35, anchor: s, group: 'wonders', maxV: Infinity, prio: 96, size: 27, spec: { t: 'badge', sym: 'wonder', ring: '#c99a1e' }, name: w.name });
+    }
+    // mages stand beside the town where they are staying
+    const lodged = new Map();
+    for (const c of allMages(sim)) {
+      const s = sim.settlements[c.mage.at];
+      if (!s || s.state !== 'alive') continue;
+      const n = lodged.get(s.id) || 0; lodged.set(s.id, n + 1);
+      const R = townRadius(s), great = c.mage.great;
+      dynItems.push({ kind: 'mage', id: c.id, ref: c, x: s.x - R * (0.55 + n * 0.45), y: s.y - R * 0.45, anchor: s, group: 'mages', maxV: great ? Infinity : TIER_VIEW.town, prio: great ? 93 : 33, size: great ? 27 : 20, spec: { t: 'badge', sym: 'wand', ring: great ? '#c99a1e' : '#6b2f9c', tint: '#7c3aa8' }, name: mageName(c) });
     }
     for (const b of sim.beasts) if (b.alive) dynItems.push({ kind: 'beast', id: b.id, ref: b, x: b.x, y: b.y, group: 'beasts', maxV: Infinity, prio: 92, size: 36, spec: { t: 'badge', sym: b.kind, ring: '#8a1f14', tint: { dragon: '#b32a1a', frostwyrm: '#3f86b8', kraken: '#5a3a8a', behemoth: '#6a4a2a', tyrant: '#b07a2a', hydra: '#3f7a4a' }[b.kind] }, name: b.name });
     for (const d of sim.dens) if (d.alive) dynItems.push({ kind: 'den', id: d.id, ref: d, x: d.x, y: d.y, group: 'dens', maxV: TIER_VIEW.village, prio: 28, size: 22, spec: { t: 'badge', sym: 'den', ring: '#7a2a1a' }, name: `${d.species.name} (${d.name})` });
@@ -209,7 +219,7 @@ export function createOverlay(canvas) {
       if (!chosen) {
         if (!groups.has(it.group) || V > it.maxV) return;
         if (it.kind === 'settlement' && showTown.has(it.id)) return;
-        if (it.kind === 'wonder' && showTown.has(it.anchor.id)) return;
+        if ((it.kind === 'wonder' || it.kind === 'mage') && showTown.has(it.anchor.id)) return;
       }
       if (!inView(it.x, it.y, 30)) return;
       list.push(chosen ? { ...it, prio: 1000, chosen: true } : it);
@@ -371,6 +381,7 @@ export function createOverlay(canvas) {
         else if (it.kind === 'poi') { if (V > (s.local ? 30 : 900) && !s.major && !it.chosen) continue; size = 11; weight = 'italic 400'; }
         else if (it.kind === 'resource' || it.kind === 'den') { if (V > 130 && !it.chosen) continue; size = 10.5; weight = 'italic 400'; }
         else if (it.kind === 'wonder') { if (V > 900 && !it.chosen) continue; weight = 'italic 700'; }
+        else if (it.kind === 'mage') { if (V > 900 && !it.chosen) continue; weight = 'italic 700'; }
         const label = it.kind === 'settlement' && s.state === 'ruin' ? `Ruins of ${s.name}` : it.kind === 'den' ? it.ref.species.name : it.name;
         g.font = `${weight} ${size}px ${fam}`;
         const w = g.measureText(label).width + 4, h = size + 2, half = it.size / 2;

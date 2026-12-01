@@ -1,11 +1,32 @@
-# Chronicle Atlas: design notes (updated 1 Dec 2026, version 1.8.1)
+# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.9)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
-The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 8 are done; stage 9 (technology, faith and magic) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
+The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 9 are done; stage 10 (trade) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
 
 ## Version numbers
-Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes). Set in `src/version.js`; history in `CHANGELOG.md`.
+Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic). Set in `src/version.js`; history in `CHANGELOG.md`.
+
+## How stage 9 works (v1.9, `src/sim/crafts.js` and `src/sim/mages.js`)
+All numbers are tuning choices.
+- `realm.focus` is three shares adding to 1 (technology, faith, magic); `realm.mastery` is 0-100 for each.
+  `level(realm, k)` gives mastery as 0-1 and is what other modules read. The dead have none.
+- `target()` builds the pull from the people (`RACE_PULL`), ore, towns, trade, zeal, hardship, mana, mages,
+  the god's domain and the ruler (`pt`, `pf`, `pm` in `traits.js`, through `temperOf`), then sharpens it
+  (power 1.6). Focus moves 7% of the way each year. A swing within ten years adds unrest.
+- Technology and faith mastery grow by focus and feeding, toward 100, and decay faster when focus is under a
+  third. Magic mastery has a ceiling set by living mages, apprentices and mana nodes (`loreCap`).
+- Crises start above 48 mastery (38 for magic), likelier the higher it is, at most one per corner per 70 years.
+- `grace(sim, realm, domain)` replaces the old yes-or-no blessing: 0 without that god, else 0.5 + faith level.
+- Mages are characters with `ch.mage`; `sim.mages` lists the living. `year()` handles deaths, training,
+  ambition and workings; `replenish()` at the end of the tick keeps at least 3 great mages. A pupil's chance
+  of becoming great falls as the number of great mages rises, and none can pass 8.
+- `summon()` finds a mage within 45 days of travel who has not acted this year (battles and beast hunts).
+  `mageAid()` in `war.js` turns one into battle strength.
+- Test hook: `sim.forceCorner = 0 | 1 | 2` holds every realm at 80% in one corner.
+- For stage 10: `output(sim, s)` gives `{ land, workers, tech, faith, magic, total }`, stored as `s.output`.
+  Heresy trials need guilds. Material costs of technology need goods.
+- For stage 14: `sim.relics` lists seats where learning was lost (`settlement`, `corner`, `level`, `year`).
 
 ## How stage 8 works (v1.8, `src/sim/finance.js`)
 - Every crown moves through `earn(sim, realm, kind, v)` or `spend(sim, realm, kind, v)`, which keep the year's
@@ -107,6 +128,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - `node test/guide.mjs` (dictionary coverage, every record reachable, summaries, tooltips)
 - `node test/names.mjs` (name pool counts, regnal numbering)
 - `node test/peoples.mjs [seeds] [years]` (age groups, racism, minorities, growth by lifespan and brood)
+- `node test/craft.mjs [years] [seeds]` (forced-corner worlds differ; 3 to 8 great mages; every crisis occurs; about 6 minutes)
 - `node test/economy.mjs [seeds] [years]` (the purse follows the ruler; every new income occurs; about 2 minutes)
 - `node test/reach.mjs` (no event links peoples who cannot reach each other)
 - `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs [seeds] [years] [--quiet]` (event details; causes of war, succession paths and late-war balance; about 4 minutes)
@@ -115,7 +137,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 ## Layout
 - `src/core` seeded RNG, names
 - `src/gen` world generation: 512 x 320 cells, 10 km each
-- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons, the economy, causes of war, rule by strength (gatherings, elders, challenges), the nature of peoples and age groups
+- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons, the economy, causes of war, rule by strength (gatherings, elders, challenges), the nature of peoples and age groups, technology, faith and magic, mages
 - `src/render` three.js terrain shader, rivers, terrain symbols, icons, routes, street-level detail, ink overlay, camera
 - `src/ui` top bar, layers, chronicle, summaries, dictionary, guide, tooltips, ruler marks and cards, realms, gods, census, detail cards
 
@@ -128,7 +150,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 
 ## Known limits
 - No save/load. A world is recovered by seed, then advancing to the same year. Followed realms are forgotten on reload.
-- The blessings of the sea, storm, moon and nature gods are described but have no effect, and mana nodes do nothing (planned for stage 9).
+- A town's yearly output is shown but feeds nothing yet (stage 10).
 - Late worlds have fewer, larger realms, so the raw number of wars per century still falls; per living realm it now holds steady (stage 6).
 - Wars of succession by marriage claim are rare (a few per world), because most heirless crowns pass to distant kin first.
 - v1.4 writes about a quarter more records than 1.3 (9,700 against 7,800 per 500-year world in a five-world test).
@@ -138,7 +160,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - Many places count as being on a hostile border, since any disliked neighbour within about 100 km makes one.
 - The garrison counts on the map are off until switched on under Layers; zoomed out they can crowd.
 - A person crowned in a second realm keeps the number from the first (rare).
-- The original brief's sentence "toggle to color the map based on political area, biome, ..." was cut off. Modes provided: atlas, biome, political, peoples, faiths, elevation, temperature, rainfall, danger, population.
+- The original brief's sentence "toggle to color the map based on political area, biome, ..." was cut off. Modes provided: atlas, biome, political, peoples, faiths, elevation, temperature, rainfall, danger, population, technology/faith/magic.
 
 ## Ideas for later
 Save/load, per-realm population charts, richer building art.

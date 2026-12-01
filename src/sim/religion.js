@@ -70,7 +70,7 @@ export function faithNames(god, kind = 'all') {
   const forms = kind === 'all' ? [...set.classic, ...set.other] : set[kind];
   return forms.flatMap((f) => [`${f} of ${god.name}`, `${f} of ${god.name} ${god.title}`, `${f} of ${god.title}`, ...SIGNS[god.domain].map((s) => `${f} of the ${s}`)]);
 }
-function schismName(sim, parent) {
+export function schismName(sim, parent) {
   const base = parent.replace(new RegExp(`^((${REFORMS.join('|')}) )+`), '');
   const open = REFORMS.filter((a) => !sim.religions.some((r) => r.name === `${a} ${base}`));
   return `${sim.rng.pick(open.length ? open : REFORMS)} ${base}${open.length ? '' : ` ${sim.religions.length}`}`;
@@ -120,7 +120,6 @@ export function relation(sim, ra, rb) {
 }
 
 export const domainOf = (sim, realm) => sim.gods[sim.religions[realm.religion].god].domain;
-export const bless = (sim, realm, domain) => domainOf(sim, realm) === domain;
 
 export function faith(sim) {
   const { rng } = sim;

@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.8.1)
+# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.9)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
@@ -31,8 +31,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 6 | Causes of war and succession | 4 | 1.6 | Done |
 | 7 | Racial traits and demographics | - | 1.7 | Done |
 | 8 | Economy: taxes, upkeep, debt, plunder, ransom | 4, 5 | 1.8 | Done |
-| 9 | Technology, faith and magic | 8 | 1.9 | Next |
-| 10 | Merchants, guilds, slavery | 8, 9 | 1.10 | To do |
+| 9 | Technology, faith and magic | 8 | 1.9 | Done |
+| 10 | Merchants, guilds, slavery | 8, 9 | 1.10 | Next |
 | 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | To do |
 | 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | To do |
 | 13 | Demon king and global disasters | 5, 12 | 1.13 | To do |
@@ -125,7 +125,7 @@ Tag [C]: third request (1 Dec 2026), the basic requirements for this stage.
 - Done when: the purse follows the ruler in a test (careless courts go broke more often, crushing taxes
   bring more revolts, stingy courts build less), and every new income occurs.
 
-## Stage 9 - Technology, faith and magic
+## Stage 9 - Technology, faith and magic (done, v1.9)
 - [A] Technology, faith and magic as a triangle of parameters.
 - Found in v1.2: the blessings of the sea, storm, moon and nature gods are described but have no
   effect, and mana nodes do nothing. Give them effects here and update the dictionary.
@@ -733,6 +733,37 @@ Numbers are tuning guesses.
   Wars per century for seeds 1, 2, 7, 42, 99: 103-106-66-62-42, 113-83-92-68-48, 107-51-38-34-36,
   108-90-79-62-58, 112-76-56-66-65.
 - Speed: about the same as 1.7 (40-55 ms a year in one world).
+
+## State after stage 9
+Built in v1.9 (`src/sim/crafts.js`, `src/sim/mages.js`, `src/ui/arcana.js`). Details in
+`docs/design-notes.md`.
+
+Measured with `node test/craft.mjs` (2 worlds of 500 years, averages):
+
+| World | Wars | Mean population | Realms fallen | Seats of learning lost | Great mages |
+|---|---|---|---|---|---|
+| Free | 325 | 2.66M | 85 | 18 | 3 to 8 |
+| All technology | 308 | 2.70M | 79 | 23 | 3 to 5 |
+| All faith | 393 | 2.73M | 92 | 34 | 3 to 4 |
+| All magic | 353 | 2.35M | 97 | 1 | 3 to 7 |
+
+Five worlds of 500 years against 1.8.1 (`test/balance.mjs 1,2,7,42,99`): wars 365 to 373, end population
+4.22M to 4.50M, settlements 458 to 456, living realms 31 to 31, mean stability 54 to 54, records
+10,173 to 10,745. The simulation is about 10% slower per year (two worlds, same machine).
+
+Differences from the plan:
+- Faith spreads between neighbours and between realms of one faith. Royal marriages do not carry it.
+- Clergy against guilds (heresy trials) waits for stage 10, which brings guilds.
+- Technology costs upkeep money; it does not yet use up materials (stage 10 brings goods).
+- "Attacks on several places at once" counters a mage only because a mage fights once a year.
+
+Open points:
+- Fae realms end with somewhat fewer settlements than in 1.8.1 (about 10 against 13, five worlds), as
+  are elves and gnomes by a little. A small sample; magic gives little everyday food.
+- Great spells that slay beasts are very rare (a few across eight test worlds).
+- Output per town is shown but feeds nothing yet. Fallen seats are recorded in `sim.relics` for stage 14.
+- `test/audit.mjs` reports FAIL on "wars per warlike realm after year 300", as 1.8.1 also does
+  (64% of the early rate then, 67% now; the check asks for 70%).
 
 ## Sources for the stage 10 design
 Read as search excerpts and one online book review; the books named were not read.

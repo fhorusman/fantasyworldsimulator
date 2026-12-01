@@ -4,7 +4,8 @@ import { clamp } from '../core/rng.js';
 import { ADJ } from '../core/names.js';
 import { GW, GH, N, CELL, B, isWaterBiome, cellCenterKm } from '../gen/constants.js';
 import { RACES, SPECIES, APEX } from './defs.js';
-import { bless } from './religion.js';
+import { grace, level, nearMana, TECH, FAITH } from './crafts.js';
+import { wardAt, summon, battleRisk, mageName, noted } from './mages.js';
 import { destroy, aroundCell, createSettlement, suitability, spacingOk, canLive } from './settlements.js';
 import { newCharacter, fullName, kill } from './realms.js';
 import { soldiersOf, activeWarsOf } from './war.js';
@@ -95,7 +96,9 @@ function defence(sim, t) {
   let d = (t.pop * 0.04 + stationed(t) * 0.8) * RACES[t.race].q * (1 + t.walls * 0.42) * (t.type === 'fort' ? 2.2 : 1);
   const cap = sim.capital(realm);
   if (cap && Math.hypot(cap.x - t.x, cap.y - t.y) < 190) d += (realm.soldiers || 0) * 0.07;
-  if (bless(sim, realm, 'hunt') || bless(sim, realm, 'war')) d *= 1.1;
+  d *= 1 + 0.1 * Math.max(grace(sim, realm, 'hunt'), grace(sim, realm, 'war'));
+  d *= 1 + 0.07 * grace(sim, realm, 'moon') + wardAt(sim, t);
+  if (t.forest?.length > 8) d *= 1 + 0.08 * grace(sim, realm, 'nature');
   if (t.wonders.some((w) => sim.wonders[w].alive)) d *= 1.2;
   return d;
 }
@@ -220,7 +223,7 @@ export function ecology(sim) {
     den.pop += sp.g * (den.boom > 0 ? 1.5 : 1) * den.pop * (1 - den.pop / ceiling) * rng.range(0.45, 1.45);
     // townsfolk and soldiers keep the numbers down
     let hunters = 0;
-    for (const s of near) hunters += s.pop * RACES[s.race].mob * (bless(sim, sim.realms[s.realm], 'hunt') ? 1.7 : 1);
+    for (const s of near) hunters += s.pop * RACES[s.race].mob * (1 + 0.7 * grace(sim, sim.realms[s.realm], 'hunt'));
     den.pop *= 1 - Math.min(0.13, hunters / (sp.cap * sp.pow * 55));
     den.pop = Math.max(0, den.pop);
     if (den.pop < sp.cap * 0.1) { den.alive = false; continue; }
@@ -341,7 +344,9 @@ function maybeHunt(sim, b) {
   const road = campaign(sim, realm, start, lair, Math.round(Math.min(army * 0.22, b.power * 1.6)));
   if (!road.ok) return;
   const party = road.arrive;
-  const p = clamp((party * RACES[realm.race].q * (1 + champ.martial * 0.8) + (artifact ? artifact.power * 9 : 0)) / (b.power * 3.1), 0.04, 0.82);
+  const way = slayingWay(sim, realm, lair);
+  const p = clamp((party * RACES[realm.race].q * (1 + champ.martial * 0.8) + (artifact ? artifact.power * 9 : 0)) / (b.power * 3.1) + (way?.edge || 0), 0.04, 0.85);
+  if (way?.mage) way.mage.mage.fought = sim.year;
   const base = sim.capital(realm);
   if (rng.chance(p)) {
     b.alive = false; b.slain = sim.year;
@@ -351,23 +356,40 @@ function maybeHunt(sim, b) {
     realm.treasury = Math.min(4000, realm.treasury + b.hoard);
     realm.stability = Math.min(100, realm.stability + 16); realm.legitimacy = Math.min(100, realm.legitimacy + 14); realm.prestige += 28;
     const id = sim.log({
-      cat: 'legend', sub: 'slain', title: `${champ.name} slays ${b.name}`,
-      text: `${fullName(champ)} of ${realm.name} led ${fmt(party)} warriors into the lair of ${b.name}${artifact ? `, bearing ${artifact.name}` : ''}. ${fmt(dead)} did not return, but the ${b.label.toLowerCase()} is dead and its hoard of ${fmt(b.hoard)} crowns is won.`,
+      cat: 'legend', sub: 'slain', title: `${champ.name} slays ${b.name}${way ? way.title : ''}`,
+      text: `${fullName(champ)} of ${realm.name} led ${fmt(party)} warriors into the lair of ${b.name}${artifact ? `, bearing ${artifact.name}` : ''}.${way ? ` ${way.tale(b)}` : ''} ${fmt(dead)} did not return, but the ${b.label.toLowerCase()} is dead and its hoard of ${fmt(b.hoard)} crowns is won.`,
       x: b.x, y: b.y, realms: [realm.id], settlements: base ? [base.id] : [], causes: [b.lastEvent], importance: 5,
-      fields: [['Legend', `The slaying of ${b.name}`], ['Hero', fullName(champ)], ['Realm', realm.name], ['Warriors lost', fmt(dead)], ['Hoard', `${fmt(b.hoard)} crowns`], ['Effect', 'Great prestige, stability and legitimacy'], ['Journey', road.text]], route: road.travel.path,
+      fields: [['Legend', `The slaying of ${b.name}`], ['Hero', fullName(champ)], ['Realm', realm.name], ...(way ? [['Means', way.name]] : []), ['Warriors lost', fmt(dead)], ['Hoard', `${fmt(b.hoard)} crowns`], ['Effect', 'Great prestige, stability and legitimacy'], ['Journey', road.text]], route: road.travel.path,
     });
     b.slainEvent = id; b.slainBy = fullName(champ); b.history.push(id);
     forgeArtifact(sim, { realm, holder: champ, creator: champ, origin: `the remains of ${b.name}`, cause: id, x: b.x, y: b.y, power: 60 + Math.round(b.power / 60) });
     sim.remember(realm, 'victory', id);
+    if (way?.mage) noted(way.mage, id);
+    if (way?.mage) battleRisk(sim, way.mage, false, id);
   } else {
     const dead = Math.round(party * rng.range(0.35, 0.8));
     realm.losses = Math.min(0.8, realm.losses + dead / (army + 100) * 0.7);
     kill(sim, champ, `the jaws of ${b.name}`);
     realm.stability -= 4;
-    const id = sim.log({ cat: 'monster', sub: 'failed-hunt', title: `The hunt for ${b.name} ends in ruin`, text: `${fullName(champ)} marched against ${b.name} with ${fmt(party)} warriors. ${fmt(dead)} perished, the champion among them.`, x: b.x, y: b.y, realms: [realm.id], causes: [b.lastEvent], importance: 3, fields: [['Champion', `${fullName(champ)} (slain)`], ['Warriors lost', fmt(dead)], ['Beast', b.name], ['Journey', road.text]], route: road.travel.path });
+    const id = sim.log({ cat: 'monster', sub: 'failed-hunt', title: `The hunt for ${b.name} ends in ruin`, text: `${fullName(champ)} marched against ${b.name} with ${fmt(party)} warriors. ${fmt(dead)} perished, the champion among them.`, x: b.x, y: b.y, realms: [realm.id], causes: [b.lastEvent], importance: 3, fields: [['Champion', `${fullName(champ)} (slain)`], ...(way ? [['Means tried', way.name]] : []), ['Warriors lost', fmt(dead)], ['Beast', b.name], ['Journey', road.text]], route: road.travel.path });
     b.history.push(id); b.hunger = Math.min(1, b.hunger + 0.3);
+    if (way?.mage) { noted(way.mage, id); battleRisk(sim, way.mage, true, id); }
   }
   sim.remember(realm, 'hunt', sim.events.length - 1);
+}
+
+// three ways to slay a great beast, each with its own legend: the strongest one at hand is used
+function slayingWay(sim, realm, lair) {
+  const T = level(realm, TECH), F = level(realm, FAITH);
+  const ways = [];
+  if (T > 0.4) ways.push({ edge: (T - 0.32) * 0.3, name: 'Siege engines', title: ' with the great engines', tale: (b) => `Engineers hauled bolt-throwers into the wild and pinned the ${b.label.toLowerCase()} where it lay.` });
+  if (F > 0.52) {
+    const g = sim.gods[sim.religions[realm.religion].god];
+    ways.push({ edge: (F - 0.4) * (['sun', 'war', 'hunt'].includes(g.domain) ? 0.36 : 0.28), name: 'Blessed blade', title: ' with a blessed blade', tale: () => `The blade had lain seven nights on the altar of ${g.name} ${g.title}, and it did not fail.` });
+  }
+  const q = summon(sim, realm, lair);
+  if (q) ways.push({ edge: 0.07 + q.c.mage.power * (nearMana(sim, lair.x, lair.y) ? 0.3 : 0.2), mage: q.c, name: `Great spell of ${mageName(q.c)}`, title: ' by a great spell', tale: (b) => `${mageName(q.c)} spoke a word that held the ${b.label.toLowerCase()} fast until the spears went home.` });
+  return sim.rng.weighted(ways, (w) => w.edge ** 2) || null;
 }
 
 function breeding(sim) {

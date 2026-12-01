@@ -101,7 +101,7 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
       terrain.uniforms.uBorders.value = opts.layers.borders ? 1 : 0;
       terrain.uniforms.uRhumbOn.value = opts.layers.rhumb ? Math.max(0, Math.min(1, (V - 500) / 900)) : 0;
       rivers.setStyle(style, mode);
-      glyphs.setStyle(style.glyph, !opts.layers.art ? 0 : mode === 0 ? 1 : mode === 1 || mode >= 5 ? 0 : 0.45);
+      glyphs.setStyle(style.glyph, !opts.layers.art ? 0 : mode === 0 ? 1 : mode === 1 || (mode >= 5 && mode <= 9) ? 0 : 0.45);
       const pw = gl.width, ph = gl.height;
       terrain.setView(view, pw, ph, dpr);
       rivers.setView(view, pw, ph, dpr);
@@ -115,6 +115,7 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
     let selectedPos = null, selectedRadius = 0, links = [], route = null;
     if (sel) {
       if (sel.kind === 'beast') { const b = sim.beasts[sel.id]; if (b) { selectedPos = [b.x, b.y]; selectedRadius = b.alive ? b.radius * 10 : 0; } }
+      else if (sel.kind === 'mage') { const s = sim.settlements[sim.chars[sel.id]?.mage?.at]; if (s) selectedPos = [s.x, s.y]; }
       else if (sel.kind === 'settlement') { const s = sim.settlements[sel.id]; if (s && s.state !== 'gone') selectedPos = [s.x, s.y]; else if (s) selectedPos = [s.x, s.y]; }
       else if (sel.kind === 'event') { const e = sim.events[sel.id]; route = e?.route || null; if (e && e.x != null) { selectedPos = [e.x, e.y]; links = e.settlements.slice(0, 8).map((i) => sim.settlements[i]).filter((s) => Math.hypot(s.x - e.x, s.y - e.y) > 15).map((s) => [s.x, s.y]); } }
       else if (sel.x != null) selectedPos = [sel.x, sel.y];

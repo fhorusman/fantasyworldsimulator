@@ -1,5 +1,6 @@
 // The tooltip balloon: a name and a short note for whatever the pointer rests on
 // (press and hold on a touch screen). Words come from the dictionary and the world.
+import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
 import { CATS, RACES, tierName } from '../sim/defs.js';
 import { RESOURCES } from '../gen/features.js';
 import { BIOMES, CELL } from '../gen/constants.js';
@@ -47,6 +48,10 @@ export function describeItem(sim, item) {
     case 'den': { const d = sim.dens[item.id]; return note(d.species.name, d.alive ? `${num(d.pop)} creatures on land that feeds ${num(d.cap)}.${d.pop > d.cap * 1.15 ? ' Overcrowded: a stampede threatens.' : ''}` : 'Wiped out.', `Monster den · ${d.name}`); }
     case 'poi': { const p = feat.pois.find((q) => q.id === item.id); return note(p.name, clip(p.desc), BY_ID.get(`poi-${p.type}`)?.term || cap(p.type.replace(/_/g, ' '))); }
     case 'resource': { const r = feat.resources.find((q) => q.id === item.id); const e = BY_ID.get(`res-${r.kind}`); return note(r.vein || RESOURCES[r.kind].name, e ? e.what : '', RESOURCES[r.kind].name); }
+    case 'mage': {
+      const c = sim.chars[item.id], r = sim.realms[c.realm];
+      return note(mageName(c), `${c.mage.great ? `${powerWord(c.mage.power)} great mage` : 'Apprentice'} in the service of ${r.name}${c.alive ? '' : ', now dead'}.${c.alive && c.mage.great ? ` ${loyaltyWord(c.mage.loyalty)}.` : ''}`, c.mage.great ? 'Mage' : 'Pupil');
+    }
     case 'wonder': { const w = sim.wonders[item.id]; return note(w.name, `It is said ${w.effect}.`, w.alive ? 'Wonder of the world' : 'Lost wonder'); }
     case 'god': { const g = sim.gods[item.id]; return note(g.name, `${g.female ? 'Goddess' : 'God'} of ${g.domain}. ${g.blessing}`, g.title); }
     case 'watch': {

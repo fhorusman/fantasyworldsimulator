@@ -3,7 +3,7 @@ import { clamp } from '../core/rng.js';
 import { N } from '../gen/constants.js';
 import { RACES, GOVS, TITLE_VARIANTS, REALM_COLORS } from './defs.js';
 import { roman } from '../core/names.js';
-import { religionFor, bless } from './religion.js';
+import { religionFor } from './religion.js';
 
 import { transfer, pickCapital, createSettlement, suitability, spacingOk, nameRealm } from './settlements.js';
 import { startWar, dropFromWars, soldiersOf } from './war.js';
@@ -11,6 +11,7 @@ import { travel, envoy, approach, splitFleet } from './logistics.js';
 import { leaveAlliance } from './diplomacy.js';
 import { awaken, temperOf, cripple } from './rulers.js';
 import { elders } from './tribal.js';
+import { endow, grace } from './crafts.js';
 
 // two realms in five use the plain title of their government; the rest have a style of their own
 export function titleFor(realm, ch) {
@@ -69,6 +70,7 @@ export function createRealm(sim, { race, gov, religion, color, parent = null, ru
     alive: true, founded: sim.year, fallen: null, fallReason: null, trade: new Set(), ties: new Set(), op: {}, grievances: {}, truce: {}, memory: {}, history: [], rulers: [], generals: [], alliance: null, overlord: null, horde: null, parent, population: 0, soldiers: 0, area: 0, places: 0,
   };
   sim.realms.push(realm);
+  endow(sim, realm, parent);
   crown(sim, realm, ruler || newCharacter(sim, race, { realm: realm.id, role: 'ruler' }));
   for (let k = 0; k < 2; k++) addGeneral(sim, realm);
   return realm;
@@ -354,7 +356,7 @@ export function internalPolitics(sim) {
         if (s.remoteFrom !== seat.id || (sim.year + s.id) % 8 === 0) { const t = travel(sim, realm, seat, s); s.remoteFrom = seat.id; s.remote = t ? t.days : 99; }
         s.unrest = clamp(s.unrest + clamp((s.remote - 15) / 40, 0, 1.5), 0, 100);
       } else s.remote = 0;
-      s.unrest = clamp(s.unrest + temperOf(sim, realm).unrest * 0.6 + Math.max(0, realm.corruption - 46) * 0.11 + realm.exhaustion * 0.035 - (bless(sim, realm, 'knowledge') || bless(sim, realm, 'sun') ? 0.4 : 0), 0, 100);
+      s.unrest = clamp(s.unrest + temperOf(sim, realm).unrest * 0.6 + Math.max(0, realm.corruption - 46) * 0.11 + realm.exhaustion * 0.035 - 0.4 * Math.max(grace(sim, realm, 'knowledge'), grace(sim, realm, 'sun')), 0, 100);
       unrest += s.unrest;
     }
     unrest /= places.length;
@@ -362,7 +364,7 @@ export function internalPolitics(sim) {
     const wonders = sim.wonders.filter((w) => w.alive && sim.settlements[w.settlement].realm === realm.id).length;
     const target = clamp(64 + (realm.legitimacy - 60) * 0.25 - realm.corruption * 0.24 - realm.exhaustion * 0.32 - unrest * 0.35 + ((ruler?.wisdom ?? 0.5) - 0.5) * 24 + temperOf(sim, realm).stab + 1 + wonders * 7 - Math.max(0, places.length - 16) * 1.1, 4, 96);
     realm.stability = clamp(realm.stability + (target - realm.stability) * 0.14, 0, 100);
-    const legTarget = 58 + ((ruler?.charisma ?? 0.5) - 0.5) * 40 + temperOf(sim, realm).leg + wonders * 5 - Math.max(0, realm.corruption - 50) * 0.35 - realm.exhaustion * 0.2 + (bless(sim, realm, 'sun') ? 8 : 0);
+    const legTarget = 58 + ((ruler?.charisma ?? 0.5) - 0.5) * 40 + temperOf(sim, realm).leg + wonders * 5 - Math.max(0, realm.corruption - 50) * 0.35 - realm.exhaustion * 0.2 + 8 * grace(sim, realm, 'sun');
     realm.legitimacy = clamp(realm.legitimacy + (legTarget - realm.legitimacy) * 0.07, 0, 100);
     realm.prestige = clamp(realm.prestige * 0.985 + wonders * 0.4 + places.length * 0.03, 0, 200);
     if (!ruler) continue;
@@ -383,7 +385,7 @@ export function internalPolitics(sim) {
     // ambitious generals move against a ruler who has lost legitimacy
     if (realm.legitimacy < 44 && realm.stability < 55 && !sim.recall(realm, 'coup', 20) && GOVS[realm.gov].titles) {
       const general = realm.generals.map((id) => sim.chars[id]).filter((g) => g.alive && g.ambition > 0.58).sort((a, b) => b.ambition + b.martial - a.ambition - a.martial)[0];
-      if (general && rng.chance(0.05 + (44 - realm.legitimacy) / 220 + (bless(sim, realm, 'trickery') ? 0.04 : 0))) coup(sim, realm, ruler, general);
+      if (general && rng.chance(0.05 + (44 - realm.legitimacy) / 220 + 0.04 * grace(sim, realm, 'trickery'))) coup(sim, realm, ruler, general);
     }
   }
 }

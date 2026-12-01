@@ -1,5 +1,31 @@
 # Chronicle Atlas: version history
 
+## 1.9 (2 Dec 2026) - Technology, faith and magic
+- Every living realm has a focus (a point in a triangle of technology, faith and magic) and a mastery
+  of each corner. Rulers, peoples, land and events pull the focus; mastery grows with it and fades when
+  neglected. A realm that loses its seat of government loses much of what it knew.
+- Technology gives more food from the same land, better walls and siege work, longer campaigns,
+  stronger fleets, cheaper soldiers and forts, and faster great works. It spreads along trade routes and
+  with captured towns.
+- Faith gives steadier and more legitimate rule, healers, fiercely held holy ground, stronger crusades
+  and stronger god blessings, and takes tithes. It spreads between neighbours and realms of one faith.
+- Magic is rare and mighty: only named mages work it, 3 to 8 great mages alive at once. They train
+  apprentices, work great wonders of weather, healing, wards and far sight, decide some battles
+  (most beside a mana node), defect, flee witch hunts, seize thrones and die. A failed working
+  becomes a wild surge.
+- One crisis for each corner: mines and forests run out; schism, purge or holy war; wild surge.
+  Tensions: witch hunts, and mining that damages mana nodes.
+- Great beasts may fall to siege engines, a blessed blade or a great spell, each told differently.
+- Mana nodes are now claimed, settled toward and fought over. The blessings of the sea, storm, moon and
+  nature gods now have effects, and every blessing grows with faith mastery.
+- Each town shows a yearly output from its land, workers and the three crafts (for stage 10).
+- On the page: a "Technology, faith & magic" map colour mode, mage markers and cards, the triangle with
+  its trail on realm cards, an "Arcana" group in the journal, a "Craft & magic" record category, a line
+  in summaries, and a guide section.
+- New check: `node test/craft.mjs [years] [seeds]`. `test/rulers.mjs` now samples six worlds instead of
+  three; its thresholds are unchanged. `test/frontiers.mjs` accepts claims made for mana.
+- A seed grows the same land as before, but history differs from 1.8.
+
 ## 1.8.1 (1 Dec 2026) - Fixes
 - The journal now shows the "Treasuries" group (empty treasuries and captives held for ransom). In 1.8
   these entries were made but never displayed.

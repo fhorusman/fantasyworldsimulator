@@ -1,5 +1,6 @@
 // The chronicle: a journal of ongoing matters, the paged annals, and summaries.
 // Nothing scrolls without end: every list is a short page, and every record can still be reached.
+import { arcanaMatters } from './arcana.js';
 import { canBeForced, cripple, traitNames } from '../sim/rulers.js';
 import { ruledByStrength } from '../sim/tribal.js';
 import { CATS, RACES } from '../sim/defs.js';
@@ -51,6 +52,7 @@ export function scopeIds(sim, scope) {
   if (kind === 'realm') return sim.realms[id].history;
   if (kind === 'settlement') return sim.settlements[id].history;
   if (kind === 'beast') return sim.beasts[id].history;
+  if (kind === 'mage') return sim.chars[id].mage?.history || [];
   if (kind === 'den') return sim.dens[id].history || [];
   if (kind === 'event') return sim.events[id].effects;
   if (kind === 'quarrel') { const [, a, b] = scope.split(':').map(Number); return sim.realms[a].history.filter((i) => { const e = sim.events[i]; return (e.sub === 'clash' || e.sub === 'raid') && e.realms.includes(b); }); }
@@ -190,6 +192,7 @@ export function matters(sim) {
       body: `<p>${withRulers(sim.events[q.event].title)}: a captive of ${link('realm', q.by, sim.realms[q.by].name)}, waiting for ${link('realm', q.from, sim.realms[q.from].name)} to pay.</p>` });
   }
   out.push(...frontierMatters(sim));
+  out.push(...arcanaMatters(sim));
   for (const w of sim.wonders) {
     if (!w.building) continue;
     const v = (sim.year - w.started) / Math.max(1, w.finish - w.started);
@@ -257,6 +260,7 @@ function journal(sim, st) {
     ${group('Threats', all.filter((m) => m.group === 'Threats' && !st.pins.has(m.key)))}
     ${group('Frontiers', all.filter((m) => m.group === 'Frontiers' && !st.pins.has(m.key)))}
     ${group('Courts', all.filter((m) => m.group === 'Courts' && !st.pins.has(m.key)))}
+    ${group('Arcana', all.filter((m) => m.group === 'Arcana' && !st.pins.has(m.key)))}
     ${group('Treasuries', all.filter((m) => m.group === 'Treasuries' && !st.pins.has(m.key)))}
     ${group('Great works', all.filter((m) => m.group === 'Great works' && !st.pins.has(m.key)))}
     ${done.length ? `<details class="concluded" data-keep="concluded"><summary>Concluded wars (${num(done.length)})</summary><div class="list">${done.slice(st.done * DONE_PAGE, (st.done + 1) * DONE_PAGE).map((w) => `<button type="button" class="ev" data-chron="scope" data-scope="war:${w.id}">${img(eventSpec({ cat: 'peace' }), 24)}<span><b>${esc(w.name)}</b><small>Years ${w.start}–${w.end} · ${w.battles.length} battle${w.battles.length === 1 ? '' : 's'}</small></span></button>`).join('')}</div>${pager('done', st.done, pages)}</details>` : ''}`;

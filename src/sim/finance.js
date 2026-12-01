@@ -8,7 +8,8 @@ import { temperOf } from './rulers.js';
 import { activeWarsOf, atWar } from './war.js';
 import { grievance, addOpinion, opinion } from './diplomacy.js';
 import { fullName, titleFor, kill } from './realms.js';
-import { bless } from './religion.js';
+import { grace, level, TECH, FAITH } from './crafts.js';
+import { magesOf } from './mages.js';
 import { portsOf, hasNavy } from './logistics.js';
 
 export const MAX_TREASURY = 4000;
@@ -26,7 +27,7 @@ export const TAXES = [
 ];
 
 export const INCOME = { tax: 'Taxes', trade: 'Trade', mines: 'Mines', tribute: 'Tribute and reparations', plunder: 'Plunder', ransom: 'Ransoms', slaves: 'Slaves sold', brigands: 'Masked raiders', hire: 'Hired out', loans: 'Borrowed', other: 'Other' };
-export const OUTGO = { army: 'Soldiers’ pay', war: 'War chest', levy: 'Recruiting', navy: 'Fleet', posts: 'Frontier posts', forts: 'Forts and walls', court: 'Court', works: 'Public works', festivals: 'Festivals', gifts: 'Gifts and relief', tribute: 'Tribute and reparations', ransom: 'Ransoms', mercs: 'Hired swords', interest: 'Interest', repay: 'Debts repaid', plundered: 'Lost to plunder', other: 'Other' };
+export const OUTGO = { army: 'Soldiers’ pay', war: 'War chest', levy: 'Recruiting', navy: 'Fleet', posts: 'Frontier posts', forts: 'Forts and walls', court: 'Court', works: 'Public works', festivals: 'Festivals', gifts: 'Gifts and relief', tribute: 'Tribute and reparations', ransom: 'Ransoms', mercs: 'Hired swords', craft: 'Workshops, lore and mages', interest: 'Interest', repay: 'Debts repaid', plundered: 'Lost to plunder', other: 'Other' };
 
 // public works, one more level each time a court pays for one
 export const WORKS = ['Granaries', 'Paved roads and bridges', 'Market hall', 'Aqueduct and cisterns', 'Schools and hospices'];
@@ -132,8 +133,9 @@ export function budget(sim) {
 
     // income
     const skim = 1 - realm.corruption / 220;
-    earn(sim, realm, 'tax', base * TAX0 * TAXES[realm.tax].rate * skim * t.income);
-    earn(sim, realm, 'trade', realm.trade.size * 3 * (bless(sim, realm, 'sky') ? 1.4 : 1) * ((realm.debased || 0) > sim.year ? 0.7 : 1));
+    const tithe = 1 - 0.09 * level(realm, FAITH); // the clergy takes its share before the crown sees it
+    earn(sim, realm, 'tax', base * TAX0 * TAXES[realm.tax].rate * skim * t.income * tithe);
+    earn(sim, realm, 'trade', realm.trade.size * 3 * (1 + 0.4 * grace(sim, realm, 'sky')) * ((realm.debased || 0) > sim.year ? 0.7 : 1));
     for (const s of places) {
       s.unrest = clamp(s.unrest + TAXES[realm.tax].unrest - (s.works || 0) * 0.25, 0, 100);
       s.stores = clamp(s.stores - TAXES[realm.tax].stores + (s.works ? 0.01 : 0), 0, 1);
@@ -144,11 +146,14 @@ export function budget(sim) {
     const ports = realm.race === 'merfolk' ? 0 : realm.ships || 0;
     const posts = places.filter((s) => s.type === 'post').length, forts = places.filter((s) => s.type === 'fort').length;
     const lavish = lavishness(sim, realm);
+    const thrift = 1.05 - 0.16 * level(realm, TECH); // good tools make soldiers and walls cheaper to keep
+    const gifted = magesOf(sim, realm);
     const bills = [
-      ['army', (realm.soldiers || 0) * PAY * price * (realm.horde ? 0.5 : 1)],
+      ['army', (realm.soldiers || 0) * PAY * price * thrift * (realm.horde ? 0.5 : 1)],
       ['war', wars ? (realm.soldiers || 0) * CHEST * price * Math.min(2, wars) : 0],
       ['navy', ports * HULL * price],
-      ['posts', posts * 2 * price + forts * 3 * price],
+      ['posts', (posts * 2 + forts * 3) * price * thrift],
+      ['craft', (places.length * 0.9 * level(realm, TECH) + gifted.reduce((n, c) => n + (c.mage.great ? 7 : 3), 0)) * price],
       ['court', (4 + places.length * 0.8) * price * (1 + realm.corruption / 100 + lavish * 0.6) - Math.min(0, t.gold)],
       ['interest', realm.debt * interestRate(sim, realm)],
     ];
@@ -436,7 +441,7 @@ function brigands(sim) {
     for (const s of sim.placesOf(V)) if (s.foe === A.id || s.port) s.unrest = Math.min(100, s.unrest + 3);
     A.masked = (A.masked || 0) + 1;
     const vr = sim.ruler(V);
-    const exposed = rng.chance(clamp(0.22 + (has(vr, 'shrewd') || has(vr, 'paranoid') ? 0.2 : 0) - (has(c, 'shrewd') ? 0.1 : 0) + A.masked * 0.05, 0.05, 0.8));
+    const exposed = rng.chance(clamp(0.22 + (has(vr, 'shrewd') || has(vr, 'paranoid') ? 0.2 : 0) + ((V.sightUntil || 0) > sim.year ? 0.3 : 0) - (has(c, 'shrewd') ? 0.1 : 0) + A.masked * 0.05, 0.05, 0.8));
     const who = pirates ? 'pirates' : 'bandits';
     const id = sim.log({
       cat: 'economy', sub: 'brigands',

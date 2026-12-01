@@ -4,8 +4,24 @@ import * as THREE from 'three';
 import { GW, GH, N, CELL, B, BIOMES, WORLD_W, WORLD_H } from '../gen/constants.js';
 import { OCT_L, OCT_A, OCT_OFF } from '../gen/noisetex.js';
 import { RACES } from '../sim/defs.js';
+import { CORNER_COLORS } from '../sim/crafts.js';
 
-export const MODES = ['atlas', 'biome', 'political', 'race', 'religion', 'elevation', 'temperature', 'moisture', 'danger', 'population'];
+// one colour for each realm: the corners blended by focus, strong where mastery is high
+const CRAFT_PALE = [0.78, 0.75, 0.66];
+export function craftColor(realm) {
+  if (!realm.focus || realm.race === 'undead') return [0.42, 0.4, 0.38];
+  const weight = realm.focus.map((v) => v * v * v); // sharpened, so a lean reads at a glance
+  const total = weight[0] + weight[1] + weight[2];
+  const best = Math.max(...realm.mastery);
+  const strength = Math.min(1, 0.3 + best / 80);
+  const hues = CORNER_COLORS.map((c) => rgb(c));
+  return [0, 1, 2].map((a) => {
+    const v = hues.reduce((t, h, k) => t + h[a] * weight[k], 0) / total;
+    return CRAFT_PALE[a] + (v - CRAFT_PALE[a]) * strength;
+  });
+}
+
+export const MODES = ['atlas', 'biome', 'political', 'race', 'religion', 'elevation', 'temperature', 'moisture', 'danger', 'population', 'craft'];
 export const STYLES = {
   atlas: { label: 'Atlas', river: '#35687a', deep: '#4b7f8d', mid: '#659ca2', shallow: '#8fbfb4', glow: '#cbe3cd', ink: '#3b3327', paper: '#d9c9a0', land: '#e4d5a8', wash: 0.06, bg: '#2f5560', glyph: '#ffffff' },
   parchment: { label: 'Parchment', river: '#6d6248', deep: '#b3ad8d', mid: '#bfb898', shallow: '#cdc5a2', glow: '#e3d9b4', ink: '#4a3520', paper: '#e2cfa0', land: '#dcc58d', wash: 0.68, bg: '#a8966c', glyph: '#f3dfb4' },
@@ -249,8 +265,9 @@ void main() {
     if (s > w2) { w2 = s; second = ids[k]; }
   }
   float borderPx = second < 0 ? 1e5 : (w1 - w2) * 0.5 * CELL / uKpp;
-  vec3 realm = texelFetch(uPal, ivec2(top & 1023, uMode == 3 ? 1 : uMode == 4 ? 2 : 0), 0).rgb;
-  bool political = uMode >= 2 && uMode <= 4;
+  int palRow = uMode == 3 ? 1 : uMode == 4 ? 2 : uMode == 10 ? 3 : 0;
+  vec3 realm = texelFetch(uPal, ivec2(top & 1023, palRow), 0).rgb;
+  bool political = (uMode >= 2 && uMode <= 4) || uMode == 10;
   float lineW = uDpr * clamp(1.7 - uKpp * 0.22, 0.7, 1.7);
 
   // ---- wounds on the land -----------------------------------------------------------
@@ -278,10 +295,10 @@ void main() {
       shaded = mix(shaded, realm, (second >= 0 ? band * 0.42 : 0.0) + 0.07);
     }
     if (second >= 0) {
-      vec3 other = texelFetch(uPal, ivec2(second & 1023, uMode == 3 ? 1 : uMode == 4 ? 2 : 0), 0).rgb;
+      vec3 other = texelFetch(uPal, ivec2(second & 1023, palRow), 0).rgb;
       bool frontier = top == 0 || second == 0;
       float line = 1.0 - smoothstep(lineW * 0.45, lineW * 0.45 + 1.1, borderPx);
-      if (political && (uMode > 2) && all(lessThan(abs(other - realm), vec3(0.004)))) line = 0.0;
+      if (political && uMode > 2 && uMode < 10 && all(lessThan(abs(other - realm), vec3(0.004)))) line = 0.0;
       vec3 ink = frontier ? (top == 0 ? other : realm) * 0.5 : uInk * (uStyle == 2 ? 0.9 : 0.8);
       float dash = frontier ? 0.75 : 0.95;
       shaded = mix(shaded, ink, line * dash);
@@ -445,9 +462,10 @@ export function createTerrain() {
       const slot = (r.id + 1) & 1023;
       const colors = [r.color, RACES[r.race].color, sim.religions[r.religion].color || '#888888'];
       colors.forEach((c, row) => { const [cr, cg, cb] = rgb(c); p.set([cr * 255, cg * 255, cb * 255, 255], (row * 1024 + slot) * 4); });
+      p.set([...craftColor(r).map((v) => v * 255), 255], (3 * 1024 + slot) * 4);
     }
     const neutral = [200, 190, 160, 255];
-    for (let row = 0; row < 3; row++) p.set(neutral, row * 1024 * 4);
+    for (let row = 0; row < 4; row++) p.set(neutral, row * 1024 * 4);
     pal.needsUpdate = true;
   }
 

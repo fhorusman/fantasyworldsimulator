@@ -3,6 +3,7 @@
 // Basis: a lean pre-modern army makes about 20 km a day and far less when large; it carries about two
 // weeks of food and otherwise lives off settled land or off supply by water; fleets are slow to gather.
 import { GW, GH, N, CELL, B } from '../gen/constants.js';
+import { level, TECH } from './crafts.js';
 import { RACES } from './defs.js';
 import { spend } from './finance.js';
 
@@ -204,7 +205,7 @@ const point = (sim, id) => { const p = net(sim).nodes[id]; return [p.x, p.y]; };
 export const portsOf = (sim, realm) => sim.placesOf(realm).filter((s) => s.port);
 const dockTarget = (realm, ports) => Math.round(ports.reduce((t, s) => t + s.pop, 0) * SEAFARING[realm.race] / 110);
 export const hasNavy = (realm) => realm.race === 'merfolk' || (realm.ships || 0) >= 6;
-export const fleetPower = (sim, realm) => (realm.race === 'merfolk' ? realm.population * RACES.merfolk.mob / BERTHS : realm.ships || 0) * SEAMANSHIP[realm.race];
+export const fleetPower = (sim, realm) => (realm.race === 'merfolk' ? realm.population * RACES.merfolk.mob / BERTHS : realm.ships || 0) * SEAMANSHIP[realm.race] * (0.92 + 0.28 * level(realm, TECH)); // better hulls and rigging
 
 export function initNavies(sim) {
   for (const r of sim.aliveRealms()) r.ships = dockTarget(r, portsOf(sim, r));
@@ -352,7 +353,8 @@ export function campaign(sim, realm, from, to, men, { kind = 'normal' } = {}) {
   const t = travel(sim, realm, from, to);
   if (!t) return { ok: false, why: mer ? 'it lies too far from any water' : hasNavy(realm) ? 'no road or sea lane leads there' : 'the sea lies between and it has no navy' };
   const season = SEASON[realm.race === 'undead' ? 'undead' : kind === 'normal' && (realm.horde || realm.race === 'orc') ? 'nomad' : kind];
-  if (t.days > season) return { ok: false, why: `${Math.round(t.days)} days away, longer than a campaign can last`, travel: t };
+  const skill = realm.race === 'undead' ? 0.3 : level(realm, TECH); // wagons, road-craft and siege trains
+  if (t.days > season * (0.93 + 0.23 * skill)) return { ok: false, why: `${Math.round(t.days)} days away, longer than a campaign can last`, travel: t };
   const g = net(sim);
   let forage = 0, harsh = 0, n = 0;
   if (t.mode === 'march') for (const i of t.nodes) { forage += g.nodes[i].forage; harsh += g.nodes[i].harsh; n++; }
@@ -361,10 +363,10 @@ export function campaign(sim, realm, from, to, men, { kind = 'normal' } = {}) {
   if (t.mode === 'march' && (profileOf(realm.race) === 'steppe' || realm.race === 'dwarf' || realm.race === 'beastman')) harsh = 1 + (harsh - 1) * 0.5;
   const beyond = Math.max(0, t.landDays - CARRIED);
   const dead = realm.race === 'undead';
-  let capacity = dead ? 1e7 : (2500 + 22000 * Math.min(1.2, forage) + Math.min(2500, realm.treasury) * 5) / (1 + beyond / 18);
+  let capacity = dead ? 1e7 : (2500 + 22000 * Math.min(1.2, forage) + Math.min(2500, realm.treasury) * 5) * (0.88 + 0.4 * skill) / (1 + beyond / 18);
   if (t.mode === 'sea') capacity = Math.min(capacity * 1.3, (realm.ships || 0) * BERTHS);
   const send = Math.max(0, Math.min(men, Math.round(capacity)));
-  const attrition = dead ? t.days * 0.0003 : 1 - Math.exp(-(t.landDays * 0.0018 * harsh + (t.seaKm / SAIL) * 0.002 + beyond * 0.004 * Math.max(0.1, 1 - forage)));
+  const attrition = dead ? t.days * 0.0003 : 1 - Math.exp(-(t.landDays * 0.0018 * harsh + (t.seaKm / SAIL) * 0.002 + beyond * 0.004 * Math.max(0.1, 1 - forage)) * (1.12 - 0.4 * skill));
   const arrive = Math.round(send * (1 - attrition));
   const supply = dead ? 'Needs none' : t.landDays <= CARRIED ? 'Well supplied' : send < men * 0.6 ? 'Starved of supply' : forage > 0.55 ? 'Living off the land' : 'Strained';
   const ok = arrive >= 20 && (send >= men * 0.08 || send >= 150);

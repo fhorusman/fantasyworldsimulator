@@ -18,6 +18,8 @@ import * as legends from './legends.js';
 import * as rulers from './rulers.js';
 import * as frontiers from './frontiers.js';
 import * as finance from './finance.js';
+import * as crafts from './crafts.js';
+import * as mages from './mages.js';
 
 export class Sim {
   constructor(world, feat) {
@@ -66,6 +68,8 @@ export class Sim {
     settle.computeTerritory(this);
     logistics.initNavies(this);
     diplomacy.initDiplomacy(this);
+    crafts.initCrafts(this);
+    mages.initMages(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -226,7 +230,7 @@ export class Sim {
     this.history.push({
       top: top ? [top.id, Math.round(top.population)] : null,
       year: this.year, living: p.living, undead: p.undead, byRace: Object.fromEntries(Object.entries(p.byRace).map(([k, v]) => [k, Math.round(v)])),
-      realms: this.aliveRealms().length, settlements: this.aliveSettlements().length, monsters: Math.round(monsterCount), wars: this.wars.filter((w) => w.active).length,
+      realms: this.aliveRealms().length, settlements: this.aliveSettlements().length, monsters: Math.round(monsterCount), wars: this.wars.filter((w) => w.active).length, mages: mages.greatMages(this).length,
     });
   }
 
@@ -247,6 +251,8 @@ export class Sim {
     tribal.gatherings(this);
     realms.internalPolitics(this);
     religion.faith(this);
+    crafts.year(this);
+    mages.year(this);
     diplomacy.diplomacy(this);
     war.declarations(this);
     war.wage(this);
@@ -264,6 +270,7 @@ export class Sim {
     settle.lifecycle(this);
     realms.lifecycle(this);
     rulers.reign(this);
+    mages.replenish(this);
     nature.recover(this);
     if (this.year % 3 === 0) this.computeDanger();
     if (this.territoryDirty || this.year % 4 === 0) settle.computeTerritory(this);

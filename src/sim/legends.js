@@ -2,7 +2,7 @@
 import { temperOf } from './rulers.js';
 import { clamp } from '../core/rng.js';
 import { WONDERS, RACES } from './defs.js';
-import { bless } from './religion.js';
+import { grace, level, TECH } from './crafts.js';
 import { newCharacter, fullName } from './realms.js';
 import { activeWarsOf } from './war.js';
 
@@ -32,13 +32,13 @@ export function legends(sim) {
     if (realm.race === 'undead') continue;
     const cap = sim.capital(realm);
     if (!cap) continue;
-    if ((realm.race === 'dwarf' || realm.race === 'gnome' || realm.race === 'elf') && realm.treasury > 280 && realm.stability > 55 && !sim.recall(realm, 'forge', 70) && rng.chance(0.007 * (bless(sim, realm, 'forge') ? 2 : 1))) {
+    if ((realm.race === 'dwarf' || realm.race === 'gnome' || realm.race === 'elf') && realm.treasury > 280 && realm.stability > 55 && !sim.recall(realm, 'forge', 70) && rng.chance(0.007 * (1 + grace(sim, realm, 'forge')) * (0.5 + level(realm, TECH)))) {
       const smith = newCharacter(sim, realm.race, { realm: realm.id, role: 'smith' });
       realm.treasury -= 150;
       const a = forgeArtifact(sim, { realm, holder: sim.ruler(realm) || smith, creator: smith, origin: realm.race === 'dwarf' ? 'seven years at the anvil' : realm.race === 'elf' ? 'a branch of living silverwood' : 'a thousand tiny moving parts' });
       sim.remember(realm, 'forge', a.event);
     }
-    if (realm.race === 'gnome' && realm.stability > 50 && !sim.recall(realm, 'invention', 25) && rng.chance(0.03 * (bless(sim, realm, 'knowledge') ? 1.8 : 1))) {
+    if (realm.race === 'gnome' && realm.stability > 50 && !sim.recall(realm, 'invention', 25) && rng.chance(0.03 * (1 + 0.8 * grace(sim, realm, 'knowledge')) * (0.45 + level(realm, TECH)))) {
       const who = newCharacter(sim, 'gnome', { realm: realm.id, role: 'inventor' });
       const [thing, effect] = rng.pick([['the self-turning seed drill', 'larger harvests'], ['the weather-glass', 'fewer losses to storms'], ['the lamp that burns without oil', 'safer mines'], ['the clockwork loom', 'rich trade'], ['the printing wheel', 'calmer, better-informed towns']]);
       const share = [realm.id, ...[...realm.trade].sort((a, b) => a - b).slice(0, 4)];
@@ -93,7 +93,7 @@ function wonders(sim) {
     if (!options.length) continue;
     const [type, effect] = rng.pick(options);
     const builder = newCharacter(sim, realm.race, { realm: realm.id, role: 'architect' });
-    const years = Math.max(3, Math.round(rng.int(5, 18) * (bless(sim, realm, 'forge') ? 0.65 : 1) * (realm.race === 'dwarf' ? 0.8 : 1)));
+    const years = Math.max(3, Math.round(rng.int(5, 18) * (1 - 0.35 * Math.min(1, grace(sim, realm, 'forge'))) * (1.18 - 0.35 * level(realm, TECH)) * (realm.race === 'dwarf' ? 0.8 : 1)));
     realm.treasury -= 300;
     const w = { id: sim.wonders.length, type, name: `${type} of ${cap.name}`, effect, settlement: cap.id, realm: realm.id, builderName: fullName(builder), patron: sim.rulerTitle(realm), started: sim.year, finish: sim.year + years, building: true, alive: false, year: null };
     sim.wonders.push(w);

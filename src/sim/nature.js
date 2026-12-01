@@ -3,7 +3,7 @@ import { clamp } from '../core/rng.js';
 import { ADJ } from '../core/names.js';
 import { GW, GH, N, CELL, B, N8, isForestBiome, isWaterBiome, kmToCell, cellCenterKm } from '../gen/constants.js';
 import { RACES, hardiness } from './defs.js';
-import { bless } from './religion.js';
+import { grace, level, FAITH } from './crafts.js';
 import { destroy, aroundCell, refreshLand } from './settlements.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -36,7 +36,8 @@ function strike(sim, hits, cause, { obliterate = false } = {}) {
   let victims = 0;
   const ruined = [];
   for (const h of hits) {
-    const dead = Math.round(h.s.pop * clamp(h.frac * (cause === 'plague' ? hardiness(h.s.race) : 1), 0, 0.97)); // tough peoples shrug off sickness better
+    const heals = 1 - (cause === 'plague' ? 0.4 : 0.15) * level(sim.realms[h.s.realm], FAITH); // temple healers
+    const dead = Math.round(h.s.pop * clamp(h.frac * heals * (cause === 'plague' ? hardiness(h.s.race) : 1), 0, 0.97)); // tough peoples shrug off sickness better
     if (dead <= 0) continue;
     h.s.pop -= dead; victims += dead;
     h.s.damage = Math.min(0.45, h.s.damage + h.frac);
@@ -200,7 +201,7 @@ function earthquake(sim) {
     // shocks at sea or on the shore raise the sea
     if (mag >= 6.9 && (f.sea || world.dOcean[cell] < 5)) {
       const reach = (mag - 5.5) * 230;
-      const coast = sim.settlementsNear(x, y, reach, (s) => s.port).map((s) => ({ s, frac: clamp((mag - 6.5) * 0.28 * (1 - Math.hypot(s.x - x, s.y - y) / reach) * (bless(sim, sim.realms[s.realm], 'sea') ? 0.7 : 1), 0, 0.85) })).filter((h) => h.frac > 0.02);
+      const coast = sim.settlementsNear(x, y, reach, (s) => s.port).map((s) => ({ s, frac: clamp((mag - 6.5) * 0.28 * (1 - Math.hypot(s.x - x, s.y - y) / reach) * (1 - 0.3 * grace(sim, sim.realms[s.realm], 'sea')), 0, 0.85) })).filter((h) => h.frac > 0.02);
       if (coast.length) {
         const tally = strike(sim, coast, 'a tsunami', { obliterate: true });
         disasterEvent(sim, { sub: 'tsunami', title: `Tsunami strikes the coasts of ${sim.placeName(coast[0].s.cell)}`, text: 'A wall of water followed the shaking of the earth and broke over the harbours.', x: coast[0].s.x, y: coast[0].s.y, hits: coast, tally, causes: [quake], extra: [['Wave height', `${Math.round((mag - 6) * 14)} m`]] });
@@ -240,7 +241,7 @@ function floods(sim) {
   const { rng, world } = sim;
   for (const w of sim.weather) {
     if (w.type !== 'wet' || !rng.chance(0.4)) continue;
-    const hits = sim.settlementsNear(w.x, w.y, w.r, (s) => s.race !== 'merfolk' && world.dRiver[s.cell] < 2.2).map((s) => ({ s, frac: rng.range(0.01, 0.12) * (s.race === 'lizardfolk' ? 0.15 : 1) * (bless(sim, sim.realms[s.realm], 'serpent') ? 0.6 : 1) * (s.wonders.some((q) => sim.wonders[q].alive && sim.wonders[q].name.includes('Sluice')) ? 0.2 : 1) }));
+    const hits = sim.settlementsNear(w.x, w.y, w.r, (s) => s.race !== 'merfolk' && world.dRiver[s.cell] < 2.2).map((s) => ({ s, frac: rng.range(0.01, 0.12) * (s.race === 'lizardfolk' ? 0.15 : 1) * (1 - 0.4 * grace(sim, sim.realms[s.realm], 'serpent')) * (s.wonders.some((q) => sim.wonders[q].alive && sim.wonders[q].name.includes('Sluice')) ? 0.2 : 1) }));
     if (!hits.length) continue;
     for (const h of hits) aroundCell(h.s.cell, 3, (i) => { if (!isWaterBiome(world.biome[i]) && world.dRiver[i] < 2.5) sim.flood[i] = 1; });
     sim.version.terrain++;
@@ -259,7 +260,7 @@ function hurricanes(sim) {
   const eye = rng.pick(ports);
   const cat = rng.int(1, 5);
   const radius = 70 + cat * 28;
-  const hits = sim.settlementsNear(eye.x, eye.y, radius, (s) => s.race !== 'merfolk').map((s) => ({ s, frac: 0.016 * cat * (1 - Math.hypot(s.x - eye.x, s.y - eye.y) / radius) * rng.range(0.5, 1.7) * (bless(sim, sim.realms[s.realm], 'sea') || bless(sim, sim.realms[s.realm], 'storm') ? 0.6 : 1) })).filter((h) => h.frac > 0.003);
+  const hits = sim.settlementsNear(eye.x, eye.y, radius, (s) => s.race !== 'merfolk').map((s) => ({ s, frac: 0.016 * cat * (1 - Math.hypot(s.x - eye.x, s.y - eye.y) / radius) * rng.range(0.5, 1.7) * (1 - 0.45 * Math.max(grace(sim, sim.realms[s.realm], 'sea'), grace(sim, sim.realms[s.realm], 'storm'))) })).filter((h) => h.frac > 0.003);
   if (!hits.length) return;
   const tally = strike(sim, hits, 'a hurricane');
   const name = `${rng.pick(ADJ)} Gale`;

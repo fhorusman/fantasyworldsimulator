@@ -1,6 +1,7 @@
 // Frontiers: where each realm's soldiers stand, the claims it stakes on open land, the pioneers who
 // fill them, and the fights that break out when two peoples reach for the same ground.
 import { clamp } from '../core/rng.js';
+import { nearMana, manaNodes, MAGIC } from './crafts.js';
 import { GW, GH, CELL } from '../gen/constants.js';
 import { RESOURCES } from '../gen/features.js';
 import { RACES, raceFood, brawn } from './defs.js';
@@ -154,7 +155,7 @@ function mineralsAt(sim, cell) {
   return { value, best };
 }
 // what a patch of open ground is worth to a people: good soil first, then what can be dug from it
-export function worth(sim, race, cell) {
+export function worth(sim, race, cell, craving = 0) {
   const s = suitability(sim, race, cell);
   if (s < 0) return null;
   let food = 0, n = 0;
@@ -162,9 +163,13 @@ export function worth(sim, race, cell) {
   food /= n;
   const m = MINERS[race] ? mineralsAt(sim, cell) : { value: 0, best: null };
   const ore = Math.min(1.2, m.value * 0.12 * (MINERS[race] || 0));
-  const score = s + food * 0.9 + ore;
-  const why = ore > 0.3 && ore > food * 0.4 ? `the ${(m.best.vein || RESOURCES[m.best.kind].name).replace(/^The /, '')}` : food > 0.62 ? 'its rich soil' : food > 0.42 ? 'good land to farm' : 'room to grow';
-  return { score, food, ore, why, resource: ore > 0.3 ? m.best : null };
+  // a court that seeks magic prizes the places where mana gathers
+  const [wx, wy] = [((cell % GW) + 0.5) * CELL, (((cell / GW) | 0) + 0.5) * CELL];
+  const node = nearMana(sim, wx, wy, 30);
+  const mana = node && sim.owner[node.cell] < 0 ? clamp((craving - 0.08) * 2.4, 0, 0.9) : 0;
+  const score = s + food * 0.9 + ore + mana;
+  const why = mana > 0.2 ? 'the mana that gathers there' : ore > 0.3 && ore > food * 0.4 ? `the ${(m.best.vein || RESOURCES[m.best.kind].name).replace(/^The /, '')}` : food > 0.62 ? 'its rich soil' : food > 0.42 ? 'good land to farm' : 'room to grow';
+  return { score, food, ore, why, resource: mana > 0.2 ? node : ore > 0.3 ? m.best : null };
 }
 
 function claimEvent(sim, realm, s, src, n, why, where) {
@@ -222,7 +227,7 @@ export function claims(sim) {
         if (def.aggression < 0.5 || rng.next() > 0.18) return;
       }
       if (sim.danger[c] > 0.62 + daring * 0.2) return;
-      const w = worth(sim, realm.race, c);
+      const w = worth(sim, realm.race, c, realm.focus?.[MAGIC]);
       if (!w) return;
       const v = w.score + extra + rng.range(0, 0.2), own = holder === realm.id;
       if (v > (own ? homeTop : top) && spacingOk(sim, c, 5) && canSettle(sim, realm, src, c)) {
@@ -240,6 +245,14 @@ export function claims(sim) {
       for (let t = 0; t < 30 && ores.length; t++) {
         const r = rng.pick(ores);
         consider((r.cell + rng.int(-2, 2) + rng.int(-2, 2) * GW + sim.owner.length) % sim.owner.length, 0.22);
+      }
+    }
+    // seekers of magic send pioneers toward unclaimed mana
+    if ((realm.focus?.[MAGIC] || 0) > 0.22 && rng.chance(realm.focus[MAGIC])) {
+      const nodes = manaNodes(sim).filter((r) => r.amount > 0 && sim.owner[r.cell] < 0 && Math.hypot(r.x - src.x, r.y - src.y) < far * CELL * 1.5);
+      for (let t = 0; t < 20 && nodes.length; t++) {
+        const r = rng.pick(nodes);
+        consider((r.cell + rng.int(-2, 2) + rng.int(-2, 2) * GW + sim.owner.length) % sim.owner.length, 0.25);
       }
     }
     if (best ? home && rng.chance(0.06) : home && rng.chance(0.2)) best = home;
@@ -337,7 +350,8 @@ export function clashes(sim) {
     const ea = eagerness(sim, A, B), eb = eagerness(sim, B, A);
     const att = ea >= eb ? A : B, def = att === A ? B : A;
     const target = att === A ? p : rival;
-    if (!rng.chance(clamp(Math.max(ea, eb) * 0.075, 0, 0.17))) continue;
+    const prize = nearMana(sim, target.x, target.y, 60) ? 1 + (att.focus?.[MAGIC] || 0) * 2.5 : 1; // mana is worth blood
+    if (!rng.chance(clamp(Math.max(ea, eb) * 0.075 * prize, 0, 0.24))) continue;
     clash(sim, att, def, target);
     sim.clashed.set(key, sim.year);
   }
@@ -379,7 +393,7 @@ export function clash(sim, A, D, target) {
   const earlier = target.history.filter((i) => sim.events[i].sub === 'clash').length;
   const id = sim.log({
     cat: 'battle', sub: 'clash', title: `${earlier ? `${['Second', 'Third', 'Fourth', 'Fifth', 'Sixth'][earlier - 1] || 'Another'} border` : 'Border'} clash at ${target.name}`,
-    text: `No war had been declared, but ${A.name} and ${D.name} both claimed the country around ${target.name}, and their soldiers came to blows. ${outcome} ${fmt(lostA + lostD)} soldiers fell${civil ? `, and ${fmt(civil)} settlers with them` : ''}.`,
+    text: `No war had been declared, but ${A.name} and ${D.name} both claimed the ${nearMana(sim, target.x, target.y, 60) ? 'mana-rich ' : ''}country around ${target.name}, and their soldiers came to blows. ${outcome} ${fmt(lostA + lostD)} soldiers fell${civil ? `, and ${fmt(civil)} settlers with them` : ''}.`,
     settlements: [target.id], realms: [A.id, D.id], route: road.travel.path, importance: fate === 'held' || fate === 'driven' ? 2 : 3,
     fields: [['Kind', 'Border clash, no war declared'], ['Quarrel', `Rival claims in ${where}`], ['Journey', road.text], ['Victor', (won ? A : D).name], ['Result', outcome]],
     tables: [{ title: 'The fighting', head: ['', A.name, D.name], rows: [['Soldiers', fmt(nA), fmt(nD)], ['Fallen', fmt(lostA), fmt(lostD)]] }],

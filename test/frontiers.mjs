@@ -81,7 +81,9 @@ for (const seed of seeds) {
         seen.claims++;
         seen.openFood += open / Math.max(1, n);
         seen.claimFood += raceFood(s.race, w.biome[s.cell]);
-        const mine = /^the /.test(s.claim);
+        const mana = s.claim === 'the mana that gathers there';
+        if (mana) check(sim.feat.resources.some((q) => q.kind === 'mana' && Math.abs((q.cell % GW) - x) <= 5 && Math.abs(((q.cell / GW) | 0) - yy) <= 5), `${seed} y${e.year} ${s.name} claimed for mana with no node near`);
+        const mine = !mana && /^the /.test(s.claim);
         if (mine) seen.mineClaims++;
         if (s.race === 'dwarf' || s.race === 'gnome') { seen.minerClaims++; if (mine) seen.minerMines++; }
         if (mine) {

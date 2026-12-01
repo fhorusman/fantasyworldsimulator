@@ -29,7 +29,7 @@ const KINDS = {
 const results = {};
 for (const [name, kind] of Object.entries(KINDS)) {
   const r = (results[name] = { years: 0, wars: 0, holy: 0, saving: 0, scorn: 0, yielded: 0, demanded: 0, gifts: 0, forts: 0, wonders: 0, trade: 0, towns: 0, corruption: 0, decisions: {} });
-  for (const seed of [7, 42, 99]) {
+  for (const seed of [1, 2, 5, 11, 23, 31]) { // six worlds: with three, close comparisons turn on chance
     const sim = fresh(seed, kind);
     for (let y = 0; y < 120; y++) {
       sim.tick();

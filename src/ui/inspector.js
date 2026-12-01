@@ -12,6 +12,7 @@ import { CAUSES } from '../sim/causes.js';
 import { TAXES, INCOME, OUTGO, worksOf, prudence, lavishness, prudenceWord, lavishWord, creditLimit } from '../sim/finance.js';
 import { GROUPS, agesOf } from '../sim/demography.js';
 import { natureLine } from '../sim/peoples.js';
+import { craftCard, mageCard, outputRow } from './arcana.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
 import { townLayout, townRadius } from '../render/detail.js';
@@ -53,6 +54,7 @@ function settlement(sim, s) {
     ])
     + (gone ? '' : meter('Unrest', s.unrest / 100) + meter('Food stores', Math.min(1, s.stores)) + meter('Damage', Math.min(1, s.damage)))
     + (gone || s.race === 'undead' ? '' : `<h4>Age groups</h4>${ageMeters(agesOf(s))}<p class="sub">${num(s.pop * agesOf(s)[1])} of working age${s.race !== sim.realms[s.realm].race ? ` · ruled by another people, so restless` : ''}</p>`)
+    + outputRow(sim, s)
     + (gone || !s.need ? '' : watchCard(sim, s))
     + (L && !gone ? `<h4>Notable places</h4><p class="tags">${L.notable.map((n) => `<span>${esc(n.name)}</span>`).join('')}</p>` : '')
     + history(sim, s.history, `settlement:${s.id}`);
@@ -137,6 +139,7 @@ function realm(sim, r, pinned) {
     + (wars.length ? `<h4>Wars</h4><ul class="plain">${wars.map((w) => `<li>${link('event', w.event, w.name)} <small>${esc(CAUSES[w.cause]?.label || '')}</small></li>`).join('')}</ul>` : '')
     + (r.alive && ruler ? courtCard(sim, r, ruler, eventRow) : '')
     + (r.alive && r.race !== 'undead' && r.population ? `<h4>The people</h4>${rows([['Nature', esc(natureLine(r.race))], ['Belief of the people', `“${esc(RACES[r.race].creed)}”`], ['Moved to towns with room', r.moved ? `${num(r.moved)} last year` : '']])}${ageMeters(r.ages.map((v) => v / r.population))}` : '')
+    + (r.alive ? craftCard(sim, r) : '')
     + (r.alive ? treasuryCard(sim, r) : '')
     + (r.alive && places.length ? armyCard(sim, r, places) : '')
     + (r.alive && ruledByStrength(r) && !r.horde && r.champions?.length ? `<details><summary>Champions of the tribes (${r.champions.length})</summary>${table('', ['Champion', 'Age', 'Bouts won', 'Strength'], r.champions.map((i) => sim.chars[i]).filter((c) => c.alive).sort((a, b) => might(sim, b) - might(sim, a)).map((c) => [{ html: `${esc(championName(c))}${sexIcon(c.female)}` }, String(sim.age(c)), String(c.renown || 0), String(Math.round(might(sim, c) * 100))]))}</details>` : '')
@@ -211,6 +214,10 @@ export function inspect(sim, item, { pins } = {}) {
         + rows([['Age', `${num((b.alive ? sim.year : sim.events[b.slainEvent]?.year ?? sim.year) - b.born)} years`], ['Might', num(b.power)], ['Territory', b.alive ? `${num(b.radius * CELL)} km around its lair` : ''], ['Hoard', `${num(b.hoard)} crowns`], ['Raids', num(b.raids)], ['Slain by', b.alive ? '' : esc(b.slainBy || 'unknown')], ['Lair', esc(sim.placeName(b.cell))]])
         + history(sim, b.history, `beast:${b.id}`);
     }
+    case 'mage': {
+      const c = sim.chars[item.id];
+      return c?.mage ? mageCard(sim, c, history(sim, c.mage.history, `mage:${c.id}`)) : '';
+    }
     case 'wonder': {
       const w = sim.wonders[item.id];
       return header(img({ t: 'badge', sym: 'wonder', ring: '#c99a1e' }, 54), w.name, `${esc(w.type)}${w.alive ? '' : ' · lost'}`)
@@ -254,6 +261,7 @@ export function locate(sim, item) {
     case 'den': return at(sim.dens[item.id], 220);
     case 'beast': return at(sim.beasts[item.id], 900);
     case 'wonder': return at(sim.settlements[sim.wonders[item.id].settlement], 220);
+    case 'mage': return at(sim.settlements[sim.chars[item.id]?.mage?.at], 260);
     default: return at(item, null);
   }
 }

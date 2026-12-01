@@ -8,6 +8,7 @@ import { CATS, RACES } from '../sim/defs.js';
 import { createMap } from '../render/map.js';
 import { ICON_GROUPS, LAYERS } from '../render/overlay.js';
 import { BIOME_FLAT, MODES, STYLES } from '../render/terrain.js';
+import { CORNERS, CORNER_COLORS } from '../sim/crafts.js';
 import { useWorld, withRulers } from './people.js';
 import { esc, short, cap, img, swatch } from './html.js';
 import { inspect, locate } from './inspector.js';
@@ -18,10 +19,11 @@ import { createTooltips } from './tooltip.js';
 import { VERSION } from '../version.js';
 
 const $ = (id) => document.getElementById(id);
-const MODE_NAMES = { atlas: 'Painted atlas', biome: 'Biomes', political: 'Political realms', race: 'Peoples', religion: 'Faiths', elevation: 'Elevation', temperature: 'Temperature', moisture: 'Rainfall', danger: 'Danger', population: 'Population density' };
+const MODE_NAMES = { atlas: 'Painted atlas', biome: 'Biomes', political: 'Political realms', race: 'Peoples', religion: 'Faiths', elevation: 'Elevation', temperature: 'Temperature', moisture: 'Rainfall', danger: 'Danger', population: 'Population density', craft: 'Technology, faith & magic' };
 const GROUP_ICONS = {
   capitals: { t: 'settlement', race: 'human', tier: 3, kind: 'capital', color: '#b5432f' }, cities: { t: 'settlement', race: 'human', tier: 3, kind: 'town', color: '#b5432f' }, towns: { t: 'settlement', race: 'human', tier: 2, kind: 'town', color: '#b5432f' },
   forts: { t: 'settlement', race: 'human', tier: 1, kind: 'fort', color: '#b5432f' }, posts: { t: 'settlement', race: 'human', tier: 0, kind: 'post', color: '#b5432f' }, villages: { t: 'settlement', race: 'human', tier: 0, kind: 'town', color: '#b5432f' }, ruins: { t: 'settlement', race: 'human', tier: 2, kind: 'ruin', color: '#777' },
+  mages: { t: 'badge', sym: 'wand', ring: '#6b2f9c', tint: '#7c3aa8' },
   wonders: { t: 'badge', sym: 'wonder', ring: '#c99a1e' }, beasts: { t: 'badge', sym: 'dragon', ring: '#8a1f14', tint: '#b32a1a' }, dens: { t: 'badge', sym: 'den', ring: '#7a2a1a' }, magic: { t: 'badge', sym: 'ley_rift', ring: '#7b49a8' },
   nature: { t: 'badge', sym: 'peak', ring: '#6b5636' }, landmarks: { t: 'badge', sym: 'shrine', ring: '#6b5636' }, resources: { t: 'badge', sym: 'iron', ring: '#6b5636' }, mana: { t: 'badge', sym: 'mana', ring: '#3d62b8' }, events: { t: 'seal', sym: 'war', color: '#a8271c' },
 };
@@ -37,7 +39,7 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem('fws-prefs') || '{}'); } catch { return {}; } },
   set(v) { try { localStorage.setItem('fws-prefs', JSON.stringify(v)); } catch { /* private window */ } },
 };
-const savePrefs = () => store.set({ mode: map.opts.mode, style: map.opts.style, layers: map.opts.layers, groups: [...map.opts.groups], known: ICON_GROUPS.map(([k]) => k), eventYears: map.opts.eventYears, eventCats: [...map.opts.eventCats], speed });
+const savePrefs = () => store.set({ mode: map.opts.mode, style: map.opts.style, layers: map.opts.layers, groups: [...map.opts.groups], known: ICON_GROUPS.map(([k]) => k), eventYears: map.opts.eventYears, eventCats: [...map.opts.eventCats], cats: Object.keys(CATS), speed });
 
 // ---- world lifecycle ----------------------------------------------------------
 const parseSeed = (text) => { const t = String(text).trim(); return /^\d{1,9}$/.test(t) ? Number(t) : hashStr(t) % 1000000000; };
@@ -242,6 +244,7 @@ function renderKey() {
   else if (mode === 'temperature') html = grad('Temperature', '#4559b8,#8cd1d9,#f7d66b,#bf331f', 'Frozen', 'Scorching');
   else if (mode === 'moisture') html = grad('Rainfall', '#c7995c,#ebde99,#73b880,#1f5c9e', 'Arid', 'Drenched');
   else if (mode === 'danger') html = grad('Danger', '#80b36b,#f2d157,#d95729,#57081f', 'Safe', 'Deadly');
+  else if (mode === 'craft') html = `${list('Technology, faith and magic', CORNERS.map((c, k) => [CORNER_COLORS[k], c]))}<div class="ends"><span>Blended by each realm’s focus; pale where little is mastered.</span></div>`;
   else if (mode === 'population') html = grad('Population density', '#f2e69e,#f5a140,#c73352,#4d0d6b', 'Sparse', 'Crowded');
   key.innerHTML = html;
   key.hidden = !html;
@@ -298,7 +301,8 @@ function start() {
   // kinds of marker added since the preferences were saved start out shown
   if (prefs.groups) map.opts.groups = new Set([...prefs.groups, ...ICON_GROUPS.map(([k]) => k).filter((k) => !(prefs.known || ICON_GROUPS.map((q) => q[0]).filter((q) => q !== 'posts')).includes(k))]);
   if (prefs.eventYears) map.opts.eventYears = prefs.eventYears;
-  if (prefs.eventCats) map.opts.eventCats = new Set(prefs.eventCats);
+  // kinds of record added since the preferences were saved start out shown
+  if (prefs.eventCats) map.opts.eventCats = new Set([...prefs.eventCats, ...(prefs.cats ? Object.keys(CATS).filter((k) => !prefs.cats.includes(k)) : ['craft'])]);
   if (prefs.speed) speed = prefs.speed;
   $('speed').value = String(speed);
   renderLayers();

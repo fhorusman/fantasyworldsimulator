@@ -9,6 +9,8 @@ import { TRAITS, CREEDS, MOODS } from '../sim/traits.js';
 import { CAUSES } from '../sim/causes.js';
 import { GATHER_EVERY } from '../sim/tribal.js';
 import { TAXES } from '../sim/finance.js';
+import { CORNERS, MIXES, RACE_PULL, CRISIS_FROM } from '../sim/crafts.js';
+import { MIN_GREAT, MAX_GREAT, HOW_FAR } from '../sim/mages.js';
 
 const badge = (sym, ring = '#6b5636', tint) => ({ t: 'badge', sym, ring, ...(tint ? { tint } : {}) });
 const town = (tier, kind = 'town', color = '#b5432f') => ({ t: 'settlement', race: 'human', tier, kind, color });
@@ -110,6 +112,7 @@ export const SECTIONS = [
     E('mode-moisture', 'Rainfall', 'Brown is dry, blue is wet.', 'Shapes the biomes.', { match: ['yearly rain'] }),
     E('mode-danger', 'Danger', 'How threatened the land is by monsters and horrors.', 'Settlers avoid dangerous ground.'),
     E('mode-population', 'Population density', 'Where people live most thickly.', ''),
+    E('mode-craft', 'Technology, faith & magic', 'Orange realms lean to technology, gold to faith, violet to magic; mixed leanings give mixed colours.', 'The colour grows stronger as the realm masters more. Grey is the realm of the dead.', { match: ['technology, faith and magic'] }),
     E('style', 'Paper style', 'The look of the map: Atlas, Parchment or Midnight.', 'Appearance only.'),
   ] },
 
@@ -211,12 +214,31 @@ export const SECTIONS = [
   { id: 'faith', title: 'Gods and faith', entries: [
     E('god', 'God', 'A divine power from the world’s making, with a domain such as war, harvest or sea.', 'Each god grants a blessing to realms of its faith.', { match: ['gods', 'the gods'] }),
     E('faith', 'Faith', 'A religion that worships one god. One god may have several faiths.', 'Settlements of another faith than their realm may convert or grow restless.', { icon: seal('temple', CATS.religion.color) }),
-    E('blessing', 'Blessings', 'What a god’s favour does. War: better fighters. Sun: firmer rule. Harvest and serpent: more food. Sky: richer trade. Knowledge: less corruption, more invention. Forge: faster wonders and more masterworks. Hunt and war: better against monsters. Trickery: more plots. Death: the dead rise more readily.', 'Given by the state faith. The blessings told of the sea, storm, moon and nature gods do not change the rules yet.', { match: ['blessing.'] }),
+    E('blessing', 'Blessings', 'What a god’s favour does. War: better fighters. Sun: firmer rule. Harvest and serpent: more food. Sky: richer trade. Knowledge: less corruption, more invention. Forge: faster wonders and more masterworks. Hunt and war: better against monsters. Trickery: more plots. Death: the dead rise more readily.', 'Given by the state faith, and stronger the more the realm has mastered faith (about half as strong at none, one and a half times at full). Sea: storms and waves do less harm, richer fishing, better crews. Storm: milder bad years, fewer losses at sea, bolder attacks. Moon: stronger wards against monsters, fae and elves defend better. Nature: burned land heals sooner, better defence in forests.', { match: ['blessing.'] }),
     E('zeal', 'Zeal', 'How fiercely a faith is held, 0 to 100.', 'Zealous faiths convert faster, quarrel harder and can split under a corrupt crown.'),
     E('tolerance', 'Tolerance', 'How well a faith bears other beliefs, 0 to 100.', 'Low tolerance breeds unrest among other believers and enmity between realms.'),
     E('schism', 'Schism', 'A faith splitting in two.', 'The two halves often become rivals.'),
   ] },
 
+  { id: 'crafts', title: 'Technology, faith and magic', entries: [
+    E('craft-focus', 'Focus', 'Where a realm puts its effort: three shares of technology, faith and magic that add up to 100%. The triangle on a realm card shows it, with the path taken over the centuries.', 'It drifts slowly toward what the ruler favours, what the people lean to, what the land offers (ore and towns, temples, mana) and what has lately happened. A sharp turn within ten years stirs unrest.', { match: ['focus'] }),
+    E('craft-mastery', 'Mastery', 'How far a realm has got in each corner, 0 to 100.', 'It grows with focus and good feeding, fades when neglected or when the treasury is empty, and a realm that loses its seat of government loses much of it.', { match: ['technology mastery', 'faith mastery', 'magic mastery'] }),
+    E('craft-tech', 'Technology', 'Tools, engineering and craft.', 'Fed by ore, towns and trade. More food from the same land, better engines and walls, longer campaigns, stronger fleets, cheaper armies and forts, faster great works. Costs upkeep. Spreads along trade routes and with captured towns. Its crisis: mines and forests run out.', { icon: seal('forge', '#d9822b') }),
+    E('craft-faith', 'Faith (as a craft)', 'The reach of temples and clergy.', 'Fed by zeal, temples and hard times. Steadier and more legitimate rule, healers who save lives, holy ground defended fiercely, fiercer crusaders and stronger god blessings. Costs tithes taken from taxes. Spreads quickly between realms of one faith and to neighbours. Its crisis: schism, purge or holy war.', { icon: seal('temple', '#b89a14') }),
+    E('craft-magic', 'Magic', 'The art of the gifted few. There is no everyday magic: it acts only through named mages.', 'A realm cannot buy a mage; magic focus raises the chance of finding and training one. Mastery rests on living mages and the lore they keep, and mana nodes help. It hardly spreads except from master to apprentice or when a mage moves. Its crisis: a wild surge.', { icon: seal('wand', '#7c3aa8') }),
+    E('craft-mix', 'Leanings', `${Object.values(MIXES).map((m) => `${m.label}: ${m.text.replace(/\.$/, '').toLowerCase()}`).join('; ')}.`, 'Shown on the realm card. A name only; the three shares and masteries do the work.', { match: Object.values(MIXES).map((m) => m.label.toLowerCase()) }),
+    E('craft-peoples', 'How peoples lean', Object.entries(RACE_PULL).map(([k, v]) => `${RACES[k].name}: ${CORNERS[v.indexOf(Math.max(...v))].toLowerCase()}`).join('; ') + '.', 'A soft pull, not a lock: land, rulers and events can carry any people elsewhere.'),
+    E('craft-crisis', 'Crises of mastery', `Past ${CRISIS_FROM} mastery (${CRISIS_FROM - 10} for magic) each corner carries a risk that rises with mastery.`, 'Technology: deposits drained, forests felled, workshops closed. Faith: a schism, a purge of other believers, or a holy war. Magic: a wild surge. A realm is spared the same crisis for seventy years.', { match: ['crisis'] }),
+    E('craft-tension', 'Tensions', 'The corners quarrel with one another.', 'A strong, zealous clergy hunts mages, who flee or burn. Mining near a mana node can damage it and sour the court’s mages.'),
+    E('craft-lore', 'Scattered learning', 'What is lost when a realm’s seat of government falls.', 'All mastery drops by almost a third. A later stage will let others recover what lies in the ruins.', { match: ['lore lost'] }),
+    E('craft-output', 'Yearly output', 'What a settlement produces in a year, from its land, its workers and the three crafts.', 'Shown on the settlement card. It does not yet feed anything else; a later stage splits it into goods.', { match: ['output'] }),
+    E('mage', 'Mages', `Named people of rare gift. ${MIN_GREAT} to ${MAX_GREAT} great mages are alive at any time, with a few apprentices.`, 'Each is in one place, ages, travels, and has loyalty and ambition. Drawing on mana wears them down, so few die old.', { icon: badge('wand', '#c99a1e', '#7c3aa8'), group: 'mages', syms: ['wand'], match: ['mages', 'mages in service', 'great mage'] }),
+    E('apprentice', 'Apprentice', 'A pupil studying the art.', 'Few ever become great. If a great mage dies with a pupil who has studied five years, the art passes on; otherwise, if no other great mage serves the realm, half its magic mastery is lost.', { match: ['taught by'] }),
+    E('mage-loyalty', 'Loyalty and ambition', 'How content a mage is: devoted, loyal, restless or disaffected.', 'Neglect, an empty treasury, a powerful clergy or a cruel ruler sour them. A disaffected mage may leave for a rival; a hungry one may try to seize a weak throne.', { match: ['loyalty', 'ambition'] }),
+    E('great-working', 'Great working', 'A rare, mighty act of magic: calling weather, healing a plague, raising wards or opening far sight.', 'Weaker mages risk failing, and a failed working becomes a wild surge. Wards make a realm’s places harder for monsters; far sight uncovers secret paymasters.', { match: ['great workings', 'working'] }),
+    E('wild-surge', 'Wild surge', 'Magic breaking loose.', 'Blights the land for about twenty years, kills people nearby, swells monster dens and may kill the mage. The dead may later rise.', { match: ['wild surge'] }),
+    E('mage-battle', 'Mages in battle', `A great mage within ${HOW_FAR} days’ travel may join a battle, once a year.`, 'The side gains strength, much more beside a mana node, less on long campaigns far from one. The enemy may answer with a champion blessed by strong faith, or with assassins beforehand. Mages can fall in battle.', { match: ['attacking mage', 'defending mage', 'decided by'] }),
+  ] },
   { id: 'land', title: 'Land, nature and disaster', entries: [
     E('biome', 'Biome', 'A kind of country, such as taiga, steppe or rainforest.', 'Sets the food each people can draw from it and the speed of travel.'),
     E('claimed', 'Claimed land and wilds', 'Claimed land belongs to a realm; wilds belong to no one.', '', { match: ['claimed by', 'unclaimed'] }),
@@ -236,7 +258,7 @@ export const SECTIONS = [
     res('salt', 'Salt', 'ore', 'Keeps food from spoiling.', MINED), res('peat', 'Peat', 'ore', 'Fuel cut from bogs.', MINED), res('gems', 'Gemstones', 'gem', 'Precious stones.', MINED), res('amber', 'Amber', 'gem', 'Golden fossil resin.', GOOD),
     res('timber', 'Fine timber', 'timber', 'Tall, sound trees.', GOOD), res('fish', 'Fishing grounds', 'fish', 'Waters rich in fish.', GOOD), res('pearls', 'Pearl beds', 'pearl', 'Shellfish that bear pearls.', GOOD), res('furs', 'Furs', 'fur', 'Herds and trapping country.', GOOD),
     res('spice', 'Spices', 'herb', 'Costly spices.', GOOD), res('herbs', 'Healing herbs', 'herb', 'Meadows of medicine plants.', GOOD), res('horses', 'Wild horses', 'horse', 'Herds to break and ride.', GOOD), res('basin', 'Fertile soil', 'wheat', 'Unusually rich farmland.', GOOD),
-    res('mana', 'Mana node', 'mana', 'A well of magic.', 'Marks strong magic. It has no effect on the rules yet; magic arrives in a later stage.'),
+    res('mana', 'Mana node', 'mana', 'A place where magic gathers.', 'Realms that seek magic claim them, send pioneers to them and fight border clashes over them. They feed magic focus and mastery, and a great mage fighting nearby is far stronger. Deep mining can damage one.'),
     omen('flame', 'Fire or eruption', 'Wildfire or volcanic eruption.', 'Burned land gives less food until it regrows.'),
     omen('quake', 'Earthquake or chasm', 'The ground breaks.', 'Damages towns and can bring down wonders.'),
     omen('wave', 'Flood or tsunami', 'Water overruns the land.', 'Ruins harvests and kills.'),
@@ -248,6 +270,7 @@ export const SECTIONS = [
   ] },
 
   { id: 'monsters', title: 'Monsters, heroes and legends', entries: [
+    E('slaying', 'Ways to slay a great beast', 'Besides warriors and heroic weapons, a hunt may bring one great means.', 'Siege engines from skilled technology, a blessed blade from strong faith, or a great spell from a mage who can reach the lair. Each is told as its own legend.', { match: ['means', 'means tried'] }),
     E('den', 'Monster den', 'A breeding ground of lesser monsters.', 'Numbers grow with what the land can feed. An overcrowded den spills out in a stampede. Armies and hunters can wipe it out.', { icon: badge('den', '#7a2a1a'), syms: ['den'], group: 'dens', match: ['monster dens', 'crowding', 'numbers', 'land can feed', 'mood'] }),
     beast('dragon', 'Dragon', 'A winged terror of mountains and volcanoes.'), beast('frostwyrm', 'Frost wyrm', 'A serpent of the ice.'), beast('kraken', 'Kraken', 'A horror of the deep sea.'),
     beast('behemoth', 'Behemoth', 'A walking hill of flesh.'), beast('tyrant', 'Sand tyrant', 'The master of the dunes.'), beast('hydra', 'Elder hydra', 'A many-headed beast of the mire.'),
@@ -279,6 +302,7 @@ export const SECTIONS = [
     cat('politics', 'Successions, abdications, coups, revolts and scandals.', '', 'fist'),
     cat('court', 'The lives of rulers: changes of character, decisions and nicknames.', 'Hidden from the map unless switched on under Layers.', 'mask'),
     cat('religion', 'Faiths spreading, splitting and working miracles.', '', 'temple'),
+    cat('craft', 'Mages rising, working, defecting and dying; wild surges, exhausted mines, scattered learning and sudden turns of policy.', 'Holy wars are filed under War, and schisms and purges under Faith.', 'wand'),
     cat('settlement', 'Towns founded, grown, emptied or resettled.', '', 'home'),
     cat('economy', 'Money matters: crushing taxes, empty treasuries, debased coin, ransoms, great festivals and works, and raiders in a ruler’s secret pay.', '', 'coins'),
     E('causes', 'Caused by and Led to', 'Links between records: what brought an event about and what followed.', 'History is a chain of causes; follow it in either direction.', { match: ['caused by', 'led to'] }),

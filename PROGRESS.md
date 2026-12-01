@@ -16,4 +16,4 @@ Stack: three.js 0.169.0, bundled with esbuild 0.23.1 into one self-contained HTM
 
 Install after unpacking: npm i three@0.169.0 esbuild@0.23.1
 
-Enhancement stages (see ROADMAP.md): stage 1 done (v1.1), stage 2 done (v1.2), stage 3 done (v1.3), stage 4 done (v1.4), stage 5 done (v1.5). Next: stage 6. Version history: CHANGELOG.md.
+Enhancement stages (see ROADMAP.md): stage 1 done (v1.1), stage 2 done (v1.2), stage 3 done (v1.3), stage 4 done (v1.4), stage 5 done (v1.5), stage 6 done (v1.6). Next: stage 7. Version history: CHANGELOG.md.

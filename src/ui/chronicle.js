@@ -1,6 +1,7 @@
 // The chronicle: a journal of ongoing matters, the paged annals, and summaries.
 // Nothing scrolls without end: every list is a short page, and every record can still be reached.
 import { canBeForced, cripple, traitNames } from '../sim/rulers.js';
+import { ruledByStrength } from '../sim/tribal.js';
 import { CATS, RACES } from '../sim/defs.js';
 import { eventSpec } from '../render/icons.js';
 import { esc, num, img, link } from './html.js';
@@ -170,7 +171,7 @@ export function matters(sim) {
     if (!c?.traits) continue;
     const doubt = !c.council && canBeForced(r) && cripple(c) >= 3.2 && sim.age(c) >= RACES[r.race].adult;
     if (!doubt && !c.council && c.mood !== 'broken') continue;
-    const status = c.council ? 'A council rules in the crowned head’s name' : doubt ? (r.legitimacy < 50 || r.stability < 45 ? 'The lords are muttering about abdication' : 'Doubts about fitness to rule') : 'Broken by strain';
+    const status = c.council ? 'A council rules in the crowned head’s name' : doubt ? (ruledByStrength(r) ? 'The tribes speak of a challenge' : r.legitimacy < 50 || r.stability < 45 ? 'The lords are muttering about abdication' : 'Doubts about fitness to rule') : 'Broken by strain';
     out.push({ key: `court:${r.id}`, group: 'Courts', scope: `realm:${r.id}`, title: `The court of ${sim.rulerTitle(r)}`, icon: eventSpec({ cat: 'court' }), status, ids: c.record.length ? c.record : r.history,
       body: `<p>${link('realm', r.id, r.name)}</p><p class="sub">${esc(traitNames(c).join(', '))}</p>` });
   }

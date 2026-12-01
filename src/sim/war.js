@@ -7,10 +7,11 @@ import { ADJ } from '../core/names.js';
 import { RACES, tierName } from './defs.js';
 import { bless } from './religion.js';
 import { opinion, addOpinion, grievance, leaveAlliance, reasonText, contacts } from './diplomacy.js';
-import { titleFor, fullName, kill, succession, fallRealm, addGeneral } from './realms.js';
+import { titleFor, fullName, kill, succession, fallRealm, addGeneral, newCharacter, crown } from './realms.js';
 import { transfer, destroy } from './settlements.js';
 import { ignite } from './nature.js';
 import { temperOf, motives as rulerMotives, warNotes, restraint } from './rulers.js';
+import { warCauses, griefKind, CAUSES } from './causes.js';
 import { musterPoint, available, draw, stationed, militia, cover, coverWord } from './frontiers.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -57,6 +58,7 @@ function warName(sim, type, A, D, great) {
   if (type === 'crusade') name = `War of the Living against ${shortName(D)}`;
   else if (type === 'civil') name = `${shortName(A)} Civil War`;
   else if (type === 'independence') name = `${shortName(D)} War of Independence`;
+  else if (type === 'succession') name = `War of the ${shortName(D)} Succession`;
   else if (great) name = rng.pick([`Great War of the ${rng.pick(ADJ)} ${rng.pick(['Crown', 'Banners', 'Oath', 'Throne', 'Alliances', 'Realms', 'Succession', 'Peoples', 'Powers', 'Faiths'])}`, `The ${rng.pick(ADJ)} Great War`]);
   else if (type === 'holy') name = `Holy War of ${sim.gods[sim.religions[A.religion].god].name} against ${shortName(D)}`;
   else name = rng.pick([`${shortName(A)}–${shortName(D)} War`, `War of the ${rng.pick(ADJ)} ${rng.pick(['Field', 'Ford', 'Crown', 'March', 'Banner', 'Gate', 'Pass', 'Bridge', 'Harvest', 'Shield', 'Tower', 'Valley', 'Winter', 'Spear', 'Road', 'Shore', 'Hill', 'Standard'])}`, `${shortName(D)} War`]);
@@ -65,7 +67,7 @@ function warName(sim, type, A, D, great) {
   return n;
 }
 
-export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', causes = [], extraAtt = [], notes = null, saviour = null } = {}) {
+export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', cause = null, causes = [], extraAtt = [], notes = null, saviour = null } = {}) {
   const { rng } = sim;
   if (!A.alive || !D.alive || A === D || atWar(sim, A, D)) return null;
   if (!sim.placesOf(A).length || !sim.placesOf(D).length) return null;
@@ -121,7 +123,7 @@ export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', causes
   const all = [...att, ...def];
   const great = all.length >= 4 || (att.length >= 2 && def.length >= 2);
   const war = {
-    id: sim.wars.length, name: warName(sim, type, A, D, great), type, cb, att, def, start: sim.year, end: null, active: true, great,
+    id: sim.wars.length, name: warName(sim, type, A, D, great), type, cb, cause: cause || (type === 'civil' ? 'secession' : type === 'independence' ? 'oath' : type === 'holy' ? 'faith' : type === 'crusade' ? 'faith' : type === 'succession' ? 'succession' : 'ambition'), att, def, start: sim.year, end: null, active: true, great,
     battles: [], captured: [], dead: {}, initial: {}, score: 0, exhaustion: [0, 0], beachhead: {}, event: null, saviour,
   };
   for (const id of all) {
@@ -145,10 +147,12 @@ export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', causes
     cat: 'war', sub: great ? 'great' : type, title: `${great ? 'Great War declared' : 'War declared'}: ${war.name}`,
     text: `${rulerLine(sim, A)} of ${A.name} declared war upon ${D.name}. The cause: ${cb}.${notes?.text || ''}${att.length > 1 || def.length > 1 ? ` ${listOf(att.map((i) => sim.realms[i].name))} now ${att.length > 1 ? 'stand' : 'stands'} against ${listOf(def.map((i) => sim.realms[i].name))}.` : ''}`,
     settlements: target ? [target.id] : [], realms: all, causes, importance: great ? 5 : 4,
-    fields: [['War', war.name], ['Cause', cb], ['Front', target.name], ...(front.ok ? [['Road to the front', front.text], ['Supply', front.supply]] : []), ['Attacking host', fmt(sum(att))], ['Defending host', fmt(sum(def))], ...(mercs.length ? [['Mercenaries', mercs.join(', ')]] : []), ...(notes?.fields || [])],
+    fields: [['War', war.name], ['Cause', cb], ['Kind of cause', CAUSES[war.cause].label], ['Front', target.name], ...(front.ok ? [['Road to the front', front.text], ['Supply', front.supply]] : []), ['Attacking host', fmt(sum(att))], ['Defending host', fmt(sum(def))], ...(mercs.length ? [['Mercenaries', mercs.join(', ')]] : []), ...(notes?.fields || [])],
     tables: [{ title: 'Participants', head: ['Side', 'Realm', 'Ruler', 'Soldiers', 'Can field'], rows }, { title: 'The roads to war', head: ['Realm', 'Journey to the front'], rows: all.map((id) => [sim.realms[id].name, war.initial[id].journey]) }, ...(absent.length ? [{ title: 'Called but unable to come', head: ['Side', 'Realm', 'Why'], rows: absent.map((q) => [q.side, sim.realms[q.id].name, cap(q.why)]) }] : [])],
   });
   for (const id of all) sim.remember(sim.realms[id], 'war', war.event);
+  // a war with no lawful cause makes every court nearby warier of the attacker
+  if (!CAUSES[war.cause].just) for (const o of contacts(sim, A)) if (!all.includes(o.id)) addOpinion(sim, o, A, -3);
   for (const o of betrayals) {
     grievance(sim, D, o, 25, 'insult');
     leaveAlliance(sim, o, `it refused the call to arms when ${D.name} was attacked`, [war.event]);
@@ -160,6 +164,13 @@ export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', causes
 export function declarations(sim) {
   const { rng } = sim;
   const limit = 8;
+  const running = sim.wars.filter((w) => w.active);
+  // a quiet world breeds bold rulers: compare the wars of the last ten years with what its warlike peoples would usually start
+  const warlike = sim.aliveRealms().reduce((t, r) => t + (r.race === 'undead' ? 0 : RACES[r.race].aggression), 0);
+  const recent = sim.wars.filter((w) => w.start > sim.year - 10 && w.type !== 'crusade').length;
+  sim.tension = sim.year < 20 ? 1 : clamp((warlike * 0.55) / (recent + 1), 0.6, 2.6);
+  const might = new Map(), strength = (r) => { if (!might.has(r.id)) might.set(r.id, soldiersOf(sim, r) + (r.alliance != null ? sim.alliances[r.alliance].members.filter((m) => m !== r.id).reduce((t, m) => t + soldiersOf(sim, sim.realms[m]) * 0.5, 0) : 0)); return might.get(r.id); };
+  const memo = new Map(), places = (r) => { if (!memo.has(r.id)) memo.set(r.id, sim.placesOf(r)); return memo.get(r.id); };
   for (const A of rng.shuffle(sim.aliveRealms().slice())) {
     if (!A.alive || A.race === 'undead') continue;
     const def = RACES[A.race];
@@ -184,6 +195,8 @@ export function declarations(sim) {
     if (active >= limit) continue;
     if (activeWarsOf(sim, A).length >= (A.horde ? 2 : 1) || A.exhaustion > 9 || A.stability < 30) continue;
     let best = null, held = null;
+    // a long peace breeds restless captains and forgotten fears of war
+    const restless = 1 + clamp((sim.year - (A.memory.war?.year ?? A.founded) - 12) / 40, 0, 1.3);
     for (const D of others) {
       if (D.race === 'undead' || (A.truce[D.id] || 0) > sim.year) continue;
       if ((A.alliance != null && A.alliance === D.alliance) || A.overlord === D.id || D.overlord === A.id) continue;
@@ -191,25 +204,26 @@ export function declarations(sim) {
       const op = opinion(sim, A, D);
       const g = A.grievances[D.id];
       const own = rulerMotives(sim, A, D, op); // what this ruler in particular would fight for
-      if (def.aggression < 0.2 && !(g && g.value > 24) && !(A.race === 'merfolk' && (D.ships || 0) > 40) && !own.some((m) => m.free)) continue;
-      const strength = (r) => soldiersOf(sim, r) + (r.alliance != null ? sim.alliances[r.alliance].members.filter((m) => m !== r.id).reduce((t, m) => t + soldiersOf(sim, sim.realms[m]) * 0.5, 0) : 0);
       const rs = strength(A) / (strength(D) + 60);
-      const motives = [...own];
-      if (g && g.value > 10) motives.push({ w: g.value / 30, type: 'conquest', cb: reasonText(g.reason), event: g.event });
+      const lawful = warCauses(sim, A, D, { rs, places, active: running });
+      // peaceable peoples fight only for a grievance, a free cause, or a lawful claim
+      if (def.aggression < 0.2 && !(g && g.value > 18) && !(A.race === 'merfolk' && (D.ships || 0) > 40) && !own.some((m) => m.free) && !lawful.some((m) => m.w > 0.3 && CAUSES[m.kind].just)) continue;
+      const motives = [...own.map((m) => ({ kind: 'ruler', ...m })), ...lawful];
+      if (g && g.value > 10) motives.push({ w: g.value / 30, type: 'conquest', kind: griefKind(g.reason), cb: reasonText(g.reason), event: g.event });
       const rel = sim.religions[A.religion];
-      if (A.religion !== D.religion && rel.zeal > 0.58 && sim.gods[rel.god].rivals.includes(sim.religions[D.religion].god)) motives.push({ w: rel.zeal * 0.55, type: 'holy', cb: `a holy war for ${sim.gods[rel.god].name} against the ${sim.religions[D.religion].name}`, event: A.memory.conversion?.event });
+      if (A.religion !== D.religion && rel.zeal > 0.58 && sim.gods[rel.god].rivals.includes(sim.religions[D.religion].god)) motives.push({ w: rel.zeal * 0.55, type: 'holy', kind: 'faith', cb: `a holy war for ${sim.gods[rel.god].name} against the ${sim.religions[D.religion].name}`, event: A.memory.conversion?.event });
       const hunger = sim.recall(A, 'famine', 2);
-      if (hunger) motives.push({ w: 0.55, type: 'conquest', cb: 'hunger at home and full granaries across the border', event: hunger.event });
-      if (ruler.ambition * (0.4 + def.aggression) > 0.45 && rs > 1.2) motives.push({ w: (ruler.ambition * def.aggression) * 0.9, type: 'conquest', cb: A.race === 'orc' || A.race === 'beastman' ? 'glory, plunder and the proving of warriors' : A.race === 'dwarf' ? 'a claim upon the riches under the stone' : 'the ruler’s hunger for new lands', event: null });
+      if (hunger) motives.push({ w: 0.55, type: 'conquest', kind: 'hunger', cb: 'hunger at home and full granaries across the border', event: hunger.event });
+      if (ruler.ambition * (0.4 + def.aggression) > 0.45 && rs > 1.2) motives.push({ w: (ruler.ambition * def.aggression) * 0.9, type: 'conquest', kind: 'ambition', cb: A.race === 'orc' || A.race === 'beastman' ? 'glory, plunder and the proving of warriors' : A.race === 'dwarf' ? 'a claim upon the riches under the stone' : 'the ruler’s hunger for new lands', event: null });
       // the sea folk resent keels and nets, and send hosts against the harbours above them
-      if (A.race === 'merfolk' && D.race !== 'merfolk' && portsOf(sim, D).length) motives.push({ w: 0.3 + Math.min(0.6, (D.ships || 0) / 250), type: 'conquest', cb: 'keels and nets that foul their waters', event: null });
+      if (A.race === 'merfolk' && D.race !== 'merfolk' && portsOf(sim, D).length) motives.push({ w: 0.3 + Math.min(0.6, (D.ships || 0) / 250), type: 'conquest', kind: 'sea', cb: 'keels and nets that foul their waters', event: null });
       if (!motives.length) continue;
-      const m = motives.sort((x, y) => y.w - x.w)[0];
+      const m = motives.sort((x, y) => y.w * (CAUSES[y.kind]?.just ? 1.35 : 1) - x.w * (CAUSES[x.kind]?.just ? 1.35 : 1))[0];
       const hostility = Math.max(0, -op) / 55 + m.w;
       const elusive = { fae: 0.1, birdman: 0.45, gnome: 0.5, elf: 0.65 }[D.race] ?? 1;
       // rulers judge the odds as their nature lets them; a cause held to be holy forgives bad ones
       const zeal = m.free ? 0.35 : 0;
-      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold - 0.55, zeal, 1.3) * (op > 25 && !m.free ? 0.15 : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war;
+      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold * Math.sqrt(sim.tension) - 0.55, zeal, 1.3) * (op > 32 && !m.free ? (CAUSES[m.kind]?.just ? 0.45 : 0.15) : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war * restless * sim.tension * (m.free || CAUSES[m.kind]?.just ? 1 : 0.6);
       if (temper.war < 0.65 && (!held || want(1) / temper.war > held.desire) && want(1) / temper.war > 0.45) held = { D, desire: want(1) / temper.war };
       if (want(1) * (1 + temper.whim) <= Math.max(0.2, best?.desire || 0)) continue;
       // only now ask the marshals whether an army could get there
@@ -220,7 +234,7 @@ export function declarations(sim) {
       if (!best || desire > best.desire) best = { D, desire, m, odds: rs * front.share };
     }
     if (best && best.desire > 0.2 && rng.chance(Math.min(0.22, best.desire * 0.12))) {
-      startWar(sim, A, best.D, { type: best.m.type, cb: best.m.cb, causes: [best.m.event], notes: warNotes(sim, A, best.m, best.odds), saviour: best.m.saving ? A.ruler : null });
+      startWar(sim, A, best.D, { type: best.m.type, cb: best.m.cb, cause: best.m.kind, causes: [best.m.event], notes: warNotes(sim, A, best.m, best.odds), saviour: best.m.saving ? A.ruler : null });
     } else if (held && !best && rng.chance(0.03)) restraint(sim, A, held.D);
   }
 }
@@ -489,7 +503,7 @@ function battle(sim, war, side) {
     else {
       const seaMismatch = (t.race === 'merfolk') !== (A.race === 'merfolk');
       const cruel = A.race === 'orc' || (sim.ruler(A)?.cruelty ?? 0) > 0.8;
-      if (A.race === 'undead') { transfer(sim, t, A); A.risen = (A.risen || 0) + lossD * 0.55; captured = true; outcome = `${t.name} fell, and its dead rose to serve ${A.name}.`; }
+      if (A.race === 'undead') { transfer(sim, t, A); t.lost = { realm: D.id, year: sim.year, event: war.event }; A.risen = (A.risen || 0) + lossD * 0.55; captured = true; outcome = `${t.name} fell, and its dead rose to serve ${A.name}.`; }
       else if (D.race === 'undead') { if (t.pop < 900 || rng.chance(0.6)) { razed = true; outcome = `The necropolis of ${t.name} was put to the torch.`; } else { transfer(sim, t, A); t.race = A.race; t.religion = A.religion; captured = true; outcome = `${t.name} was cleansed and claimed by ${A.name}.`; } }
       else if (seaMismatch || (cruel && rng.chance(0.4))) {
         const slain = t.pop * rng.range(0.18, 0.4); t.pop -= slain; t.damage = 0.4; t.walls = Math.max(0, t.walls - 1);
@@ -501,7 +515,7 @@ function battle(sim, war, side) {
           outcome = `The gates of ${t.name} were opened and ${D.name} bent the knee to ${A.name}.`;
         } else {
         war.captured.push({ s: t.id, from: D.id, to: A.id });
-        transfer(sim, t, A); captured = true; t.walls = Math.max(0, t.walls - 1); t.damage = 0.15;
+        transfer(sim, t, A); t.lost = { realm: D.id, year: sim.year, event: war.event }; captured = true; t.walls = Math.max(0, t.walls - 1); t.damage = 0.15;
         outcome = `${t.name} was taken by ${A.name}.`;
         }
       }
@@ -664,6 +678,19 @@ export function endWar(sim, war, winSide, how, causeEvent = null, vanished = nul
         const n = sim.placesOf(L).length;
         gains.push(`Reabsorbs all ${n} rebel settlement${n === 1 ? '' : 's'}`); losses.push('Ceases to exist');
         fallRealm(sim, L, `Its rebellion was put down by ${W.name}.`, war.event, { heir: W });
+      } else if (war.type === 'succession' && W.id === war.att[0] && L.id === war.def[0] && L.race === W.race && L.race !== 'undead') {
+        // the claimant has won: the crown passes to it, or its candidate rules as a vassal
+        const nL = sim.placesOf(L).length, nW = sim.placesOf(W).length;
+        if (nL <= Math.max(2, nW * 0.5)) {
+          gains.push(`Wins the crown of ${L.name} and all ${nL} of its settlements`); losses.push('Its crown passes to the victor');
+          fallRealm(sim, L, `Its crown passed to ${W.name} after the ${war.name}.`, war.event, { heir: W });
+        } else {
+          const puppet = newCharacter(sim, L.race, { realm: L.id, house: sim.ruler(W)?.house });
+          const old = sim.ruler(L);
+          if (old && old.alive) old.role = 'deposed';
+          crown(sim, L, puppet); L.legitimacy = 45; L.overlord = W.id; leaveAlliance(sim, L, null);
+          gains.push(`Seats ${fullName(puppet)} on the throne of ${L.name} as a vassal`); losses.push(`Its ruler is replaced by ${fullName(puppet)}, a kinsman of the victor`);
+        }
       } else if (!internal) {
         const margin = Math.abs(war.score);
         const places = sim.placesOf(L);
@@ -674,7 +701,7 @@ export function endWar(sim, war, winSide, how, causeEvent = null, vanished = nul
           const cede = places.filter((s) => !s.capital && sameSea).map((s) => ({ s, ...nearestOwn(sim, W, s) })).filter((o) => o.d < 700).sort((a, b) => a.d - b.d).slice(0, 6)
             .filter((o) => { const m = campaign(sim, W, o.from, o.s, 200); return m.ok && m.days < 45; }).slice(0, margin > 55 ? 3 : 1);
           if (cede.length) {
-            for (const o of cede) transfer(sim, o.s, W);
+            for (const o of cede) { transfer(sim, o.s, W); o.s.lost = { realm: L.id, year: sim.year, event: war.event }; }
             gains.push(`Is ceded ${cede.map((o) => o.s.name).join(', ')}`); losses.push(`Cedes ${cede.map((o) => o.s.name).join(', ')}`);
           }
         }

@@ -1,6 +1,7 @@
 // The part of a realm's card that shows who rules it.
 import { TRAITS, CREEDS, MOODS, ATTRS } from '../sim/traits.js';
 import { canBeForced, cripple } from '../sim/rulers.js';
+import { ruledByStrength } from '../sim/tribal.js';
 import { esc, num, cap, meter, rows } from './html.js';
 
 // a sign as well as a colour tells the kind apart
@@ -30,7 +31,7 @@ export function courtCard(sim, realm, c, eventRow) {
       ['Belief', `${tip(`creed-${c.creed}`, CREEDS[c.creed].label)} <small>“${esc(CREEDS[c.creed].motto)}”</small>`],
       ['Disposition', `${tip(`mood-${c.mood}`, MOODS[c.mood].label)} <small>since year ${num(c.moodSince)}</small>`],
       ['Nickname', c.epithet ? `${esc(cap(c.epithet.text))} <small>for ${esc(c.epithet.why)}</small>` : ''],
-      ['Standing', c.council ? tip('council', 'A council rules in their name') : shaky ? tip('abdication', 'Faults that may cost them the throne') : ''],
+      ['Standing', c.council ? tip('council', 'A council rules in their name') : shaky ? (ruledByStrength(realm) ? tip('challenge', 'Faults that may bring a challenge') : tip('abdication', 'Faults that may cost them the throne')) : ''],
     ])}
     <div data-tip="stress">${meter('Strain', Math.min(1, c.stress / 100))}</div>
     <details data-keep="talents"><summary>Talents</summary>${ATTRS.map((k) => meter(cap(k), c[k])).join('')}</details>

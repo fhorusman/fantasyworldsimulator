@@ -86,13 +86,13 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - `node test/guide.mjs` (dictionary coverage, every record reachable, summaries, tooltips)
 - `node test/names.mjs` (name pool counts, regnal numbering)
 - `node test/reach.mjs` (no event links peoples who cannot reach each other)
-- `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs` (event details)
+- `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs [seeds] [years] [--quiet]` (event details; causes of war, succession paths and late-war balance; about 4 minutes)
 - `node test/frontiers.cjs [phone]`, `node test/court.cjs [phone]`, `node test/journal.cjs [phone]`, `node test/people.cjs [phone]`, `node test/ui.cjs [phone]`, `node test/mouse.cjs` (browser tests, need Playwright)
 
 ## Layout
 - `src/core` seeded RNG, names
 - `src/gen` world generation: 512 x 320 cells, 10 km each
-- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons
+- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons, causes of war, rule by strength (gatherings, elders, challenges)
 - `src/render` three.js terrain shader, rivers, terrain symbols, icons, routes, street-level detail, ink overlay, camera
 - `src/ui` top bar, layers, chronicle, summaries, dictionary, guide, tooltips, ruler marks and cards, realms, gods, census, detail cards
 
@@ -106,7 +106,8 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 ## Known limits
 - No save/load. A world is recovered by seed, then advancing to the same year. Followed realms are forgotten on reload.
 - The blessings of the sea, storm, moon and nature gods are described but have no effect, and mana nodes do nothing (planned for stage 8).
-- Wars still become rarer late in many worlds (to be fixed in stage 6).
+- Late worlds have fewer, larger realms, so the raw number of wars per century still falls; per living realm it now holds steady (stage 6).
+- Wars of succession by marriage claim are rare (a few per world), because most heirless crowns pass to distant kin first.
 - v1.4 writes about a quarter more records than 1.3 (9,700 against 7,800 per 500-year world in a five-world test).
 - The yearly simulation is about 6% slower than 1.3 in the same test.
 - v1.5 is about a third slower per simulated year than 1.4 (about 61 against 46 ms, three worlds, 400 years), mostly because there are more settlements. Its worlds end 500 years with about 11% more settlements, 14% more people and 6% more records (five worlds).

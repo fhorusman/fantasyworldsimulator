@@ -7,6 +7,8 @@ import { BERTHS } from '../sim/logistics.js';
 import { opinion } from '../sim/diplomacy.js';
 import { RESOURCES, describeCell } from '../gen/features.js';
 import { CELL } from '../gen/constants.js';
+import { ruledByStrength, might, championName } from '../sim/tribal.js';
+import { CAUSES } from '../sim/causes.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
 import { townLayout, townRadius } from '../render/detail.js';
@@ -102,11 +104,13 @@ function realm(sim, r, pinned) {
       ['Fleet', r.race === 'merfolk' ? 'None needed: its hosts swim' : r.ships >= 6 ? `${num(r.ships)} ships, able to carry ${num(r.ships * BERTHS)} soldiers` : r.ships ? `${num(r.ships)} boats, no war fleet` : 'No navy'], ['Treasury', `${num(r.treasury)} crowns`], ['Prestige', num(r.prestige)],
       ['Alliance', alliance ? esc(alliance.name) : ''], ['Overlord', r.overlord != null ? realmLink(sim, r.overlord) : ''],
       ['Succession', GOVS[r.gov].hereditary ? 'By blood' : GOVS[r.gov].elected ? 'By election' : 'By strength'],
+      ['Next great gathering', ruledByStrength(r) && !r.horde && r.nextGathering != null ? `Year ${r.nextGathering}` : ''],
     ] : [['Founded', `Year ${r.founded}`], ['Fell', `Year ${r.fallen}`], ['Why', esc(cap(r.fallReason))], ['Last ruler', ruler ? `${esc(fullName(ruler))}${sexIcon(ruler.female)}` : '']])
     + (r.alive ? meter('Stability', r.stability / 100) + meter('Legitimacy', r.legitimacy / 100) + meter('Corruption', r.corruption / 100) + meter('War weariness', r.exhaustion / 100) : '')
-    + (wars.length ? `<h4>Wars</h4><ul class="plain">${wars.map((w) => `<li>${link('event', w.event, w.name)}</li>`).join('')}</ul>` : '')
+    + (wars.length ? `<h4>Wars</h4><ul class="plain">${wars.map((w) => `<li>${link('event', w.event, w.name)} <small>${esc(CAUSES[w.cause]?.label || '')}</small></li>`).join('')}</ul>` : '')
     + (r.alive && ruler ? courtCard(sim, r, ruler, eventRow) : '')
     + (r.alive && places.length ? armyCard(sim, r, places) : '')
+    + (r.alive && ruledByStrength(r) && !r.horde && r.champions?.length ? `<details><summary>Champions of the tribes (${r.champions.length})</summary>${table('', ['Champion', 'Age', 'Bouts won', 'Strength'], r.champions.map((i) => sim.chars[i]).filter((c) => c.alive).sort((a, b) => might(sim, b) - might(sim, a)).map((c) => [{ html: `${esc(championName(c))}${sexIcon(c.female)}` }, String(sim.age(c)), String(c.renown || 0), String(Math.round(might(sim, c) * 100))]))}</details>` : '')
     + (r.alive && places.length ? `<details><summary>Settlements (${places.length})</summary>${table('', ['Name', 'Kind', 'People'], places.map((s) => [{ html: townLink(sim, s.id) }, s.capital ? 'Capital' : TIERS[s.tier] && tierName(s), num(s.pop)]))}</details>` : '')
     + (r.alive && rel.length ? `<details><summary>Relations (${rel.length})</summary>${table('', ['Realm', 'Regard', 'Bonds'], rel.map((x) => x.row))}</details>` : '')
     + `<details><summary>Line of rulers (${r.rulers.length})</summary>${table('', ['Name', 'From', 'Fate'], past)}</details>`

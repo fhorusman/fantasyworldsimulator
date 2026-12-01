@@ -6,6 +6,7 @@ import { RACES } from './defs.js';
 import * as religion from './religion.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
+import * as tribal from './tribal.js';
 import * as diplomacy from './diplomacy.js';
 import * as war from './war.js';
 import * as logistics from './logistics.js';
@@ -236,6 +237,7 @@ export class Sim {
     settle.economy(this);
     logistics.navies(this);
     realms.characters(this);
+    tribal.gatherings(this);
     realms.internalPolitics(this);
     religion.faith(this);
     diplomacy.diplomacy(this);

@@ -1,5 +1,34 @@
 # Chronicle Atlas: version history
 
+## 1.6 (1 Dec 2026) - War and succession
+- Every war now has a kind of cause (16 kinds), shown on the declaration, the realm card and in
+  the guide. New causes: winning back lost towns, freeing kin or fellow believers under foreign
+  rule, a claim to a neighbour's empty or disputed throne, standing by an ally, striking a growing
+  threat, and precious veins across the border. Grievances (raids, clashes, insults, unpaid tribute)
+  now count as their own kinds. Rulers name a lawful cause when they have one; wars of plain
+  ambition are less likely and make neighbouring courts warier of the attacker.
+- About 58% of wars now have a lawful cause; plain ambition is about a quarter (it was the main
+  reason before).
+- Succession wars: an heirless crown may be claimed by kin abroad through a royal marriage; the
+  lords crown one of their own and the claimants may declare a War of Succession. A winner takes
+  the crown and its land, or seats a kinsman as a vassal. A great captain may rise against a child
+  heir. Rival heirs and crises are tagged as succession wars.
+- Rule by strength (clans and pack-clans): a great gathering every 5 years, where the tribes'
+  champions fight for the right to challenge the leader. If the leader dies early, the elders name a
+  clear successor or call an emergency gathering. A leader with crippling faults can be challenged
+  at once (this replaces forced abdication for these realms). Leaders keep the seat at about 45% of
+  gatherings. Hordes hold none and still break apart when the warlord dies.
+- Wars no longer die away late in the world: a long peace makes realms restless, a quiet age makes
+  rulers bolder (and a busy one more careful), and peaceable peoples act on lawful grievances more
+  readily. Wars per warlike realm after year 300 hold at about 82% of the early rate (three worlds).
+  Raw counts still fall in some worlds, which end with fewer, larger realms (34 living at year 500
+  in a five-world test, against about 41-43 in earlier versions).
+- On the page: next gathering and a "Champions of the tribes" list on realm cards, the cause of
+  each war on realm cards, "seats won by strength" in summaries, a new guide section "Causes of war
+  and succession", and tooltips for every new term.
+- `node test/audit.mjs` now measures causes of war, succession paths and late-war balance.
+- A seed grows the same land as before, but history differs from 1.5.
+
 ## 1.5 (1 Dec 2026) - Frontiers and garrisons
 - Realms stake claims on open land: pioneers raise frontier posts (each people has its own word),
   more follow each year, and a post that survives and fills up takes root as a village. Good soil

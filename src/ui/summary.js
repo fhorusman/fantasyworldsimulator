@@ -39,7 +39,7 @@ const lossesOf = (e) => {
 
 export function counts(sim, from, to) {
   const list = eventsIn(sim, from, to);
-  const c = { list, wars: [], peaces: 0, battles: 0, deadliest: null, deadliestN: 0, rises: [], falls: [], disasters: {}, raids: 0, slain: [], wonders: [], wondersLost: [], artifacts: 0, successions: 0, coups: 0, revolts: 0 };
+  const c = { list, wars: [], peaces: 0, battles: 0, deadliest: null, deadliestN: 0, rises: [], falls: [], disasters: {}, raids: 0, slain: [], wonders: [], wondersLost: [], artifacts: 0, successions: 0, coups: 0, revolts: 0, trials: 0 };
   for (const e of list) {
     if (e.cat === 'war') c.wars.push(e);
     else if (e.cat === 'peace') c.peaces++;
@@ -52,7 +52,8 @@ export function counts(sim, from, to) {
     else if (e.sub === 'wonder') c.wonders.push(e);
     else if (e.sub === 'wonder-lost') c.wondersLost.push(e);
     else if (e.sub === 'weapon') c.artifacts++;
-    else if (e.sub === 'succession') c.successions++;
+    else if (['succession', 'regency', 'crisis', 'claim'].includes(e.sub) || (e.sub === 'elders' && / name /.test(e.title))) c.successions++;
+    else if ((e.sub === 'gathering' && !/ holds /.test(e.title)) || (e.sub === 'challenge' && / unseats /.test(e.title))) c.trials++;
     else if (e.sub === 'coup' || e.sub === 'revolution') c.coups++;
     else if (e.sub === 'uprising') c.revolts++;
   }
@@ -111,7 +112,7 @@ export function summarize(sim, from, to) {
   if (c.falls.length) realms.push(`${plural(c.falls.length, 'collapse')}: `, ...names(c.falls), '.');
   lines.push(['Realms', realms.length ? realms : ['No realm rose or fell.']]);
 
-  const unrest = [c.successions && plural(c.successions, 'succession'), c.coups && plural(c.coups, 'coup or revolution', 'coups and revolutions'), c.revolts && plural(c.revolts, 'uprising')].filter(Boolean);
+  const unrest = [c.successions && plural(c.successions, 'succession'), c.coups && plural(c.coups, 'coup or revolution', 'coups and revolutions'), c.revolts && plural(c.revolts, 'uprising'), c.trials && `${plural(c.trials, 'seat')} won by strength`].filter(Boolean);
   if (unrest.length) lines.push(['Thrones', [`${unrest.join(', ')}.`]]);
   const court = [];
   const named = sim.chars.filter((p) => p.epithet && p.epithet.year >= from && p.epithet.year <= end).sort((x, y) => y.epithet.rank - x.epithet.rank || x.id - y.id);

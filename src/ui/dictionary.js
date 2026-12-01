@@ -5,6 +5,8 @@
 //   syms: painted symbols it explains         match: other labels on screen that mean the same
 import { CATS } from '../sim/defs.js';
 import { TRAITS, CREEDS, MOODS } from '../sim/traits.js';
+import { CAUSES } from '../sim/causes.js';
+import { GATHER_EVERY } from '../sim/tribal.js';
 
 const badge = (sym, ring = '#6b5636', tint) => ({ t: 'badge', sym, ring, ...(tint ? { tint } : {}) });
 const town = (tier, kind = 'town', color = '#b5432f') => ({ t: 'settlement', race: 'human', tier, kind, color });
@@ -36,7 +38,7 @@ export const SECTIONS = [
     E('decision', 'Court decision', 'Something a ruler chose to do because of who they are: a purge, a feast, a new tax, a pardon and so on.', 'Recorded in the chronicle under Court with its effect.'),
     E('war-motive', 'Wars born of character', 'Some wars start from the ruler’s nature: thirst for blood, envy, wounded pride, scorn for another people, a dream, or the belief that conquest will save someone.', 'A would-be saviour may attack against bad odds. The record notes when advisers warned against a war.', { match: ['counsel'] }),
     E('epithet', 'Nickname', 'A name earned by deeds or faults, such as “the Great” or “the Unready”. It takes the place of the house name.', 'Only some rulers earn one, a few after the reign is over. A greater name may replace a lesser one.', { match: ['nickname', 'known from now as', 'earned by'] }),
-    E('abdication', 'Forced abdication', 'The lords of a crown or theocracy demand that a ruler with crippling faults give up the throne.', 'Likelier when the realm is unstable, defeated or doubts the ruler. The ruler may yield, be dragged from the throne, escape and start a civil war, or crush the plotters. Tribes led by strength and elected offices do not use it; electors are simply slower to renew a faulty ruler.', { match: ['abdication', 'complaint', 'deposed'] }),
+    E('abdication', 'Forced abdication', 'The lords of a crown or theocracy demand that a ruler with crippling faults give up the throne.', 'Likelier when the realm is unstable, defeated or doubts the ruler. The ruler may yield, be dragged from the throne, escape and start a civil war, or crush the plotters. Tribes led by strength use the challenge instead, and elected offices do not use it; electors are simply slower to renew a faulty ruler.', { match: ['abdication', 'complaint', 'deposed'] }),
     E('council', 'Council rule', 'A council governs in the name of a ruler who is unable to rule and has no grown heir.', 'The ruler’s own character stops steering the realm until their death.', { match: ['under a council'] }),
   ] },
   { id: 'traits', title: 'Traits of rulers', entries: Object.entries(TRAITS).map(traitEntry) },
@@ -134,7 +136,7 @@ export const SECTIONS = [
     E('alliance', 'Alliance', 'A named league of realms sworn to help each other.', 'Allies are called to war, but only help if their armies can get there.', { match: ['alliances', 'ally'] }),
     E('overlord', 'Overlord and vassal', 'A vassal is a realm that serves a stronger one, its overlord.', 'A vassal pays 8% of its treasury each year. The overlord must be able to reach it.', { match: ['overlord', 'vassal'] }),
     E('gov', 'Government', 'The kind of rule: kingdom, republic, theocracy, clan and so on.', 'It sets the ruler’s title and how the next ruler is chosen.'),
-    E('succession', 'Succession', 'How power passes on. By blood: an heir inherits. By election: the realm votes after a set term. By strength: the strongest takes over.', 'A weak realm with a rival heir may break apart.', { match: ['by blood', 'by election', 'by strength'] }),
+    E('succession', 'Succession', 'How power passes on. By blood: an heir inherits. By election: the realm votes after a set term. By strength: champions fight at the great gathering and the winner may challenge the leader.', 'A weak realm with a rival heir may break apart; a crown with no heir may be claimed by kin abroad. See “Causes of war and succession”.', { match: ['by blood', 'by election', 'by strength'] }),
     E('horde', 'Horde', 'Orc clans united under one great warlord.', 'Fields 40% more soldiers that fight 12% better, may wage two wars at once, and breaks apart when the warlord dies.'),
     E('uprising', 'Coup, uprising and civil war', 'A coup seizes the throne; an uprising is the people rebelling; a civil war splits the realm.', 'Successful rebels found new realms.'),
     E('follow', 'Following a realm', 'Pin a realm so it stays at the top of the journal.', 'Pins last until you make a new world or close the page.', { match: ['follow in the journal', 'pinned', 'pin'] }),
@@ -152,6 +154,18 @@ export const SECTIONS = [
     E('fleet', 'Fleet and navy', 'A realm’s ships.', 'At least 6 ships make a war fleet, each carrying 14 soldiers. Without one an army cannot cross the ocean. Fleets are built in harbours and can be sunk. Merfolk need none: they swim.', { match: ['fleet', 'warships', 'ships', 'no navy'] }),
     E('seawar', 'War between sea and land', 'Merfolk fight from the water; land folk fight from the shore.', 'Merfolk fight at 60% strength ashore, and land armies at 50% against the deep. Only lizardfolk, gnomes and fae with a navy can storm shallow undersea towns.'),
     E('peace', 'Peace', 'The end of a war, by victory or by agreement.', 'A victor may take land, tribute or vassals.', { icon: seal('dove', CATS.peace.color) }),
+  ] },
+
+  { id: 'causes', title: 'Causes of war and succession', entries: [
+    E('war-cause', 'Kind of cause', 'Every war is declared for a reason. Most are ones the world accepts as lawful: winning back lost towns, avenging raids, a claim to a throne, defending an ally.', 'A ruler weighs every reason they have and names the strongest, preferring a lawful one. Wars of plain ambition are less likely, and every court nearby thinks worse of the realm that wages one. After a long peace, restless captains make any war more likely, and in a quiet age, when fewer wars have broken out over the last ten years than the world’s warlike peoples usually start, rulers grow bolder and take worse odds (and a little more careful when there are more).', { match: ['causes of war'] }),
+    ...Object.entries(CAUSES).map(([k, c]) => E(`cause-${k}`, c.label, c.text, c.just ? 'Counted as a lawful cause.' : 'Not counted as a lawful cause: neighbours grow warier of the attacker.')),
+    E('lost-towns', 'Lost towns', 'A settlement captured from a realm in war or ceded at the peace.', 'For 150 years the realm that lost it may go to war to win it back, more eagerly while the loss is fresh.'),
+    E('throne-claim', 'Throne claimed by marriage', 'When a crown passes by blood and the ruler dies with no heir, realms joined to it by a royal marriage may claim it.', 'Sometimes the crown passes peacefully. Otherwise the lords crown one of their own and the claimants may declare a war of succession. A claimant who wins takes the crown and all its land if the realm is less than half its own size; otherwise it seats a kinsman there and holds the realm as a vassal.', { match: ['foreign claimants', 'war of succession', 'crowned by the lords'] }),
+    E('succession-war', 'Succession war', 'Fighting over who should rule: a rival heir, a great captain who will not serve a child, rival houses after a ruler dies without heir, or kin abroad pressing a marriage claim.', 'Rival heirs and captains split off part of the realm and fight for it.', { match: ['disputed inheritance'] }),
+    E('gathering', 'Great gathering', `Every ${GATHER_EVERY} years the tribes of a realm ruled by strength meet. Their champions fight one another, strongest against weakest, until one stands.`, 'The winner then challenges the leader. Beating the leader is the rightful way to take the seat, and brings high legitimacy; a leader who wins gains legitimacy. Fighters can die of their wounds. Hordes hold none: a horde breaks apart when its warlord dies.', { match: ['next great gathering', 'bouts', 'emergency gathering'] }),
+    E('champion', 'Champion', 'A renowned warrior of one of the tribes of a realm ruled by strength. Generals fight as champions too.', 'Strength comes from martial skill, renown from bouts won, and age: fighters are at their best between youth and middle age. Crippling faults weaken them.', { match: ['champions of the tribes', 'challenger', 'bouts won'] }),
+    E('elders', 'Council of elders', 'If the leader of a realm ruled by strength dies between gatherings, the elders hold the seat for a short while.', 'When one champion is clearly the strongest (a fifth stronger than the next), the elders name them leader. Otherwise they call an emergency gathering, and its winner takes the empty seat.', { match: ['named by the elders'] }),
+    E('challenge', 'Challenge', 'A leader of a realm ruled by strength who has crippling faults may be challenged at once, without waiting for the gathering.', 'The strongest champion fights the leader. The winner keeps or takes the seat. It takes the place of forced abdication for these realms.', { match: ['right of challenge'] }),
   ] },
 
   { id: 'diplomacy', title: 'Diplomacy', entries: [

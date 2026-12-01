@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.5)
+# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.6)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
@@ -23,8 +23,8 @@ Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon
 | 3 | Names, regnal numbers, gender icons | - | 1.3 | Done |
 | 4 | Ruler personality and decisions | - | 1.4 | Done |
 | 5 | Land claims, frontiers, garrisons | 4 | 1.5 | Done |
-| 6 | Causes of war and succession | 4 | 1.6 | Next |
-| 7 | Racial traits and demographics | - | 1.7 | To do |
+| 6 | Causes of war and succession | 4 | 1.6 | Done |
+| 7 | Racial traits and demographics | - | 1.7 | Next |
 | 8 | Economy; technology, faith and magic | - | 1.8 | To do |
 | 9 | Merchants, guilds, slavery | 8 | 1.9 | To do |
 | 10 | Mercenaries, pirates, bandits | 5, 8, 9 | 1.10 | To do |
@@ -77,7 +77,7 @@ Version 1.0 was the first release.
 - Build on stage 1 (`canSettle`, `campaign`): armies should march from where they are stationed.
 - Done when: garrisons add up to each realm's army; over-stretched realms are raided more often.
 
-## Stage 6 - War and succession
+## Stage 6 - War and succession (done, v1.6)
 - [A] Varied, legitimate causes of war instead of mostly greed (research).
 - [A] Succession wars when there is no legal heir or several strong claimants (research, medieval).
 - [B] Succession by strength: a great tribal gathering every 5 years, where renowned leaders of
@@ -198,6 +198,39 @@ Version 1.0 was the first release.
   77-88-62-77-67, 103-113-77-62-73, 83-60-33-60-36, 97-108-88-56-45, 104-98-56-47-54.
 - Speed: about a third slower than 1.4 (about 61 against 46 ms per year, seeds 3, 5, 11, 400 years),
   mostly from more settlements and records.
+
+## State after stage 6
+- `src/sim/causes.js`: `CAUSES` (16 kinds of cause, each lawful or not, as data; the guide reads it)
+  and `warCauses(sim, A, D, ctx)`, the lawful reasons A has against D. Every war has `war.cause`.
+  New causes: add a kind to `CAUSES` and a motive in `warCauses`; `griefKind` maps grievance reasons.
+- Settlements taken in war or ceded carry `s.lost = { realm, year, event }` (cleared when the old
+  owner gets it back); later stages can read it.
+- `src/sim/tribal.js`: rule by strength. `gatherings` (yearly, after `realms.characters`), `elders`
+  (called from `succession`), `challenge` (called from `forced` in `rulers.js`; `canBeForced` now
+  includes these realms, but not hordes). Champions are `realm.champions`; `might` is fighting strength.
+- War type `succession` (claims by marriage). The winner takes a realm under half its size,
+  otherwise seats a kinsman and makes it a vassal. `splinter(..., { kind })` tags the cause.
+- Balance knobs in `declarations` (`src/sim/war.js`): `restless` (years since the realm's last war)
+  and `sim.tension` (wars of the last ten years against 0.55 per unit of warlike peoples, 0.6-2.6).
+- Tests: `node test/audit.mjs [seeds] [years] [--quiet]` (causes, succession paths, late wars,
+  record text; about 4 minutes). Browser checks were not run this stage (Playwright not installed).
+- Over three worlds, 700 years: 16 kinds of cause; lawful 58%; plain ambition 26%, ruler's nature
+  15%, broken oath 12%, vengeance 10%, claims to thrones 9%. Leaders keep the seat at 42% of
+  gatherings. Wars per warlike realm (weighted by each people's aggression) 5.16 a century in
+  years 1-200 and 4.22 in years 301-500.
+- Balance over 5 worlds, 500 years (1.5 in brackets): wars 342 (365), events 9,902 (10,341),
+  settlements 535 (550), population 4.02 million (4.13), stability 56 (54), living realms 34.
+  Wars per century for seeds 1, 2, 7, 42, 99: 82-97-90-75-75, 100-64-64-66-62, 87-72-48-50-33,
+  92-81-66-44-37, 111-71-56-41-48.
+- Speed: about 10% slower than 1.5 in one world (seed 7, 500 years), from more wars.
+
+## Sources used for stage 6
+- Medieval just-war thinking (lawful authority, just cause, right intent):
+  https://www.medievalists.net/2025/06/how-medieval-thinkers-justified-war/
+- Why medieval wars were fought: https://www.medievalists.net/2025/04/why-medieval-wars-were-fought/
+- Dynastic claims as the usual pretext: https://en.wikipedia.org/wiki/List_of_feudal_wars_12th%E2%80%9314th_century
+- Tanistry (succession by election among kin, often settled by combat): https://en.wikipedia.org/wiki/Tanistry
+  and https://www.britannica.com/EBchecked/topic/582575/tanistry
 
 ## Sources used for stage 4
 - Stress and traits in Crusader Kings III: https://www.pcgamer.com/crusader-kings-3s-best-feature-is-that-you-can-get-so-stressed-out-you-die

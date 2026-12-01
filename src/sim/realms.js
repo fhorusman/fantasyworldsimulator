@@ -10,6 +10,7 @@ import { startWar, dropFromWars, soldiersOf } from './war.js';
 import { travel, envoy, approach, splitFleet } from './logistics.js';
 import { leaveAlliance } from './diplomacy.js';
 import { awaken, temperOf, cripple } from './rulers.js';
+import { elders } from './tribal.js';
 
 // two realms in five use the plain title of their government; the rest have a style of their own
 export function titleFor(realm, ch) {
@@ -148,6 +149,8 @@ export function fallRealm(sim, realm, reason, causeEvent = null, extra = {}) {
   return id;
 }
 
+const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+
 // ---- births, deaths and succession -------------------------------------------
 export function characters(sim) {
   const { rng } = sim;
@@ -220,13 +223,7 @@ export function succession(sim, realm, old, causeEvent) {
   const adults = old ? old.children.map((c) => sim.chars[c]).filter((c) => c.alive && sim.age(c) >= def.adult).sort((a, b) => a.born - b.born) : [];
   const minors = old ? old.children.map((c) => sim.chars[c]).filter((c) => c.alive && sim.age(c) < def.adult).sort((a, b) => a.born - b.born) : [];
 
-  if (gov.trial) {
-    const rival = realm.generals.map((id) => sim.chars[id]).filter((c) => c.alive).sort((a, b) => b.martial + b.ambition - a.martial - a.ambition)[0] || newCharacter(sim, realm.race, { realm: realm.id });
-    crown(sim, realm, rival);
-    realm.legitimacy = clamp(40 + rival.martial * 45, 30, 90);
-    sim.log({ cat: 'politics', sub: 'succession', title: `${fullName(rival)} wins the leadership of ${realm.name}`, text: `${oldName} died of ${how}. After trials of strength, ${fullName(rival)} stood alone and was hailed as ${titleFor(realm, rival)}.`, realms: [realm.id], causes, importance: 2, fields: [['Fallen', oldName], ['Cause of death', how], ['New leader', fullName(rival)]] });
-    return;
-  }
+  if (gov.trial) { elders(sim, realm, old, causes); return; }
   if (gov.elected) {
     const next = newCharacter(sim, realm.race, { realm: realm.id });
     crown(sim, realm, next);
@@ -242,7 +239,7 @@ export function succession(sim, realm, old, causeEvent) {
     sim.remember(realm, 'succession', id);
     // an ambitious sibling may contest a weak claim
     const rivalHeir = adults.slice(1).find((c) => c.ambition > 0.74);
-    if (rivalHeir && places.length >= 4 && realm.stability < 52) splinter(sim, realm, [rivalHeir], id, 'a disputed inheritance');
+    if (rivalHeir && places.length >= 4 && realm.stability < 52) splinter(sim, realm, [rivalHeir], id, 'a disputed inheritance', { kind: 'succession' });
     return;
   }
   if (minors.length) {
@@ -251,15 +248,35 @@ export function succession(sim, realm, old, causeEvent) {
     realm.legitimacy = 40; realm.stability -= 8;
     const id = sim.log({ cat: 'politics', sub: 'regency', title: `A child inherits ${realm.name}`, text: `${oldName} died of ${how}, leaving ${fullName(heir)}, aged ${sim.age(heir)}, to inherit. Regents rule in the child’s name and ambitious eyes are watching.`, realms: [realm.id], causes, importance: 3, fields: [['Died', oldName], ['Heir', fullName(heir)], ['Heir’s age', String(sim.age(heir))]] });
     sim.remember(realm, 'succession', id);
+    // a great captain may think the crown better on a grown head than a child's
+    const strong = realm.generals.map((i) => sim.chars[i]).filter((g) => g.alive && g.martial > 0.7 && g.ambition > 0.68)[0];
+    if (strong && places.length >= 4 && realm.stability < 58 && rng.chance(0.5)) {
+      realm.generals = realm.generals.filter((i) => i !== strong.id);
+      splinter(sim, realm, [strong], id, 'the quarrel over a child’s crown', { kind: 'succession' });
+    }
     return;
   }
-  // no heir at all: a royal marriage may unite two houses peacefully
+  // no heir at all: kin by marriage may claim the crown, by agreement or by war
+  const claims = [...realm.ties].map((id) => sim.realms[id]).filter((o) => o.alive && o.race === realm.race && sim.placesOf(o).length).sort((a, b) => soldiersOf(sim, b) - soldiersOf(sim, a));
   const kin = [...realm.ties].map((id) => sim.realms[id]).filter((o) => o.alive && o.race === realm.race && o.places > places.length && o.stability > 48 && !sim.wars.some((w) => w.active && (w.att.includes(realm.id) || w.def.includes(realm.id))));
   if (kin.length && rng.chance(0.4)) {
     const heirRealm = rng.pick(kin);
     const marriage = sim.recall(realm, 'marriage', 400);
     const id = sim.log({ cat: 'diplomacy', sub: 'union', title: `${realm.name} passes to ${heirRealm.name}`, text: `${oldName} died of ${how} without an heir. By the terms of a royal marriage, the crown passed peacefully to ${sim.rulerTitle(heirRealm)}.`, realms: [realm.id, heirRealm.id], causes: [marriage?.event, causeEvent], importance: 4, fields: [['Died', oldName], ['Inheritor', heirRealm.name], ['Settlements inherited', String(places.length)]] });
     fallRealm(sim, realm, `It was united with ${heirRealm.name} through a royal marriage.`, id, { heir: heirRealm });
+    return;
+  }
+  if (claims.length && places.length >= 2 && rng.chance(claims.length > 1 ? 0.7 : 0.45)) {
+    // the great houses crown one of their own and refuse the foreign claim
+    const lord = newCharacter(sim, realm.race, { realm: realm.id });
+    crown(sim, realm, lord);
+    realm.legitimacy = 40; realm.stability -= 10;
+    const id = sim.log({ cat: 'politics', sub: 'claim', title: `The crown of ${realm.name} is disputed`, text: `${oldName} died of ${how} without an heir. ${listOf(claims.slice(0, 3).map((o) => sim.rulerTitle(o)))} claimed the throne by right of marriage, but the lords of ${realm.name} crowned ${fullName(lord)} instead.`, realms: [realm.id, ...claims.map((o) => o.id)], causes, importance: 4, fields: [['Died', oldName], ['Crowned by the lords', fullName(lord)], ['Foreign claimants', claims.slice(0, 3).map((o) => o.name).join(', ')]] });
+    sim.remember(realm, 'succession', id);
+    for (const o of claims.slice(0, 2)) {
+      if (!o.alive || !realm.alive || o.exhaustion > 12) continue;
+      startWar(sim, o, realm, { type: 'succession', cause: 'succession', cb: `the claim of ${sim.rulerTitle(o)} to the throne of ${realm.name}, by right of marriage`, causes: [id] });
+    }
     return;
   }
   const weak = realm.stability + realm.legitimacy < 142;
@@ -272,7 +289,7 @@ export function succession(sim, realm, old, causeEvent) {
     realm.legitimacy = 36; realm.stability -= 18;
     const claimants = [newCharacter(sim, realm.race, { realm: realm.id })];
     if (places.length >= 8 && rng.chance(0.5)) claimants.push(newCharacter(sim, realm.race, { realm: realm.id }));
-    splinter(sim, realm, claimants, id, 'the succession crisis');
+    splinter(sim, realm, claimants, id, 'the succession crisis', { kind: 'succession' });
     return;
   }
   const cousin = newCharacter(sim, realm.race, { realm: realm.id });
@@ -283,7 +300,7 @@ export function succession(sim, realm, old, causeEvent) {
 }
 
 // carve rival states out of a realm; returns the new realms
-export function splinter(sim, realm, claimants, causeEvent, why, { war = true } = {}) {
+export function splinter(sim, realm, claimants, causeEvent, why, { war = true, kind = 'secession' } = {}) {
   const { rng } = sim;
   const places = sim.placesOf(realm);
   if (places.length < 2) return [];
@@ -314,9 +331,9 @@ export function splinter(sim, realm, claimants, causeEvent, why, { war = true } 
   pickCapital(sim, realm);
   if (war && created.length) {
     const c = created[0];
-    if (rng.chance(0.78)) startWar(sim, realm, c.realm, { type: 'civil', cb: `${realm.name} will not accept the secession of ${c.realm.name}`, causes: [c.event, causeEvent] });
+    if (rng.chance(0.78)) startWar(sim, realm, c.realm, { type: 'civil', cause: kind, cb: `${realm.name} will not accept the secession of ${c.realm.name}`, causes: [c.event, causeEvent] });
   }
-  if (created.length > 1 && war && rng.chance(0.5)) startWar(sim, created[1].realm, created[0].realm, { type: 'civil', cb: 'rival claims to the same inheritance', causes: [created[1].event, causeEvent] });
+  if (created.length > 1 && war && rng.chance(0.5)) startWar(sim, created[1].realm, created[0].realm, { type: 'civil', cause: 'succession', cb: 'rival claims to the same inheritance', causes: [created[1].event, causeEvent] });
   return created.map((c) => c.realm);
 }
 

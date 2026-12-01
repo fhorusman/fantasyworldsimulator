@@ -204,6 +204,7 @@ export function transfer(sim, s, to) {
   const from = sim.realms[s.realm];
   const wasCap = s.capital;
   s.realm = to.id;
+  if (s.lost?.realm === to.id) s.lost = null; // back with its old masters
   s.capital = false;
   s.garrison = 0; // newly taken places stand almost empty until soldiers are sent
   s.unrest = Math.min(100, s.unrest + (to.race === s.race ? 22 : 40));

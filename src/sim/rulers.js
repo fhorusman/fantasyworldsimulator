@@ -6,6 +6,7 @@ import { ATTRS, SCALES, SUMS, TRAITS, RACE_LEAN, CREEDS, MOODS, EPITHETS } from 
 import { newCharacter, crown, kill, splinter, titleFor, fullName } from './realms.js';
 import { addOpinion, grievance, leaveAlliance, contacts } from './diplomacy.js';
 import { activeWarsOf, atWar } from './war.js';
+import { ruledByStrength, challenge } from './tribal.js';
 
 const blank = () => Object.fromEntries([...SCALES.map((k) => [k, 1]), ...SUMS.map((k) => [k, 0])]);
 function blend(...parts) {
@@ -470,8 +471,8 @@ function christen(sim, realm, c, chance, after = false) {
 }
 
 // ---- forced abdication ------------------------------------------------------------
-// crowns that pass by blood and sacred offices held for life; tribes settle it by strength instead
-export const canBeForced = (realm) => realm.race !== 'undead' && (!!GOVS[realm.gov].hereditary || realm.gov === 'Theocracy');
+// crowns that pass by blood and sacred offices held for life can be forced; tribes settle it by challenge
+export const canBeForced = (realm) => realm.race !== 'undead' && !realm.horde && (!!GOVS[realm.gov].hereditary || realm.gov === 'Theocracy' || !!GOVS[realm.gov].trial);
 
 function pressure(sim, realm, c) {
   const load = cripple(c);
@@ -501,6 +502,7 @@ function forced(sim, realm, c) {
   const { rng } = sim;
   if (!canBeForced(realm) || c.council || isChild(sim, c) || sim.year - c.crowned < 2 || sim.year - (c.challenged ?? -99) < 8) return false;
   if (!rng.chance(pressure(sim, realm, c))) return false;
+  if (ruledByStrength(realm)) return challenge(sim, realm, c);
   c.challenged = sim.year;
   const faults = c.traits.filter((k) => TRAITS[k].cripple >= 0.7).sort((a, b) => TRAITS[b].cripple - TRAITS[a].cripple).map(said);
   const charge = faults.length ? `a ruler they called ${listOf(faults)}` : 'a ruler no longer fit to rule';

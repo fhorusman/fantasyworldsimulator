@@ -85,7 +85,7 @@ function treasuryCard(sim, r) {
   return '<h4>Treasury</h4>' + `<p class="sub">${r.broke ? '<b class="warn">The treasury is empty and bills go unpaid.</b> ' : ''}Year ${b.year}: ${num(tin)} crowns came in and ${num(tout)} went out.</p>`
     + rows([
       ['Taxes', `${TAXES[r.tax ?? 1].label}: ${esc(TAXES[r.tax ?? 1].text)}`],
-      ['Debts', r.debt >= 1 ? `${num(r.debt)} crowns${lim ? ` of ${num(lim)} the lenders allow` : ''}` : ''],
+      ['Debts', r.debt >= 1 ? `${num(r.debt)} crowns${!lim ? '' : r.debt > lim ? `, more than the ${num(lim)} lenders would now allow` : `; lenders allow up to ${num(lim)}`}` : ''],
       ['Lenders', r.defaulted != null && lim === 0 ? `None since the default of year ${r.defaulted}` : ''],
       ['Prices', `${Math.round((r.price || 1) * 100)}% of the usual${(r.debased || 0) > sim.year ? ', coin debased' : ''}`],
       ['Under arms', `${Math.round((r.levy ?? 1) * 100)}% of the usual levy`],

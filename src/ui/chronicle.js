@@ -257,6 +257,7 @@ function journal(sim, st) {
     ${group('Threats', all.filter((m) => m.group === 'Threats' && !st.pins.has(m.key)))}
     ${group('Frontiers', all.filter((m) => m.group === 'Frontiers' && !st.pins.has(m.key)))}
     ${group('Courts', all.filter((m) => m.group === 'Courts' && !st.pins.has(m.key)))}
+    ${group('Treasuries', all.filter((m) => m.group === 'Treasuries' && !st.pins.has(m.key)))}
     ${group('Great works', all.filter((m) => m.group === 'Great works' && !st.pins.has(m.key)))}
     ${done.length ? `<details class="concluded" data-keep="concluded"><summary>Concluded wars (${num(done.length)})</summary><div class="list">${done.slice(st.done * DONE_PAGE, (st.done + 1) * DONE_PAGE).map((w) => `<button type="button" class="ev" data-chron="scope" data-scope="war:${w.id}">${img(eventSpec({ cat: 'peace' }), 24)}<span><b>${esc(w.name)}</b><small>Years ${w.start}–${w.end} · ${w.battles.length} battle${w.battles.length === 1 ? '' : 's'}</small></span></button>`).join('')}</div>${pager('done', st.done, pages)}</details>` : ''}`;
 }

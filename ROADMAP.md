@@ -362,7 +362,9 @@ against mages (mining that damages mana nodes).
 - For stage 10: `enslave` and `slaverChance` (by people and ruler), `realm.enslaved`, `sim.slavesSold`.
   For stage 11: `brigands` (raiders in disguise), the `mercs` and `hire` ledger lines.
 - Event category `economy` (Treasury); journal group "Treasuries" (empty treasuries, captives).
-- Tests: `node test/economy.mjs [seeds] [years]` (about 2 minutes). Browser checks not run (Playwright not installed).
+- Tests: `node test/economy.mjs [seeds] [years]` (about 2 minutes). In 1.8.1 the browser checks ui, journal,
+  people, court and frontiers passed on desktop and phone, and mouse on desktop. A new journal group must
+  also be listed by name where `chronicle.js` draws the groups, or it is never shown.
 - Over three worlds, 400 years: realms of careful rulers are broke 3.5% of years, careless 6.0%, lavish
   8.1%; crushing taxes 5.9% against 30.4%. Uprisings per 100 realm-years: light taxes 0.03, fair 0.26,
   heavy 1.00, crushing 1.41. Public works per 100 realm-years: stingy courts 10.4, measured 13.2, lavish 22.0.

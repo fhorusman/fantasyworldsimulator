@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.8.1 (1 Dec 2026) - Fixes
+- The journal now shows the "Treasuries" group (empty treasuries and captives held for ransom). In 1.8
+  these entries were made but never displayed.
+- The Debts line on a realm card says plainly when a debt is above what lenders would now allow.
+- Browser checks run with Playwright on desktop and phone sizes: no page errors.
+
 ## 1.8 (1 Dec 2026) - Economy
 - Every realm now keeps accounts. Income: taxes on the working age (light, fair, heavy or crushing),
   trade, mines, tribute, plunder, ransoms, slave sales and raiders in disguise. Upkeep: soldiers' pay,

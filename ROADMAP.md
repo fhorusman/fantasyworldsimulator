@@ -1,6 +1,9 @@
-# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.9)
+# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.10)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
+Source: https://github.com/fhorusman/fantasyworldsimulator. Version 1.9 was merged into `main` on 1 Dec 2026 (pull request #2).
+Version 1.10 is on branch `feat/v1.10-trade-slavery`, tagged `v1.10` locally. Until its pull request is merged, `main`
+holds 1.9, so check this before starting stage 11.
 
 ## How to resume
 Say "continue with stage N". `CLAUDE.md` gives the commands and rules. One stage per session, to stay within the usage limit.
@@ -32,8 +35,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 7 | Racial traits and demographics | - | 1.7 | Done |
 | 8 | Economy: taxes, upkeep, debt, plunder, ransom | 4, 5 | 1.8 | Done |
 | 9 | Technology, faith and magic | 8 | 1.9 | Done |
-| 10 | Merchants, guilds, slavery | 8, 9 | 1.10 | Next |
-| 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | To do |
+| 10 | Goods, trade, guilds, slavery | 8, 9 | 1.10 | Done |
+| 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | Next |
 | 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | To do |
 | 13 | Demon king and global disasters | 5, 12 | 1.13 | To do |
 | 14 | Biographies, wonders, final balance | 4, 9, 12, 13 | 1.14 | To do |
@@ -211,7 +214,7 @@ against mages (mining that damages mana nodes).
   differences in wars, population and collapses; the number of great mages stays within its set
   range over 500 years.
 
-## Stage 10 - Trade
+## Stage 10 - Goods, trade, guilds and slavery (done, v1.10)
 - [A] Merchants and guilds trading by land and sea.
 - [A] Slavery system.
 - [H] Production of goods depends on the three parameters of stage 9 and on the condition of the land.
@@ -764,6 +767,57 @@ Open points:
 - Output per town is shown but feeds nothing yet. Fallen seats are recorded in `sim.relics` for stage 14.
 - `test/audit.mjs` reports FAIL on "wars per warlike realm after year 300", as 1.8.1 also does
   (64% of the early rate then, 67% now; the check asks for 70%).
+
+## State after stage 10
+Built in v1.10 (`src/sim/trade.js`, `src/sim/slavery.js`, `src/ui/trade.js`). Details in `docs/design-notes.md`.
+
+Measured with `node test/trade.mjs` (3 worlds of 300 years, seeds 7, 42, 99; every check passes):
+
+| Measure | Result |
+|---|---|
+| Goods moved along routes | 5.73 million units, 2.1% lost on the road, none created or counted twice |
+| Trade income | Trade tax, tariffs and grain sales together about 12% of tax income (one world, 200 years) |
+| Salt short (realm-decades) | Inland realms 81%, coastal realms 40% |
+| Slave trade | 202,000 delivered to buyers; 74,000 died, 26,000 escaped, 15,000 freed, 6,700 ransomed, 2,200 killed putting down risings |
+| People conserved by slavery and revolts | Net drift 0.00 among about 3.4 million living |
+| Slavery law at the end | 37 banned, 46 tolerated, 9 state-run |
+| Revolts | 21 (14 slave risings, 5 free settlements of escapees, 2 slave soldiers seizing the throne); an earlier run also gave a Zanj-style slave war. 18 crushed |
+| Revolt risk | 10.9 per 1,000 lot-years where pressure was 30% or more, against 7.3 below |
+
+Balance over 5 worlds, 500 years (1.9 in brackets): wars 346 (373), events 11,234 (10,745), settlements 489 (456),
+population 4.59 million (4.50), stability 53 (54), living realms 27 (31). Trade makes neighbours friendlier, so war
+frequency fell a little more, as the risks note predicted. Speed: 64 to 69 ms a year (seeds 7, 42, 99, 300 years).
+
+Differences from the plan:
+- Trade is carried out between realms, along up to four nearest routes each (`sim.routes`, refreshed every 5
+  years), not by individual merchants or caravans. Tolls on straits and passes and tariff disputes are not built;
+  embargoes are. An embargo leaves a grievance `embargo` (it counts as vengeance, not a cause of its own).
+- Eight goods: grain, fish, salt, timber, hides and wool, horses, metals, luxuries. Livestock, hides and wool are one
+  good; silk and dye are not separate (luxuries come from spice, pearls, amber, herbs, gems and lush land).
+- Inland realms make no sea fish and get salt only from salt mines, as asked. River and lake fish make a smaller catch.
+- Land damage means blight, burned land and war damage; forests are felled bare by timber exports (`s.cut`); mines
+  keep the old rule (they run dry in `settlements.js`).
+- Faith helps goods through the nature, sea and forge blessings; magic acts through the output of stage 9.
+- Slavery's supply is war captives and raids only. Debt bondage and sold children are not modelled. Trained slave
+  soldiers counted in garrisons are not built; slave soldiers appear only as the Mamluk-style revolt (state-run law).
+- Revolt leaders are names, except a Mamluk leader who becomes a ruler. The Zanj outcome ends with freedom and a
+  concession, not a new realm; Palmares is a free settlement tracked as a revolt, not a realm.
+- Guilds press for peace through `guildPeace` (lowers the war purse and tariffs), lend through `guildCredit`, and
+  meet heresy trials from strong faiths.
+
+Open points:
+- War frequency and the number of living realms fell somewhat (see above). Late-war balance still reports FAIL in
+  `test/audit.mjs` as in 1.8.1 and 1.9 (check it again if wars matter).
+- Revolts are mostly crushed and the rarer kinds are rare. Zanj and Palmares victories need more worlds to judge.
+- Salt shortage records are frequent in inland realms (about 70 per world in 300 years). Lower if too noisy.
+- Browser checks: `test/trade.cjs` passed on desktop. The older browser checks were not re-run in this stage.
+
+For stage 11:
+- `sim.routes` (`a`, `b`, `days`, `mode`, `path`, `volume`, `value`) is what pirates and bandits prey on; guarded loads
+  can lower `loss` in `flows` (`src/sim/trade.js`). `realm.smuggled` and `D.duty` are the smuggling hooks.
+- Captives from bandits and pirates should enter `sim.slaves` as lots: `{ n, race, home, holder, at: null, taken, fresh,
+  from, leader }`; `slavery.year` then sells, ransoms and frees them under the same rules. Banned realms buy none.
+- `realm.slavery`, `realm.labourWant`, `heldBy` and `lotsOf` (`src/sim/slavery.js`) say who wants labour.
 
 ## Sources for the stage 10 design
 Read as search excerpts and one online book review; the books named were not read.

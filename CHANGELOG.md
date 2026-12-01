@@ -1,5 +1,27 @@
 # Chronicle Atlas: version history
 
+## 1.10 (2 Dec 2026) - Goods, trade, guilds and slavery
+- Each town now makes goods from its land, workers and the three crafts: fish, salt, timber, hides and wool,
+  horses, metals and luxuries. Inland realms make no sea fish and get salt only from salt mines; a realm short of
+  salt sees its stores spoil.
+- Realms trade along routes by road and sea. Each good moves from where it is spare to where it is short, at a price
+  that follows scarcity. Crowns earn a trade tax and a tariff set by the ruler; high tariffs cut traffic and invite
+  smuggling. Embargoes close routes and leave a grievance.
+- Surplus grain is sold to merchants; hungry realms with money buy it at a high price.
+- Guilds form in large towns, grow rich on trade, lend to the crown and press for peace. Rulers favour, squeeze or crush
+  them, and strong faiths hold heresy trials.
+- Slavery has a law for each realm (banned, tolerated, state-run). Captives taken in war are held as lots, sold between
+  realms that need labour, and may die on the road, escape, be freed by custom or reform, or be ransomed by their home
+  realm. People are carried between counts and never made twice.
+- Slave revolts follow eight conditions adapted from Genovese. Four outcomes: a rising crushed (Spartacus), a slave war
+  that may win freedom (the Zanj), a free settlement of escapees (Palmares), and slave soldiers who seize the throne
+  (the Mamluks).
+- On the page: a "Trade routes" map layer (off until asked for), goods, tariffs, guilds and slavery on realm cards,
+  goods and guilds on town cards, a "Trade & slavery" record category, a "Revolts" group in the journal, a line in
+  summaries, and a guide section. Records of captives now say "carried off as slaves", with the crown's bounty.
+- New checks: `node test/trade.mjs [seeds] [years]` and `node test/trade.cjs` (set `CHROME` to use an installed browser).
+- A seed grows the same land as before, but history differs from 1.9.
+
 ## 1.9 (2 Dec 2026) - Technology, faith and magic
 - Every living realm has a focus (a point in a triangle of technology, faith and magic) and a mastery
   of each corner. Rulers, peoples, land and events pull the focus; mastery grows with it and fades when

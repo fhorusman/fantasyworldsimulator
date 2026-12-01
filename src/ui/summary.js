@@ -130,6 +130,11 @@ export function summarize(sim, from, to) {
   for (const e of c.list) if (e.cat === 'economy') money[e.sub] = (money[e.sub] || 0) + 1;
   const purse = [money.bankrupt && plural(money.bankrupt, 'treasury', 'treasuries') + ' ran dry', money.tax && plural(money.tax, 'crushing tax', 'crushing taxes') + ' laid', money.debase && plural(money.debase, 'coin') + ' debased', money.default && plural(money.default, 'debt') + ' refused', money.ransom && plural(money.ransom, 'captive') + ' ransomed', money.brigands && plural(money.brigands, 'band') + ' of masked raiders'].filter(Boolean);
   if (purse.length) lines.push(['Treasury', [`${purse.join(', ')}.`]]);
+  const dealings = {};
+  for (const e of c.list) if (e.cat === 'trade') dealings[e.sub] = (dealings[e.sub] || 0) + 1;
+  const trade = [['guild', 'guild', ' founded'], ['crush', 'guild', ' crushed'], ['heresy', 'heresy trial', ''], ['embargo', 'embargo', ''], ['grain', 'grain shipment', ' to hungry realms'], ['slavetrade', 'large slave sale', ''], ['abolition', 'realm', ' banned slavery'], ['revolt', 'slave revolt', ''], ['ransom', 'ransom of the enslaved', '']]
+    .filter(([k]) => dealings[k]).map(([k, noun, tail]) => `${plural(dealings[k], noun, k === 'embargo' ? 'embargoes' : k === 'abolition' ? 'realms' : `${noun}s`)}${tail}`);
+  if (trade.length) lines.push(['Trade and slavery', [`${trade.join(', ')}.`]]);
   const arts = {};
   for (const e of c.list) if (e.cat === 'craft' || e.sub === 'schism' || e.sub === 'purge') arts[e.sub] = (arts[e.sub] || 0) + 1;
   const craft = [['mage-rises', 'great mage', ' appeared'], ['mage-dies', 'mage', ' died'], ['working', 'great working', ''], ['surge', 'wild surge', ''], ['defect', 'mage', ' changed masters'], ['witchhunt', 'witch hunt', ''], ['exhaustion', 'realm', ' exhausted its mines and woods'], ['schism', 'schism', ''], ['purge', 'purge', ''], ['darkage', 'seat of learning', ' lost']]

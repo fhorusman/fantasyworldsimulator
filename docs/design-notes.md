@@ -1,11 +1,52 @@
-# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.9)
+# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.10)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
-The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 9 are done; stage 10 (trade) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
+The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 10 are done; stage 11 (mercenaries, pirates, bandits) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
 
 ## Version numbers
-Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic). Set in `src/version.js`; history in `CHANGELOG.md`.
+Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic, 1.10 goods, trade, guilds and slavery). Set in `src/version.js`; history in `CHANGELOG.md`.
+
+## How stage 10 works (v1.10, `src/sim/trade.js`, `src/sim/slavery.js`, `src/ui/trade.js`)
+All numbers are tuning choices. In the yearly tick, `trade.year` and `slavery.year` run after the harvest and before `finance.budget`.
+- Goods: `produce(sim, s, realm)` splits a town's `s.output` into fish, salt, timber, hides, horses, metals and
+  luxuries by the land within two cells (`setting`, cached as `s.set`), mines within three cells, blight, burn and
+  damage, and the nature, sea and forge blessings. Sea fish and sea salt need a coast (`s.set.coast`); inland salt
+  comes only from a salt resource. Grain is handled as granary surplus, not as output.
+- Market: each realm keeps `realm.mk` (`prod`, `need`, `price`, `imp`, `exp`, `grainSurplus`, `grainWant`, `short`).
+  Need is per person, plus metal and horses for soldiers. Price is the base price scaled by need over supply (0.55 to 2.8).
+- Routes: every 5 years each realm gets its four nearest realms by capital distance, kept if `envoy` finds a way within
+  110 days (`sim.routes`). Each year, along each route and for each good, the seller's spare goes to the buyer's lack,
+  up to a capacity that falls with days and rises by sea, scaled by the buyer's tariff and by regard between the realms.
+  Each load loses 1 to 8% on the road. Embargoes (`sim.embargoes`) and war stop a route.
+- Money: trade tax (3% of the value at a tax rate of 1) on both ends, and a tariff on goods that enter
+  (`realm.duty`: free 0%, low 5%, high 11%, prohibitive 20%; set by `dutyFor` from temper, traits and money). Over 15%
+  traffic falls and a share is smuggled (`realm.smuggled`). The ledger kinds are `trade`, `tariffs`, `grain`, `levies`.
+- Grain: stores above a reserve (0.55 to 0.85, higher for careful rulers) are surplus; towns below 0.35 are hungry.
+  Hungry realms with coin buy along routes at three times the usual price; what is left is sold to merchants at
+  60% of the price (`wholesale`). Selling lowers stores; buying raises the hungriest towns.
+- Salt: a realm short of 20% or more loses stores each year and a little stability.
+- Guilds (`s.guild`): founded in towns of tier 2 and above. They share the year's trade margin, pay dues, lend to the
+  crown (`realm.guildCredit` raises `creditLimit`), and press for peace and low tariffs (`realm.guildPeace`, used in
+  `warPurse` and `dutyFor`). A shrewd, wise, just or generous ruler favours them (and takes bribes); a greedy or
+  tyrannical one, or a broke crown, squeezes them; a tyrant, paranoid or proud ruler may crush one that grows strong
+  (the town gets `s.market` 0.8 and no guild for 25 years). A pious ruler of a strong faith may hold a heresy trial.
+- Slavery law (`realm.slavery`): `banned`, `tolerated` or `state`, from `slaverChance` (people and ruler). A new ruler may
+  move it one step with chance 0.3; otherwise custom holds. Abolition frees the held by 30% a year.
+- Lots (`sim.slaves`): `finance.enslave` takes people out of a town and makes a lot held by the captor, with a small bounty.
+  Each year a lot loses people to death, escape (back to the home realm if possible) and freedom by custom, may be
+  ransomed by its home realm, and may be sold to a realm on a route that allows slavery and needs labour (road losses
+  are recorded). Merfolk captives are not sold inland and the undead are never taken. Held people pay the crown a little.
+- Revolts (`sim.revolts`): `pressure()` adds eight conditions with weights (outnumber 0.20, crowded 0.12, terrain 0.10,
+  fresh captives 0.14, owners far away or at war 0.08, divided ruling class 0.12, distress 0.14, leader 0.10), plus a
+  little for state-run law, a cruel ruler and thin garrisons. The yearly chance per lot of 120 or more is 0.0012 + 0.075 x P^2.
+  Kinds: Mamluk (state-run law, 300 or more, weak throne), Palmares (much wild country), Zanj (450 or more and high
+  pressure in a weak realm), otherwise Spartacus. Rebels recruit from other bondsmen and the town's poor, never from nothing.
+- Conservation: `people(sim)` counts townsfolk, lots and rebels; `sim.slaveLeak` is the yearly drift after known deaths. It stays 0.
+- Interface: `src/ui/trade.js` gives the realm card, town card and journal matters; the "Trade routes" layer
+  (`line-trade`, off by default) draws `sim.routes` by volume; the guide has a "Goods, trade and slavery" section;
+  event category `trade` ("Trade & slavery"); journal group "Revolts".
+- Test hooks: `sim.tradeLedger` (moved, lost, received, smuggled per year), `sim.slaveTally`, `sim.revoltLog`.
 
 ## How stage 9 works (v1.9, `src/sim/crafts.js` and `src/sim/mages.js`)
 All numbers are tuning choices.
@@ -150,7 +191,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 
 ## Known limits
 - No save/load. A world is recovered by seed, then advancing to the same year. Followed realms are forgotten on reload.
-- A town's yearly output is shown but feeds nothing yet (stage 10).
+- A town's yearly output is split into goods (stage 10), but goods do not yet feed technology costs beyond a small workshop surcharge when metals are short.
 - Late worlds have fewer, larger realms, so the raw number of wars per century still falls; per living realm it now holds steady (stage 6).
 - Wars of succession by marriage claim are rare (a few per world), because most heirless crowns pass to distant kin first.
 - v1.4 writes about a quarter more records than 1.3 (9,700 against 7,800 per 500-year world in a five-world test).

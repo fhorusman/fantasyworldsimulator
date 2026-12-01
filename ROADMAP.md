@@ -1,20 +1,21 @@
-# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.8)
+# Chronicle Atlas: enhancement roadmap (updated 1 Dec 2026, version 1.8.1)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
 ## How to resume
-Say "continue with stage N". If the working files are gone, attach the latest
-`chronicle-atlas-source-v<version>.tar.gz`. One stage per session, to stay within the usage limit.
+Say "continue with stage N". `CLAUDE.md` gives the commands and rules. One stage per session, to stay within the usage limit.
 
 Every stage ends with: tests pass, new terms added to the dictionary and tooltips (from stage 2 on),
-page rebuilt and republished, source archive saved, this file and CHANGELOG.md updated.
+page rebuilt and republished, this file and CHANGELOG.md updated, a git commit tagged `v<version>`.
 
 ## Version numbers
 Every checkpoint is labelled. Stage N is released as version 1.N; a fix between stages is 1.N.1.
 The number is set in `src/version.js`, shown in the page, and used in file names and publish labels.
 
 Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon), [C] third request (1 Dec),
-[D] fourth request (1 Dec, the economy).
+[D] fourth request (1 Dec, the economy), [E] mercenary and outlaw discussion (1 Dec),
+[F] apex monster discussion (1 Dec), [G] technology, faith and magic discussion (1 Dec),
+[H] trade discussion (1 Dec).
 
 Stage 8 was split on 1 Dec 2026: the economy stayed stage 8 (1.8); technology, faith and magic became
 stage 9 (1.9), and the stages after it moved up by one.
@@ -31,11 +32,11 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 7 | Racial traits and demographics | - | 1.7 | Done |
 | 8 | Economy: taxes, upkeep, debt, plunder, ransom | 4, 5 | 1.8 | Done |
 | 9 | Technology, faith and magic | 8 | 1.9 | Next |
-| 10 | Merchants, guilds, slavery | 8 | 1.10 | To do |
+| 10 | Merchants, guilds, slavery | 8, 9 | 1.10 | To do |
 | 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | To do |
-| 12 | Apex monsters | - | 1.12 | To do |
+| 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | To do |
 | 13 | Demon king and global disasters | 5, 12 | 1.13 | To do |
-| 14 | Biographies, wonders, final balance | 4, 12, 13 | 1.14 | To do |
+| 14 | Biographies, wonders, final balance | 4, 9, 12, 13 | 1.14 | To do |
 
 Version 1.0 was the first release.
 
@@ -128,15 +129,17 @@ Tag [C]: third request (1 Dec 2026), the basic requirements for this stage.
 - [A] Technology, faith and magic as a triangle of parameters.
 - Found in v1.2: the blessings of the sea, storm, moon and nature gods are described but have no
   effect, and mana nodes do nothing. Give them effects here and update the dictionary.
-- [C] Decided: magic is rare and mighty.
+- [G] Decided: magic is rare and mighty.
+- For stage 10: work out output per settlement from the land, the workers and the three parameters,
+  so it can later be split into separate goods.
 
-### Core model [C]
+### Core model [G]
 - Focus: each realm has a point inside the triangle (three shares adding up to 100%). Rulers,
   peoples, land and events pull it around.
 - Mastery: a separate level for each corner. It grows with focus and decays when neglected.
   Focus shows where effort goes; mastery shows how far the realm has got. Decay gives dark ages.
 
-### The three corners [C]
+### The three corners [G]
 | | Technology | Faith | Magic |
 |---|---|---|---|
 | Fed by | Minerals, towns, trade | Temples, gods, hardship | Mana nodes, the few gifted people |
@@ -149,7 +152,7 @@ Faith should cross the map quickly, technology should follow the travel network,
 stay local and worth fighting over.
 
 ### Rare and mighty magic
-The decision is [C]; the details below are proposed starting points, open to change.
+The decision is [G]; the details below are proposed starting points, open to change.
 - No everyday magic in the simulation. Magic acts through named mages, tracked as people.
 - Only a handful of great mages alive in a world at once (start tuning at about 3 to 8).
 - Magic focus cannot buy a mage. It raises the chance of finding and training one, and of keeping lore.
@@ -162,7 +165,7 @@ The decision is [C]; the details below are proposed starting points, open to cha
 - A great working that fails causes the wild surge.
 - Mage births, great workings, defections and deaths go in the chronicle.
 
-### Effects on the simulation [C]
+### Effects on the simulation [G]
 - War: no fixed rock-paper-scissors. Technology favours long campaigns and sieges, faith favours
   defence of holy ground and crusades (160 days against 75 for ordinary war), magic favours short
   battles near mana.
@@ -175,7 +178,7 @@ The decision is [C]; the details below are proposed starting points, open to cha
 - Monsters: three ways to slay a dragon (siege engine, blessed blade, great spell), each making a
   different legend.
 
-### Mixes and tensions [C]
+### Mixes and tensions [G]
 | Mix | Identity | Possible wonder |
 |---|---|---|
 | Technology + faith | Monastic engineers | Great cathedral-fortress |
@@ -187,14 +190,14 @@ With rare magic, wonders that need it should be one-off works tied to a particul
 Tensions: clergy against mages (witch hunts), clergy against guilds (heresy trials), engineers
 against mages (mining that damages mana nodes).
 
-### Rise and fall [C]
+### Rise and fall [G]
 1. A realm specialises and grows strong.
 2. High mastery raises upkeep and the risk of that corner's crisis.
 3. The crisis or a conquest destroys the capital, and mastery drops.
 4. Knowledge stays in the ruins as relics, holy sites or sealed spells.
 5. A later hero or realm recovers it (stage 14).
 
-### Interface [C]
+### Interface [G]
 - A map colour mode blending three colours by each realm's focus, with strength showing mastery;
   one value per realm passed to the three.js terrain shader through a small data texture.
 - Mage markers on the map, since magic lives in particular people.
@@ -211,17 +214,17 @@ against mages (mining that damages mana nodes).
 ## Stage 10 - Trade
 - [A] Merchants and guilds trading by land and sea.
 - [A] Slavery system.
-- [D] Production of goods depends on the three parameters of stage 8 and on the condition of the land.
-- [D] Different biomes produce different goods; mines already exist.
-- [D] A realm without sea access cannot produce sea fish and has a harder time getting salt,
+- [H] Production of goods depends on the three parameters of stage 9 and on the condition of the land.
+- [H] Different biomes produce different goods; mines already exist.
+- [H] A realm without sea access cannot produce sea fish and has a harder time getting salt,
   unless it has salt mines.
-- [D] Realms earn income from trade tax and tariffs.
-- [D] Surplus grain from a good harvest can be sold to merchants to fill the treasury.
-- [D] Slaves are workers and also merchandise: merchants buy them from one realm and sell them to
+- [H] Realms earn income from trade tax and tariffs.
+- [H] Surplus grain from a good harvest can be sold to merchants to fill the treasury.
+- [H] Slaves are workers and also merchandise: merchants buy them from one realm and sell them to
   another that needs them.
-- [D] Base slavery on research into the historical slave trade and slave revolts.
+- [H] Base slavery on research into the historical slave trade and slave revolts.
 
-Items tagged [D] above are requests. The details below are proposed starting points, open to change.
+Items tagged [H] above are requests. The details below are proposed starting points, open to change.
 
 ### Goods and where they come from
 | Good | Source | Notes |
@@ -255,7 +258,7 @@ Output = land (biome, soil, this year's weather, damage) x workers x technology,
   they have money and a route.
 - Trade tax: a share of sales inside the realm.
 - Tariff: a charge on goods entering or leaving. Tolls: charges on goods passing straits and passes.
-- High rates earn more per load but cut traffic and invite smuggling (hook for stage 10).
+- High rates earn more per load but cut traffic and invite smuggling (hook for stage 11).
 - Rulers set rates by temper (`temperOf`). Trade pacts, tariff disputes and embargoes affect
   relations and can become causes of war.
 
@@ -302,7 +305,7 @@ Harsh treatment and thin garrisons add to it. Possible outcomes:
 | Slave soldiers seize the throne | Mamluks, 1250 |
 
 Outside leaders (a prophet or rival) may start or take over a revolt. Revolt leaders can become
-legends (stage 13).
+legends (stage 14).
 
 ### Interface
 - Trade route layer with line width showing volume.
@@ -313,7 +316,7 @@ legends (stage 13).
 - May be too big for one session. Natural split: goods, trade and taxes first; slavery and revolts second.
 - Trade makes neighbours friendlier and late wars are already rare, so measure war frequency again.
 - Refresh routes every few years, or when war or conquest cuts one, to protect speed.
-- Expose route traffic and protection for pirates and bandits (stage 10).
+- Expose route traffic and protection for pirates and bandits (stage 11).
 - Done when: trade routes visible; inland realms produce no sea fish and get local salt only from
   mines; goods and people are conserved in transit; tax, tariffs and grain sales show in treasuries;
   slaves are traded between realms; slavery and revolts occur and are recorded; revolts are more
@@ -330,6 +333,8 @@ legends (stage 13).
 - [E] Bandits and pirates can capture villagers to sell as slaves.
 - [E] Famous mercenaries, bandits and pirates can earn titles.
 - [E] Traders can hire mercenary companies to guard them.
+- [E] Decided: a successful mercenary captain, bandit chief or pirate lord can found a lasting
+  realm, but rarely.
 
 Items tagged [A] and [E] are requests. The details below are proposed starting points, open to change.
 
@@ -363,10 +368,10 @@ Items tagged [A] and [E] are requests. The details below are proposed starting p
 - Patrol soldiers count within garrisons. Unstable or over-stretched realms call their patrols back.
 
 ### Captives
-- Taken from a village's population, held at the camp or haven, then sold through the stage 9 slave
+- Taken from a village's population, held at the camp or haven, then sold through the stage 10 slave
   trade: openly where law tolerates it, smuggled where it is banned.
 - The home realm may pay ransom, destroying the camp frees captives, and some escape.
-- Stage 9 rules apply: each group keeps its people and home realm, undead cannot be enslaved,
+- Stage 10 rules apply: each group keeps its people and home realm, undead cannot be enslaved,
   merfolk captives cannot be taken inland, and raids leave a grievance.
 
 ### Mercenary companies and escorts
@@ -382,7 +387,7 @@ Items tagged [A] and [E] are requests. The details below are proposed starting p
 - Renown comes from raids, battles, convoys saved, betrayals and escapes. Enough renown earns a title
   for a captain, bandit chief, pirate or company.
 - Extend the stage 4 nicknames (`src/sim/traits.js`, `fullName`). Titles go in the chronicle and
-  tooltips; biographies follow in stage 13.
+  tooltips; biographies follow in stage 14.
 
 ### Rulers
 - Temper decides the response: a greedy ruler withholds pay, a timid one buys raiders off, a bold one
@@ -392,8 +397,16 @@ Items tagged [A] and [E] are requests. The details below are proposed starting p
 - Markers for companies, camps and havens; patrolled areas as a layer; journal matters, chronicle
   records, dictionary entries and tooltips.
 
-### Open question
-- May a successful captain, bandit chief or pirate lord found a lasting realm? yes, but rarely.
+### Founding a realm
+The decision is [E]; the conditions below are proposed starting points, open to change.
+- Needs a title won through renown, a large and loyal band, a seized town held for several years,
+  and a former owner too weak or unstable to take it back.
+- The founder becomes a ruler under the stage 4 rules (traits, temper, nickname) and starts a new
+  realm line.
+- Neighbours may treat the new realm as unlawful at first, giving them a cause of war (stage 6).
+  Many such realms fall early; a few last for generations.
+- Start tuning at about 1 to 3 foundings per world in 500 years.
+- The founding goes in the chronicle; the founder gets a biography in stage 14.
 
 ### To research during the stage
 From general knowledge, not yet checked against sources: Carthage's Mercenary War (from 241 BC), the
@@ -407,13 +420,167 @@ the Cilician pirates.
 - Done when: each occurs at a sensible rate over 500 years; banditry is more common in unstable and
   thinly garrisoned realms; patrolled places are raided less; piracy follows shipping; guarded loads
   lose less; soldiers, people, money and cargo are conserved; captives are sold, ransomed or freed;
-  titles are earned and recorded; no band grows unchecked.
+  titles are earned and recorded; no band grows unchecked; realms founded by captains, chiefs or
+  pirate lords are rare, and some of them last.
 
 ## Stage 12 - Apex monsters
 - [A] Personalities: hunt people for food; rob gold for the lair (like Smaug); kidnap or curse
   princes and princesses.
 - [A] Some breed, some come back to life; a mechanism keeps their number balanced.
-- Done when: 500-year balance test.
+- [F] Apex monsters can become stronger as they become much older and as they fulfil their desire.
+- [F] Apex monsters cannot die of sickness or age.
+- [F] After a beast reaches its maximum potential might, further growth scales with the realms, so a
+  realm that has grown too strong cannot easily farm apex beasts.
+- [F] A realm starts hunting an apex beast only after it knows the beast exists. Witnessing and
+  reporting are enough: it may hunt a beast that has not attacked yet.
+- [F] A strong apex beast can destroy a weak realm.
+- [F] A rampaging beast taking revenge first attacks settlements near and around its lair, from any
+  realm, without regard to which nation attacked it. This can open a revenge cause of war.
+- [F] A weak realm can send tribute to a stronger realm for protection from a beast, or to ask it to
+  attack the beast.
+- [F] A cunning ruler can provoke a beast on purpose to ravage a rival near its lair, at the risk of
+  being found out and facing revenge.
+- [F] More apex beast types, inspired by mythological beasts.
+
+Items tagged [A] and [F] are requests. The details below are proposed starting points, open to change.
+Numbers are tuning guesses.
+
+### Growth
+1. Up to potential: as now (0.6% of potential a year). Fulfilled desire adds jumps.
+2. Beyond potential (legendary might):
+   - target = max(current might, 0.28 x strength of the strongest realm that can reach the lair)
+   - each year might closes 1% of the gap (half in about 69 years); fulfilled desire speeds this up
+   - might never falls
+- "Strength" is `soldiersOf` (`src/sim/war.js`). Since 1.8 it rises and falls with the levy (money
+  and war). Beast might never falls, so a short war levy would be locked in: use a multi-year
+  average or leave the levy out.
+- Reach is judged by the travel model, whether or not that realm knows the beast.
+- Heroes, relics and (stage 9) blessings and spells are not counted in the target, so they stay an edge.
+- Effect on hunt odds with an average champion, no relic, no travel losses, potential 2,500:
+  strength 20,000 or more falls from about 72% to about 35%.
+- Consequence to watch: a beast near a great realm becomes deadly to that realm's small neighbours.
+- Raid damage needs retuning for very high might.
+
+### Knowledge
+- Each realm keeps a list of beasts it knows. No knowledge, no hunt.
+- Learned by: a witness whose report reaches the realm (pioneers, frontier posts, patrols, traders,
+  sailors, travellers, survivors), being raided, allies passing word, old records.
+- A witness must survive to report, and the report takes travel time.
+- A realm that has not been attacked may still hunt, led by the ruler's temper: the hoard, glory,
+  land to settle or a holy duty.
+- Knowledge may fade after a very long sleep; the chronicle keeps the legend.
+- Replace the branch in `maybeHunt` (`src/sim/monsters.js`) that lets the realm nearest a beast start
+  a hunt without having been raided (0.4% a year) with hunts that need a report.
+
+### Rampage
+- v1.8.1 strikes one settlement per feeding (`raidBeast`).
+- Provoked rampage (after a failed hunt or a deliberate provocation): strikes settlements nearest the
+  lair first, then outward, whatever their realm. The attacker gets no priority.
+- A failed hunt does not always provoke one; the chance and the number of places struck rise with might.
+- A starving beast may also rampage. Nobody is blamed for that.
+- A realm with no places left falls, even if it never attacked. Survivors flee and carry news.
+- The beast then sleeps.
+- Start tuning at about 1 to 3 realms destroyed per world in 500 years.
+
+### Deliberate provocation
+- Who: add a "Cunning" ruler trait (v1.8.1 has none). Just and merciful rulers never do this.
+- Needs: the ruler knows the beast and its lair, dislikes the rival, and judges that the rival's places
+  lie nearer the lair than the ruler's own.
+- How: a small secret band robs or wounds the beast in its lair. It provokes a rampage far more often
+  than an honest failed hunt, and few of the band return.
+- Backfire: nearest places are struck first, so a misjudged or long rampage can reach the schemer's own.
+- Discovery: reuse the rule in `brigands` (`src/sim/finance.js`): 22%, +20 if the rival ruler is
+  shrewd or paranoid, -10 if the schemer is shrewd (count Cunning too), +5 for each secret act so far,
+  this one included, kept within 5% to 80%. Witnesses near the lair and captured members add to it.
+  It may also come out years later.
+- Found out: every harmed realm gets a revenge grievance, heavier than for an accidental provocation;
+  relations fall with all who learn of it; legitimacy falls at home.
+- Not found out: others see only a beast on a rampage. The chronicle tells the viewer who sent the band,
+  as the brigand records do.
+- Possible scheme: provoke the beast, then accept the victim's tribute for protection.
+
+### Revenge cause of war
+- Each provoked rampage records who provoked it.
+- Other realms that suffered gain a grievance against the provoker once they learn who it was. Its
+  weight follows deaths and places lost, and it fades over time.
+- By temper the ruler declares war, demands payment or land, or lets it pass. War reach rules apply.
+- Add a kind to `CAUSES` and a motive in `warCauses` (`src/sim/causes.js`); record it in the chronicle.
+
+### Tribute and protection
+| Deal | Payment | The stronger realm must |
+|---|---|---|
+| Protection | Yearly tribute | Station soldiers at threatened places and answer attacks |
+| Hunt request | One payment | Attack the beast |
+
+- The weak realm must know the beast; the stronger realm must be able to reach the threatened places
+  or the lair.
+- The stronger realm accepts or refuses by temper, relations, strength and price.
+- Its soldiers come out of its own garrisons, leaving them thinner.
+- Move tribute and hoards with `earn`, `spend` and `transferGold` (`src/sim/finance.js`); the 1.8.1
+  beast code still changes `treasury` directly.
+- On success it keeps the hoard and any relic.
+- If its hunt fails it is the provoker; the realm that asked carries a smaller share of the blame
+  toward third parties.
+- A protector that fails to come gives the payer a grievance. Missed tribute ends the protection.
+- Other ways out for a weak realm: abandoning borderland, a joint hunt with allies, hired companies
+  (stage 11).
+
+### New kinds
+| Kind | Inspiration | Lair biomes | Desire (feeds growth) | Special rule |
+|---|---|---|---|---|
+| Great Wolf | Fenrir, Norse | Taiga, tundra | Devouring | Dire wolf dens nearby breed faster |
+| Iron-hide Lion | Nemean lion, Greek | Hills, steppe | Ruling its range | Ordinary soldiers barely hurt it |
+| Phoenix | Greek and Egyptian tradition | Volcanic, desert | Burning and renewal | Returns after slaying unless its ashes are secured |
+| Roc | Arabian tales | Peak, highland | Carrying off prey | Very long range |
+| Sphinx | Greek and Egyptian | Desert, badlands | New knowledge | A wise ruler or hero can win by riddle |
+| Nine-Tailed Fox | Chinese and Japanese | Forest, enchanted | Bringing down crowns | Bewitches a ruler; a tail per realm ruined |
+| Forest Warden | Humbaba, Mesopotamian | Ancient forest | Driving off intruders | Wakes when its forest is settled or burned |
+| Storm Bird | Anzu, Mesopotamian | Mountain, canyon | Hoarding relics | Steals artifacts |
+| Nian | Chinese folklore | Deep sea, mountain | Seasonal feasting | Realms that learn its fear of fire, noise and red can repel it |
+| Strait Horror | Scylla, Greek | Narrow straits | Taking ships' crews | Forces ships to risk the strait or go round |
+
+- Avoid duplicating den creatures already in the game (manticores, wyverns, harpies, sea serpents,
+  dire wolves, bog hydras, treants and others).
+- Each world draws a different subset of all kinds; keep about 7 to 10 alive, as now.
+- Place new beasts with their own random stream so a seed keeps the same land.
+
+### Baseline in v1.8.1 (checked against the source)
+| Kind | Habitat | At world start | Might at start | Range |
+|---|---|---|---|---|
+| Dragon | Mountain, peak, volcanic, caldera | 3-4 | 1,500-3,200 | 260 km |
+| Frost Wyrm | Ice, tundra | 1 | 1,400-2,400 | 220 km |
+| Kraken | Deep sea, ocean | 1-2 | 1,700-3,000 | 300 km |
+| Behemoth | Savanna, jungle, steppe | 1 | 1,300-2,400 | 180 km |
+| Sand Tyrant | Desert | 1 | 1,200-2,200 | 220 km |
+| Elder Hydra | Swamp, mangrove | 0-1 | 1,100-2,000 | 160 km |
+
+- Counts are targets: a world can get fewer if suitable lairs are missing or too close together.
+- Range is the figure shown in the game; raids can reach 1.35 times as far.
+- Starting age 80-900 years.
+- Slaying is the only death in `src/sim/monsters.js`, so "no death from sickness or age" already holds.
+- Might grows 0.6% of its ceiling each year. For beasts present at the start the ceiling is 125% of
+  starting might (reached in about 33 years). Young dragons start at 500 (600 from an old egg) with
+  a ceiling of 1,500-3,200 (reached in about 100-140 years). Fulfilled desire does not raise the
+  ceiling, and neither does age.
+- Only dragons return: a rare young dragon while 2-4 live, or an old egg hatching when none live.
+  With exactly one left, no new dragon appears.
+- A realm hunts only if its strength is at least 22% of the beast's might, and sends at most 1.6 times
+  that might. Unlimited growth can leave the oldest beasts beyond small realms.
+
+### Still to settle
+- Desires and personalities for the six beasts already in the game, including who kidnaps or curses.
+- Breeding, resurrection (only the Phoenix has a rule so far) and the mechanism that balances numbers.
+- Growth scaling: against the strongest realm in reach (written above), or only against realms that
+  have already hunted the beast.
+
+### Scope and risks
+- May be too big for one session. Natural split: personalities, growth, knowledge, rampage and new
+  kinds first; revenge, tribute and protection, and deliberate provocation second.
+- Measure war frequency and speed again.
+- Done when: a 500-year balance test passes; no realm hunts a beast it has no report of; strong realms
+  do not clear apex beasts easily; rampages hit the nearest places whatever their realm; revenge
+  grievances, protection deals and deliberate provocations (some exposed, some not) occur and are
+  recorded; realm destruction by beasts happens but is rare.
 
 ## Stage 13 - Calamities
 - [A] Rare, aggressive demon king or queen who commands monsters and so grows or refills an army
@@ -424,6 +591,8 @@ the Cilician pirates.
 ## Stage 14 - Legends
 - [A] Track legends, heroes and villains; click a name for biography, feats and accomplishments.
 - [A] Wonders of the world and legendary creations, tracked as in use, lost or destroyed.
+- [G] From stage 9: wonders from mixed triangle corners, and recovery of lost knowledge (relics,
+  holy sites, sealed spells). Great mages get biographies.
 - Full review of every request against the finished game; final balance.
 
 ## State after stage 1
@@ -565,7 +734,7 @@ the Cilician pirates.
   108-90-79-62-58, 112-76-56-66-65.
 - Speed: about the same as 1.7 (40-55 ms a year in one world).
 
-## Sources for the stage 9 design
+## Sources for the stage 10 design
 Read as search excerpts and one online book review; the books named were not read.
 - Genovese's conditions for slave revolt (review): https://www.nybooks.com/articles/1980/04/17/why-didnt-slaves-rebel/
 - Zanj rebellion: https://www.britannica.com/event/Zanj-rebellion and https://www.nmc.utoronto.ca/node/872
@@ -577,6 +746,13 @@ Read as search excerpts and one online book review; the books named were not rea
 - Traffickers and trade routes: https://brewminate.com/medieval-slave-trade-trafficking-networks/
 - Religion and who was sold where: https://www.wikipedia.com/wiki/Slavery_in_medieval_Europe
 - Debt bondage in Southeast Asia: https://rd.springer.com/chapter/10.1057/978-1-349-95957-0_6
+
+## Sources for the stage 12 design
+New beast kinds, read as search excerpts. The other kinds come from general knowledge, not checked.
+- Humbaba: https://en.wikipedia.org/wiki/Humbaba
+- Anzu: https://oracc.museum.upenn.edu/cams/gkab/scribalapprenticeship/literaryworks/anzu/
+- Nine-tailed fox: https://www.nippon.com/en/articles/-/12507
+- Nian: https://www.britannica.com/topic/Nian-legendary-beast
 
 ## Sources used for stage 6
 - Medieval just-war thinking (lawful authority, just cause, right intent):

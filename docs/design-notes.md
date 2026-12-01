@@ -1,12 +1,11 @@
-# Chronicle Atlas: design notes (updated 1 Dec 2026, version 1.5)
+# Chronicle Atlas: design notes (updated 1 Dec 2026, version 1.8.1)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
-Source archive delivered in chat: `chronicle-atlas-source-v1.5.tar.gz`
 
-The stage plan and all requested enhancements are in `claude/chronicle-atlas-roadmap.md` (also `ROADMAP.md` in the archive). Stages 1 to 5 are done; stage 6 (causes of war and succession) is next.
+The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 8 are done; stage 9 (technology, faith and magic) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
 
 ## Version numbers
-Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons). Set in `src/version.js`; history in `CHANGELOG.md`.
+Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes). Set in `src/version.js`; history in `CHANGELOG.md`.
 
 ## How stage 8 works (v1.8, `src/sim/finance.js`)
 - Every crown moves through `earn(sim, realm, kind, v)` or `spend(sim, realm, kind, v)`, which keep the year's
@@ -108,6 +107,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - `node test/guide.mjs` (dictionary coverage, every record reachable, summaries, tooltips)
 - `node test/names.mjs` (name pool counts, regnal numbering)
 - `node test/peoples.mjs [seeds] [years]` (age groups, racism, minorities, growth by lifespan and brood)
+- `node test/economy.mjs [seeds] [years]` (the purse follows the ruler; every new income occurs; about 2 minutes)
 - `node test/reach.mjs` (no event links peoples who cannot reach each other)
 - `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs [seeds] [years] [--quiet]` (event details; causes of war, succession paths and late-war balance; about 4 minutes)
 - `node test/frontiers.cjs [phone]`, `node test/court.cjs [phone]`, `node test/journal.cjs [phone]`, `node test/people.cjs [phone]`, `node test/ui.cjs [phone]`, `node test/mouse.cjs` (browser tests, need Playwright)
@@ -115,7 +115,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 ## Layout
 - `src/core` seeded RNG, names
 - `src/gen` world generation: 512 x 320 cells, 10 km each
-- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons, causes of war, rule by strength (gatherings, elders, challenges), the nature of peoples and age groups
+- `src/sim` yearly simulation: realms, rulers and traits, war, diplomacy, logistics, religion, nature, monsters, undead, legends, settlements, frontiers and garrisons, the economy, causes of war, rule by strength (gatherings, elders, challenges), the nature of peoples and age groups
 - `src/render` three.js terrain shader, rivers, terrain symbols, icons, routes, street-level detail, ink overlay, camera
 - `src/ui` top bar, layers, chronicle, summaries, dictionary, guide, tooltips, ruler marks and cards, realms, gods, census, detail cards
 

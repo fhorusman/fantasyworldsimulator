@@ -211,12 +211,203 @@ against mages (mining that damages mana nodes).
 ## Stage 10 - Trade
 - [A] Merchants and guilds trading by land and sea.
 - [A] Slavery system.
-- Done when: trade routes visible; slavery and revolts occur and are recorded.
+- [D] Production of goods depends on the three parameters of stage 8 and on the condition of the land.
+- [D] Different biomes produce different goods; mines already exist.
+- [D] A realm without sea access cannot produce sea fish and has a harder time getting salt,
+  unless it has salt mines.
+- [D] Realms earn income from trade tax and tariffs.
+- [D] Surplus grain from a good harvest can be sold to merchants to fill the treasury.
+- [D] Slaves are workers and also merchandise: merchants buy them from one realm and sell them to
+  another that needs them.
+- [D] Base slavery on research into the historical slave trade and slave revolts.
+
+Items tagged [D] above are requests. The details below are proposed starting points, open to change.
+
+### Goods and where they come from
+| Good | Source | Notes |
+|---|---|---|
+| Grain | Farmland, river plains | Staple; can be stored |
+| Livestock, hides, wool | Grassland, hills | |
+| Horses | Open plains | Helps armies |
+| Timber, furs | Forests, cold woods | Forests can be used up |
+| Sea fish | Coast with a port or fishing village | Never inland |
+| River and lake fish | Rivers, lakes | Smaller catch |
+| Salt | Sea coast, salt mines | Keeps food; shortage shrinks food stores |
+| Metals, gems | Existing mines | Can run out |
+| Luxuries (spice, dye, silk) | Warm and wet lands, rare places | Light and valuable, travel far |
+
+- Match this list to the game's real biomes and resources first. If there is no salt mine yet, place
+  it with its own random stream so a seed keeps the same land.
+- Inland realms can still buy salted sea fish and sea salt.
+
+### Production
+Output = land (biome, soil, this year's weather, damage) x workers x technology, faith and magic.
+- Land damage: blight, burned forests, war, monsters, worked-out mines, felled forests.
+- Technology: farm yield, deeper mines, better boats and storage.
+- Faith: god blessings on their goods (nature on harvests, sea on fish, storm on losses at sea),
+  scaled by faith mastery. Tithes take a share. A faith may forbid some trade.
+- Magic: stays rare. A named mage may save one region's harvest; a wild surge blights it.
+
+### Surplus, tax and tariffs
+- Each town keeps a food reserve. Grain above it may be sold to merchants; the money goes to the
+  treasury. A greedy ruler sells the reserve too and risks famine; a careful one stores more.
+- Prices fall when many realms have good harvests and rise in famine. Hungry realms buy grain if
+  they have money and a route.
+- Trade tax: a share of sales inside the realm.
+- Tariff: a charge on goods entering or leaving. Tolls: charges on goods passing straits and passes.
+- High rates earn more per load but cut traffic and invite smuggling (hook for stage 10).
+- Rulers set rates by temper (`temperOf`). Trade pacts, tariff disputes and embargoes affect
+  relations and can become causes of war.
+
+### Merchants and guilds
+- Merchants follow price gaps, less travel cost and risk, using `travel` (`src/sim/logistics.js`).
+  Sea carriage is cheaper. War, blockade and weak garrisons (`cover`) disrupt routes.
+- Guilds form in large, rich towns, gather wealth, lend to the crown and press rulers on war, tax
+  and trade. A ruler may favour, squeeze or crush them. Clergy against guilds gives heresy trials.
+
+### Slave trade
+- Law per realm: banned, tolerated or state-run, set by ruler, belief, faith and custom. It can
+  change through reform or abolition.
+- Supply: war captives, raids, debt, sale by desperate families.
+- Merchants buy where captives are plentiful and sell where labour is short (mines, farms, losses
+  from war or plague) and the law allows. Price follows supply and demand. Taxes and tariffs apply;
+  a realm may refuse passage.
+- People move between population counts and are never created or counted twice. Losses and escapes
+  on the road are recorded.
+- Each enslaved group keeps its people and home realm. Home realms may ransom them, and raiding for
+  captives leaves a grievance and a cause of war.
+- No people is enslaved because of its race by nature: law, war and rulers decide. Undead cannot be
+  enslaved; merfolk captives cannot be taken inland.
+- Uses: farm and mine labour, households, and in a few realms trained soldiers (counted in
+  garrisons plus field army).
+- Freeing: by custom over years, by ransom, by reform, or by winning a revolt.
+
+### Revolts
+Pressure rises with these conditions, adapted from Genovese's list for the Americas:
+1. Enslaved outnumber the free.
+2. Many held together in one place (large mines, estates).
+3. Terrain to escape into (marsh, jungle, mountains).
+4. Newly taken captives outnumber those born into slavery.
+5. Owners live elsewhere.
+6. The ruling class is divided (succession war, weak ruler).
+7. Famine or economic distress.
+8. Room for leaders to arise among the enslaved.
+
+Harsh treatment and thin garrisons add to it. Possible outcomes:
+| Outcome | Historical model |
+|---|---|
+| Small rising grows fast when underrated, then is crushed by a great army | Spartacus, 73-71 BC |
+| Rebels hold land and a capital for years; soldiers may defect to them | Zanj, 869-883 |
+| Escapees found a free settlement in the wilds, raid, bargain by treaty, may survive or fall | Palmares, 17th century |
+| Slave soldiers seize the throne | Mamluks, 1250 |
+
+Outside leaders (a prophet or rival) may start or take over a revolt. Revolt leaders can become
+legends (stage 13).
+
+### Interface
+- Trade route layer with line width showing volume.
+- Goods, stores and prices on town cards; tax, tariffs, trade income and slavery law on realm cards.
+- Chronicle records, journal matters for revolts and embargoes, dictionary entries and tooltips.
+
+### Scope and risks
+- May be too big for one session. Natural split: goods, trade and taxes first; slavery and revolts second.
+- Trade makes neighbours friendlier and late wars are already rare, so measure war frequency again.
+- Refresh routes every few years, or when war or conquest cuts one, to protect speed.
+- Expose route traffic and protection for pirates and bandits (stage 10).
+- Done when: trade routes visible; inland realms produce no sea fish and get local salt only from
+  mines; goods and people are conserved in transit; tax, tariffs and grain sales show in treasuries;
+  slaves are traded between realms; slavery and revolts occur and are recorded; revolts are more
+  frequent where more of the conditions hold.
 
 ## Stage 11 - Hired and lawless
 - [A] Mercenaries: paid for with money, low loyalty, flee or betray when losing.
 - [A] Pirates and bandits (prey on trade routes and weak garrisons).
-- Done when: each occurs at a sensible rate over 500 years.
+- [E] Soldiers can decide to desert and end up joining them.
+- [E] When a nation's stability is low, bandits run rampant.
+- [E] Stable nations can afford to have their armies patrol the land.
+- [E] Bandits raid undefended small villages; pirates raid fishing villages and other villages built
+  near the sea.
+- [E] Bandits and pirates can capture villagers to sell as slaves.
+- [E] Famous mercenaries, bandits and pirates can earn titles.
+- [E] Traders can hire mercenary companies to guard them.
+
+Items tagged [A] and [E] are requests. The details below are proposed starting points, open to change.
+
+### One pool of armed people
+- Disbanded soldiers, deserters, survivors of broken realms and the desperate may go home, join a
+  company, turn bandit or go to sea. They may later be pardoned or hired back.
+- People move between counts and are never created or counted twice.
+
+### Desertion
+- Pressure: unpaid wages, defeat, hunger and long marches (supply in `src/sim/logistics.js`), low
+  stability, a harsh or incompetent ruler.
+- A deserter leaves `garrison` or `field`, so the two still add up to the army. Where deserters go
+  depends on what is near: home, a bandit camp, a pirate haven or a mercenary company.
+
+### Bandits and pirates
+| | Rise where | Prey on |
+|---|---|---|
+| Bandits | Low stability, famine, heavy taxes or tolls, after wars, thin garrisons | Caravans, small undefended villages, frontier posts |
+| Pirates | Coasts with rich shipping and weak navies, unpaid fleets | Ships, fishing villages and other coastal villages |
+
+- Low stability raises how fast camps form and grow.
+- Defence is judged by `cover(settlement)`. Raids take goods, money and people; repeated raids can
+  empty a village.
+- Brakes, so low stability and banditry do not feed each other without end: camps shrink when little
+  is left to rob, villages raise militia, rulers offer amnesty or hire companies to clear camps.
+- Merge with the raids stage 5 already has, so villages are not raided twice over by two systems.
+
+### Patrols
+- Need stability, soldiers to spare (`realm.stretch`) and money for upkeep (stage 8).
+- Cover the roads, villages and waters around their base, lower the chance of raids and wear camps down.
+- Patrol soldiers count within garrisons. Unstable or over-stretched realms call their patrols back.
+
+### Captives
+- Taken from a village's population, held at the camp or haven, then sold through the stage 9 slave
+  trade: openly where law tolerates it, smuggled where it is banned.
+- The home realm may pay ransom, destroying the camp frees captives, and some escape.
+- Stage 9 rules apply: each group keeps its people and home realm, undead cannot be enslaved,
+  merfolk captives cannot be taken inland, and raids leave a grievance.
+
+### Mercenary companies and escorts
+- Named companies with a captain, size, purse and reputation; they travel with `travel`.
+- Realms hire them for war and to clear camps. Traders and guilds hire them to guard caravans and
+  ships. The fee follows cargo value and route danger; guarded loads lose less, and the fee raises
+  prices.
+- Loyalty falls with unpaid wages and bad odds. A company may flee, change sides, rob its employer or
+  seize a town. A company without work may turn bandit or pirate.
+- Privateers: a realm licenses pirates against an enemy; some keep raiding after the peace.
+
+### Titles
+- Renown comes from raids, battles, convoys saved, betrayals and escapes. Enough renown earns a title
+  for a captain, bandit chief, pirate or company.
+- Extend the stage 4 nicknames (`src/sim/traits.js`, `fullName`). Titles go in the chronicle and
+  tooltips; biographies follow in stage 13.
+
+### Rulers
+- Temper decides the response: a greedy ruler withholds pay, a timid one buys raiders off, a bold one
+  marches on them.
+
+### Interface
+- Markers for companies, camps and havens; patrolled areas as a layer; journal matters, chronicle
+  records, dictionary entries and tooltips.
+
+### Open question
+- May a successful captain, bandit chief or pirate lord found a lasting realm? yes, but rarely.
+
+### To research during the stage
+From general knowledge, not yet checked against sources: Carthage's Mercenary War (from 241 BC), the
+Catalan Company and Byzantium, the free companies of the Hundred Years War, Pompey's campaign against
+the Cilician pirates.
+
+### Scope and risks
+- May be too big for one session. Natural split: desertion, bandits, pirates, patrols and captives
+  first; mercenary companies, escorts, privateers and titles second.
+- Measure war frequency and speed again.
+- Done when: each occurs at a sensible rate over 500 years; banditry is more common in unstable and
+  thinly garrisoned realms; patrolled places are raided less; piracy follows shipping; guarded loads
+  lose less; soldiers, people, money and cargo are conserved; captives are sold, ransomed or freed;
+  titles are earned and recorded; no band grows unchecked.
 
 ## Stage 12 - Apex monsters
 - [A] Personalities: hunt people for food; rob gold for the lair (like Smaug); kidnap or curse

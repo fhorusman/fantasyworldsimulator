@@ -353,6 +353,7 @@ export const CATS = {
   craft: { label: 'Craft & magic', color: '#7c3aa8' },
   trade: { label: 'Trade & slavery', color: '#0f7b8a' },
   lawless: { label: 'Bandits, pirates & hired swords', color: '#7a4a2a' },
+  demon: { label: 'The demon sovereign & heroes', color: '#6b1030' },
 };
 
 export const REALM_COLORS = ['#c0392b', '#2e6fb7', '#2f9e54', '#d98a1f', '#8e44ad', '#16a4a0', '#c2527a', '#7f8c2d', '#b0572a', '#4655b8', '#d4b11f', '#5d8f9e', '#9b3553', '#3f7f46', '#a86fbf', '#cc6a4a', '#2c8bc9', '#7a6a4f', '#e0702e', '#54a37c', '#b23a8a', '#6a8fd0', '#8f9b4a', '#c24343', '#4aa6b8', '#a98028', '#6f5aa8', '#58963a', '#d06c8f', '#35706f'];

@@ -25,6 +25,7 @@ const GROUP_ICONS = {
   forts: { t: 'settlement', race: 'human', tier: 1, kind: 'fort', color: '#b5432f' }, posts: { t: 'settlement', race: 'human', tier: 0, kind: 'post', color: '#b5432f' }, villages: { t: 'settlement', race: 'human', tier: 0, kind: 'town', color: '#b5432f' }, ruins: { t: 'settlement', race: 'human', tier: 2, kind: 'ruin', color: '#777' },
   mages: { t: 'badge', sym: 'wand', ring: '#6b2f9c', tint: '#7c3aa8' },
   wonders: { t: 'badge', sym: 'wonder', ring: '#c99a1e' }, beasts: { t: 'badge', sym: 'dragon', ring: '#8a1f14', tint: '#b32a1a' }, dens: { t: 'badge', sym: 'den', ring: '#7a2a1a' }, magic: { t: 'badge', sym: 'ley_rift', ring: '#7b49a8' },
+  bands: { t: 'badge', sym: 'mask', ring: '#5a2a1a', tint: '#7a3a22' },
   nature: { t: 'badge', sym: 'peak', ring: '#6b5636' }, landmarks: { t: 'badge', sym: 'shrine', ring: '#6b5636' }, resources: { t: 'badge', sym: 'iron', ring: '#6b5636' }, mana: { t: 'badge', sym: 'mana', ring: '#3d62b8' }, events: { t: 'seal', sym: 'war', color: '#a8271c' },
 };
 
@@ -401,4 +402,10 @@ function start() {
   build(hashSeed() ?? randomSeed());
 }
 
-start();
+try { start(); } catch (err) {
+  console.error(err);
+  const st = document.getElementById('stage');
+  if (st) st.textContent = `The atlas could not start (${err && err.message}). ${String(err && err.stack).split('\n').slice(1, 3).join(' ')}`;
+}
+window.addEventListener('error', (e) => { const st = document.getElementById('stage'); if (st && !document.getElementById('loading').hidden) st.textContent = `Error: ${e.message} at ${e.filename}:${e.lineno}`; });
+

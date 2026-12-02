@@ -176,7 +176,7 @@ export function declarations(sim) {
   const might = new Map(), strength = (r) => { if (!might.has(r.id)) might.set(r.id, soldiersOf(sim, r) + (r.alliance != null ? sim.alliances[r.alliance].members.filter((m) => m !== r.id).reduce((t, m) => t + soldiersOf(sim, sim.realms[m]) * 0.5, 0) : 0)); return might.get(r.id); };
   const memo = new Map(), places = (r) => { if (!memo.has(r.id)) memo.set(r.id, sim.placesOf(r)); return memo.get(r.id); };
   for (const A of rng.shuffle(sim.aliveRealms().slice())) {
-    if (!A.alive || A.race === 'undead') continue;
+    if (!A.alive || A.race === 'undead' || A.dominion) continue;
     const def = RACES[A.race];
     const ruler = sim.ruler(A);
     if (!ruler) continue;

@@ -16,6 +16,7 @@ import { craftCard, mageCard, outputRow } from './arcana.js';
 import { goodsRow, tradeCard } from './trade.js';
 import { bandCard, lawCard, lawRow } from './lawless.js';
 import { beastCard, apexCard } from './apex.js';
+import { sovereignCard, heroCard, demonCard, sovereignOf } from './demon.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
 import { townLayout, townRadius } from '../render/detail.js';
@@ -148,6 +149,7 @@ function realm(sim, r, pinned) {
     + (r.alive ? tradeCard(sim, r) : '')
     + (r.alive ? lawCard(sim, r) : '')
     + (r.alive ? apexCard(sim, r) : '')
+    + (r.alive ? demonCard(sim, r) : '')
     + (r.alive ? treasuryCard(sim, r) : '')
     + (r.alive && places.length ? armyCard(sim, r, places) : '')
     + (r.alive && ruledByStrength(r) && !r.horde && r.champions?.length ? `<details><summary>Champions of the tribes (${r.champions.length})</summary>${table('', ['Champion', 'Age', 'Bouts won', 'Strength'], r.champions.map((i) => sim.chars[i]).filter((c) => c.alive).sort((a, b) => might(sim, b) - might(sim, a)).map((c) => [{ html: `${esc(championName(c))}${sexIcon(c.female)}` }, String(sim.age(c)), String(c.renown || 0), String(Math.round(might(sim, c) * 100))]))}</details>` : '')
@@ -220,6 +222,8 @@ export function inspect(sim, item, { pins } = {}) {
       const b = sim.beasts[item.id];
       return beastCard(sim, b) + history(sim, b.history, `beast:${b.id}`);
     }
+    case 'sovereign': { const f = sovereignOf(sim, item.id); return sovereignCard(sim, item.id) + (f ? history(sim, f.s.events, `sovereign:${item.id}`) : ''); }
+    case 'hero': { const h = sim.demon.heroes[item.id]; return heroCard(sim, item.id) + history(sim, h.events, `hero:${item.id}`); }
     case 'band': {
       const b = sim.bands[item.id];
       return b ? bandCard(sim, b, history(sim, b.history, `band:${b.id}`)) : '';
@@ -270,6 +274,8 @@ export function locate(sim, item) {
     case 'resource': return at(feat.resources.find((q) => q.id === item.id), 200);
     case 'den': return at(sim.dens[item.id], 220);
     case 'beast': return at(sim.beasts[item.id], 900);
+    case 'sovereign': { const f = sovereignOf(sim, item.id); return f ? at({ x: f.s.x, y: f.s.y }, 900) : null; }
+    case 'hero': return at(sim.settlements[sim.demon.heroes[item.id]?.home], 400);
     case 'wonder': return at(sim.settlements[sim.wonders[item.id].settlement], 220);
     case 'mage': return at(sim.settlements[sim.chars[item.id]?.mage?.at], 260);
     case 'band': return at(sim.bands[item.id], 300);

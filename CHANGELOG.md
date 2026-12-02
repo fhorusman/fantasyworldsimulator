@@ -1,5 +1,25 @@
 # Chronicle Atlas: version history
 
+## 1.13.1 (2 Dec 2026) - Startup fix
+- The page stayed on the loading screen: the layers panel had no legend icon for the bandit and pirate marker group (added
+  in 1.11), so start-up threw. Added the icon, show start-up errors on the loading screen, and made `test/guide.mjs` fail
+  when a marker group lacks a legend icon.
+
+## 1.13 (2 Dec 2026) - Demon sovereign and calamities
+- A unique demon king or queen (the sovereign): first born in year 100, the next 100 years after a hero slays it.
+  Very aggressive: it assaults realms with a host of monsters, refilled from the beasts, and never makes peace.
+  Invincible except against heroes.
+- Corruption is gradual: a ruler's exposure builds each year, faster for evil traits, slower for good traits and faith.
+  A corrupted ruler becomes a general and the realm falls under the sovereign. Willing realms join more easily.
+- Dominions lose their own wars; each year some people are eaten by monsters or enslaved.
+- Heroes are called as the sovereign gains fame, grow fast toward its power, and are reborn while it lives. Each has a
+  chronicled journey and an epic, win or lose. A hero may fall to corruption and lose the status.
+- After the sovereign falls, corruption is sorted into shallow, medium and deep. Freed realms keep a stigma that lasts
+  for generations, heavier for realms that joined willingly.
+- Calamities: rare great disasters, and neglected fires that burn whole forests and then smoke people out. The world recovers.
+- New inspector cards, journal group, chronicle scopes, map marker, period summary line, 15 dictionary entries,
+  `test/demon.mjs`. Same seed still gives the same history.
+
 ## 1.12 (2 Dec 2026) - Apex monsters
 - Beasts now have a temperament (devourer, hoarder, abductor, cursebringer). They hunt people, rob gold for the lair,
   carry off or curse the children of rulers. Hostages can be rescued by hunts; curses lift when the beast is slain.

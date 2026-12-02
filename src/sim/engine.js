@@ -14,6 +14,8 @@ import * as logistics from './logistics.js';
 import * as nature from './nature.js';
 import * as monsters from './monsters.js';
 import * as apex from './apex.js';
+import * as demon from './demon.js';
+import * as calamity from './calamity.js';
 import * as undead from './undead.js';
 import * as legends from './legends.js';
 import * as rulers from './rulers.js';
@@ -246,6 +248,7 @@ export class Sim {
     settle.refreshCache(this);
     nature.climate(this);
     nature.disasters(this);
+    calamity.year(this);
     settle.harvest(this);
     demography.migrate(this);
     nature.plagues(this);
@@ -271,6 +274,7 @@ export class Sim {
     monsters.beasts(this);
     monsters.expeditions(this);
     apex.year(this);
+    demon.year(this);
     legends.legends(this);
     frontiers.claims(this);
     settle.fortify(this);

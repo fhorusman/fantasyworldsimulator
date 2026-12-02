@@ -1,10 +1,9 @@
-# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.12)
+# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.13)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
-Source: https://github.com/fhorusman/fantasyworldsimulator. Version 1.10 was merged into `main` on 2 Dec 2026 (pull request #3).
-Version 1.11 is on branch `feat/v1.11-lawless`, tagged `v1.11` locally. Version 1.12 is on branch
-`feat/v1.12-apex-monsters` (built on 1.11), tagged `v1.12` locally and not pushed. Until the pull requests are merged,
-`main` holds 1.10, so check this before starting stage 13.
+Source: https://github.com/fhorusman/fantasyworldsimulator. Versions 1.10 to 1.12 are merged into `main`
+(pull requests #3 and #4, 2 Dec 2026). Version 1.13 is on branch `feat/v1.13-demon-sovereign`, tagged `v1.13` locally.
+Until it is merged, `main` holds 1.12, so check this before starting stage 14.
 
 ## How to resume
 Say "continue with stage N". `CLAUDE.md` gives the commands and rules. One stage per session, to stay within the usage limit.
@@ -19,7 +18,7 @@ The number is set in `src/version.js`, shown in the page, and used in file names
 Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon), [C] third request (1 Dec),
 [D] fourth request (1 Dec, the economy), [E] mercenary and outlaw discussion (1 Dec),
 [F] apex monster discussion (1 Dec), [G] technology, faith and magic discussion (1 Dec),
-[H] trade discussion (1 Dec).
+[H] trade discussion (1 Dec), [I] demon sovereign and calamity discussion (2 Dec).
 
 Stage 8 was split on 1 Dec 2026: the economy stayed stage 8 (1.8); technology, faith and magic became
 stage 9 (1.9), and the stages after it moved up by one.
@@ -39,7 +38,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 10 | Goods, trade, guilds, slavery | 8, 9 | 1.10 | Done |
 | 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | Done |
 | 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | Done |
-| 13 | Demon king and global disasters | 5, 12 | 1.13 | Next |
+| 13 | Demon sovereign and calamities | 4, 5, 6, 9, 10, 11, 12 | 1.13 | Done |
 | 14 | Biographies, wonders, final balance | 4, 9, 12, 13 | 1.14 | To do |
 
 Version 1.0 was the first release.
@@ -586,17 +585,125 @@ Numbers are tuning guesses.
   grievances, protection deals and deliberate provocations (some exposed, some not) occur and are
   recorded; realm destruction by beasts happens but is rare.
 
-## Stage 13 - Calamities
+## Stage 13 - Demon sovereign and calamities (done, v1.13)
 - [A] Rare, aggressive demon king or queen who commands monsters and so grows or refills an army
   quickly; can only be defeated by heroes blessed by the gods.
 - [A] Global disasters: heatwave, everlasting winter, hurricanes, mega earthquake and tsunami.
-- Done when: both occur rarely and the world can recover.
+- [I] The demon king or queen (the "sovereign") is unique: only one exists at a time.
+- [I] The game begins just after the last sovereign died. The first one is born 100 years after the game
+  starts. After a sovereign is defeated by heroes, the next is born 100 years later.
+- [I] The sovereign is very aggressive. Its mission is to rule the whole world, and it does not stop
+  war until everything is under its control.
+- [I] The sovereign is invincible except against heroes. Everyone else, including its corrupted
+  generals, can be killed by anyone but cannot kill the sovereign.
+- [I] The sovereign corrupts people. A corrupted person becomes a general of the sovereign. If the
+  corrupted person is a ruler, their realm comes under the sovereign's rule.
+- [I] Corruption is gradual: the longer a ruler is exposed to the sovereign, the bigger the chance
+  they are corrupted. A corrupt or evil person is easier to rule than a just or good one.
+- [I] A realm under the sovereign becomes slaves and food for the monsters.
+- [I] Heroes are born when the sovereign starts to become famous. As long as a sovereign lives, heroes
+  are born again even if the previous one was killed. They grow quickly to match the sovereign.
+- [I] A hero's journey (becoming a hero, saving people, challenging the sovereign) is chronicled and
+  has an epic legend summary, whether the hero wins or loses in the end.
+- [I] A hero can fall to corruption, though this is unlikely. A fallen hero loses hero status, so
+  another hero can rise.
+- [I] After the sovereign falls, its corrupted people are treated by how deep their corruption ran
+  (three depths, below).
+- [I] A freed realm keeps a stigma that lasts for generations, heavier for a realm that joined the
+  sovereign of its own will.
+- [I] Calamities and global disasters happen by chance. Some come from neglect: for example a forest
+  fire that is not handled grows into one that burns all the forest, and its smoke then kills people
+  over the years.
+
+Items tagged [A] and [I] are requests or decisions. The details below were the proposed starting points. Numbers are
+tuning guesses. What was built, and where it differs, is under "State after stage 13".
+
+### The sovereign [I]
+- One per world at a time. Timeline: year 100 first birth; death at the hands of a hero; 100 years
+  later the next. The births come from a fixed timer, not from world state.
+- Aim: conquest of every realm. It makes no peace and no truce. Its war has no end date.
+- Army: commands apex beasts and den monsters (stage 12) and refills its host from them, so ordinary
+  realms cannot starve it of men. Reuse `startRampage` for its strikes and `knowsOf` for how word of
+  it and its generals spreads.
+- Targets: places with thin `cover` and realms with high `realm.stretch` (stage 5), as bandits do.
+- Fame: grows with realms taken, places razed and great deeds. Fame is what calls heroes.
+- Invincible against everyone but a blessed hero. A hero meeting it decides the fight; allies and
+  armies may help the hero reach it but do not kill it.
+- Appears in the chronicle: birth, conquests, corruptions, fall.
+
+### Corruption [I]
+- Exposure: each ruler gathers exposure every year from nearness to the sovereign's reach (travel
+  model, `campaign`), contact with its generals and envoys, and having a dominion as a neighbour.
+- Chance: grows with the years of exposure. Evil traits (tyrant, bloodthirsty, bigot and the like)
+  raise it; just, pious and wise traits lower it; faith mastery and god blessings (stage 9) lower it.
+- Result: the ruler becomes a general (a character role, as `role: 'outlaw'` in stage 11), and the
+  realm comes under the sovereign's rule.
+- Other people may be corrupted too: great mages, bandit chiefs, mercenary captains, champions.
+- A corrupt or evil realm submits with little force; a just realm must be broken by conquest or by
+  long exposure.
+- Generals can be killed by anyone. A general's death costs the sovereign that realm's loyalty.
+- Heroes may fall to corruption, but rarely. The fall removes their hero status and the next hero
+  rises.
+
+### Dominion [I]
+- A realm under the sovereign loses its ruler's own aims. It pays its people.
+- Each year a share of the people becomes slaves (stage 10, `sim.slaves` lots, with the realm as home)
+  and a share becomes food for the monsters. The food share lets the sovereign regrow its army.
+- The realm's soldiers join the sovereign's host, and its production and population fall.
+- Freed when: the general falls, the realm revolts, or the sovereign dies.
+
+### Heroes [I]
+- A hero is born when the sovereign's fame passes a threshold, and another is born whenever a hero
+  dies or falls, while a sovereign lives.
+- Growth: fast, toward the sovereign's might. Gods' blessings (stage 9) are what let a hero kill it.
+- Journey, chronicled as stages: the calling, saving villages, slaying monsters and generals,
+  gathering allies, the challenge, the end (victory, death or fall to corruption).
+- Each hero gets an epic legend summary, whatever the end.
+- Stage 13 records the data and the epic text. The clickable biography panel is stage 14 (it may be
+  pulled forward if wanted).
+
+### After the sovereign falls [I]
+Corrupted people are sorted by depth: years under the sovereign plus evil traits.
+| Depth | What happens |
+|---|---|
+| Shallow (short exposure, good traits) | The hold breaks and they wake. A ruler keeps the throne but loses legitimacy and earns a stigmatizing nickname (such as "the Tainted"). The realm is freed |
+| Medium | The hold fades over about 10 years rather than all at once. Some rulers are overthrown or forced to abdicate; some generals desert and flee |
+| Deep (long exposure, evil traits) | They stay evil after the sovereign dies. Generals become renegade warlords, bandit chiefs, pirate lords (stage 11) or cult leaders. Anyone can kill them |
+
+- Generals lose their demonic strength and become mortal and killable.
+- Realms that suffered gain a grievance against those who served. A realm that joined of its own
+  will carries more blame than a realm that was conquered.
+- Stigma: a freed realm keeps it for generations. It is heavier for a realm that joined of its own
+  will. It fades slowly and may touch opinion, legitimacy and trade, and give neighbours a cause for war.
+- Monsters scatter back to their lairs and wild habits (stage 12). They are not wiped out.
+- Dominions come out emptied and poor, and recover under the disaster-recovery rules.
+- Cults of the deeply corrupted can be a story hook for the next birth. They do not move the timer.
+
+### Calamities [I]
+- Chance: earthquake, tsunami, hurricane, heatwave and everlasting winter are rare and happen by
+  chance. Treat "global" as a large region rather than the whole map.
+- Neglect: some start as a local incident that a realm may handle or ignore. An ignored incident
+  escalates through stages. Handling depends on temper, treasury, stability and soldiers nearby.
+  - Forest fire left alone: burns all the forest, then smoke kills people over the years.
+  - Other candidates: failed harvest into famine, plague, flood.
+- Effects use the stage 10 goods and the land-damage rules (blight, burned forest) and the stage 9
+  crises; tsunami and hurricane act on coasts, ports and routes; the sea, storm and nature gods can
+  tie in.
+- Recovery: forests, land and production return slowly over decades, so the world heals.
+
+### Done when
+Both occur rarely and the world can recover; the sovereign is born at year 100 and 100 years after each fall,
+and only one exists at a time; corruption rises with exposure and is higher for evil rulers; dominions feed
+slaves and food to the sovereign; heroes appear with its fame, are replaced, and each has a chronicled journey
+and epic summary; a hero who falls to corruption loses status; all three depths of the aftermath occur; stigma
+lasts and is heavier for willing realms; neglected incidents sometimes grow into disasters; people are conserved.
 
 ## Stage 14 - Legends
 - [A] Track legends, heroes and villains; click a name for biography, feats and accomplishments.
 - [A] Wonders of the world and legendary creations, tracked as in use, lost or destroyed.
 - [G] From stage 9: wonders from mixed triangle corners, and recovery of lost knowledge (relics,
   holy sites, sealed spells). Great mages get biographies.
+- [I] Heroes and sovereigns get biographies; stage 13 records the data and the epic summaries.
 - Full review of every request against the finished game; final balance.
 
 ## State after stage 1
@@ -886,6 +993,11 @@ Open points:
 For stage 12: `sim.bands`, `s.hit`, `s.occupied` and `realm.strays` are the new state. Provoked beast rampages can reuse
 `strike`'s way of emptying a village with `destroy`; hired companies (`b.contract.kind === 'clear'`) can be given a
 beast as a target the way they are given a camp.
+
+## State after stage 13
+Measured over 5 worlds of 500 years (1.12 baseline in brackets): wars 368 (375), events 12,945 (12,516), settlements 453
+(449), stability 51.4 (51.9). `test/demon.mjs` over seeds 42, 99, 5: all nine sovereigns slain by heroes.
+Open tuning: about 17 outlaw generals per world, and the deep aftermath is rare (2 in 3 worlds).
 
 ## State after stage 12
 Built in v1.12 (`src/sim/apex.js`, `src/ui/apex.js`). Details in `docs/design-notes.md`.

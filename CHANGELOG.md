@@ -1,5 +1,12 @@
 # Chronicle Atlas: version history
 
+## 1.13.2 (2 Dec 2026) - The sovereign goes to war
+- The sovereign now wages real wars. It picks a realm that has not bent the knee, calls a host of monsters from the dens
+  and lairs near its seat, and fights it battle after battle over the years. Each battle is in the chronicle with the
+  monsters named. A won battle takes a place; when the capital or half the lands fall the realm becomes a dominion. A
+  host that is spent withdraws and the realm survives. A ruler who is evil enough may still submit before the first battle.
+- Dominions are painted dark plum on the political map (the sovereign's colour). The sovereign's card shows who it is at war with.
+
 ## 1.13.1 (2 Dec 2026) - Startup fix
 - The page stayed on the loading screen: the layers panel had no legend icon for the bandit and pirate marker group (added
   in 1.11), so start-up threw. Added the icon, show start-up errors on the loading screen, and made `test/guide.mjs` fail

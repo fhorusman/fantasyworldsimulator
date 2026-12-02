@@ -6,7 +6,7 @@ import { N, CELL, isWaterBiome, cellCenterKm } from '../gen/constants.js';
 import { RACES } from './defs.js';
 import { level, FAITH } from './crafts.js';
 import { addOpinion, grievance, leaveAlliance } from './diplomacy.js';
-import { soldiersOf } from './war.js';
+import { soldiersOf, bleed } from './war.js';
 import { newCharacter, fullName, kill, crown, fallRealm, succession } from './realms.js';
 import { setTrait } from './rulers.js';
 import { destroy } from './settlements.js';
@@ -147,72 +147,121 @@ function corrupt(sim, D, S, realm, c, { willing, how, by = null }) {
 }
 
 // ---- war on the world ------------------------------------------------------------------------------
-function assault(sim, D, S) {
+// The sovereign's war: its host is made of monsters called from the dens and lairs near its seat and its dominions.
+// A war against one realm runs for years, a battle at a time, until the realm falls under the sovereign or the host is spent.
+function hordeOf(sim, S, pts) {
+  const near = sim.dens.filter((d) => d.alive && d.pop > 20 && pts.some((p) => Math.hypot(d.x - p.x, d.y - p.y) < 650))
+    .sort((a, b) => b.pop - a.pop).slice(0, 6);
+  const beasts = sim.beasts.filter((b) => b.alive && !b.rampage && pts.some((p) => Math.hypot(b.x - p.x, b.y - p.y) < 650)).slice(0, 2);
+  const kinds = [...new Set(near.map((d) => d.species.name.toLowerCase()))].slice(0, 3);
+  const words = [...kinds, ...beasts.map((b) => b.name)];
+  const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0] || 'nameless horrors';
+  return { dens: near, beasts, list };
+}
+function tollOnDens(horde, share) {
+  for (const d of horde.dens) d.pop = Math.max(8, d.pop * (1 - share));
+}
+function breakRealm(sim, D, S, r, ruler, ratio, submit) {
+  const rng = sim.demonRng;
+  const e = ruler ? evilOf(ruler) : { bad: 0, good: 0, factor: 1 };
+  for (const s of sim.placesOf(r)) { const dead = Math.round(s.pop * (submit ? 0.02 : 0.1)); s.pop -= dead; S.killed += dead; }
+  S.power += 1500 - (submit ? 700 : 0); S.fame += 4;
+  if (ruler && (submit || (e.bad >= 1 && rng.chance(0.4)))) { corrupt(sim, D, S, r, ruler, { willing: submit, how: submit ? 'submit' : 'conquest' }); return; }
+  // a general is set over the realm
+  if (ruler?.alive) kill(sim, ruler, `slain when the host of ${S.name} took ${r.name}`);
+  const g = newCharacter(sim, r.race, { realm: r.id, role: 'general' });
+  g.martial = clamp(g.martial + 0.2, 0, 1); g.cruelty = clamp(g.cruelty + 0.25, 0, 1);
+  crown(sim, r, g);
+  corrupt(sim, D, S, r, g, { willing: false, how: 'conquest' });
+}
+function endCampaign(sim, S, how, text) {
+  const W = S.war; if (!W) return;
+  const r = sim.realms[W.realm];
+  const id = sim.log({
+    cat: 'demon', sub: how === 'won' ? 'war-won' : 'repelled', title: how === 'won' ? `The war on ${r.name} is won` : `${r.name} outlasts the host of ${S.name}`, importance: 3,
+    text, x: W.x, y: W.y, realms: [r.id], causes: [W.event],
+    fields: [['Realm', r.name], ['Battles', `${W.won} won, ${W.lost} lost, ${W.drawn} drawn`], ['Years of war', String(sim.year - W.start + 1)], ['Killed', fmt(W.killed)]],
+  });
+  S.events.push(id); sim.remember(r, 'demon', id);
+  S.war = null;
+}
+function campaign(sim, D, S) {
   const rng = sim.demonRng;
   const pts = presence(sim, S);
-  const cands = [];
-  for (const r of sim.aliveRealms()) {
-    if (r.dominion || r.race === 'undead' || r.race === 'merfolk') continue;
-    const n = nearestTo(sim, r, pts);
-    if (n.s && n.d <= 700) cands.push({ r, ...n });
+  if (!S.war) {
+    const cands = [];
+    for (const r of sim.aliveRealms()) {
+      if (r.dominion || r.race === 'undead' || r.race === 'merfolk') continue;
+      const n = nearestTo(sim, r, pts);
+      if (n.s && n.d <= 700) cands.push({ r, ...n });
+    }
+    if (!cands.length) return;
+    const T = rng.weighted(cands, (c) => 1 / (c.d + 80));
+    const r = T.r, ruler = sim.ruler(r), horde = hordeOf(sim, S, pts);
+    const e = ruler ? evilOf(ruler) : { bad: 0, good: 0, factor: 1 };
+    const def0 = Math.max(120, soldiersOf(sim, r)) * (1 + 0.12 * (T.s.walls || 0));
+    know(sim, S, T.s.x, T.s.y);
+    S.assaults++; tally(sim, 'assaults');
+    if (ruler && e.factor >= 1.3 && S.host / def0 >= 1.0) { breakRealm(sim, D, S, r, ruler, 1, true); return; }
+    const id = sim.log({
+      cat: 'demon', sub: 'war', title: `${S.name} marches on ${r.name}`, importance: 4, x: T.s.x, y: T.s.y, realms: [r.id], settlements: [T.s.id], causes: [S.events[S.events.length - 1]],
+      text: `${r.name} would not bend the knee, so the ${S.title.toLowerCase()} sent its host against it: ${horde.list} came down out of the dark as one army. The war will not end until ${r.name} is taken or the host is spent.`,
+      fields: [['Realm', r.name], ['Host', horde.list], ['Host against defenders', `${fmt(S.host)} to ${fmt(def0)}`]],
+    });
+    S.events.push(id); sim.remember(r, 'demon', id);
+    S.war = { realm: r.id, start: sim.year, event: id, x: T.s.x, y: T.s.y, won: 0, lost: 0, drawn: 0, killed: 0, held: [], battles: 0 };
+    return;
   }
-  if (!cands.length) return;
-  const T = rng.weighted(cands, (c) => 1 / (c.d + 80));
-  const r = T.r, ruler = sim.ruler(r);
+  const W = S.war, r = sim.realms[W.realm];
+  if (!r?.alive || r.dominion) { S.war = null; return; }
+  const places = sim.placesOf(r);
+  if (!places.length) { breakRealm(sim, D, S, r, sim.ruler(r), 2, false); endCampaign(sim, S, 'won', `Nothing was left of ${r.name} to defend.`); return; }
+  const horde = hordeOf(sim, S, pts);
+  const open = places.filter((s) => !W.held.includes(s.id));
+  const from = nearestTo(sim, r, pts).s;
+  const T = (open.length ? open : places).sort((a, b) => dist(a, from) - dist(b, from))[0];
+  const ruler = sim.ruler(r);
   const aware = r.demonKnown && sim.year - r.demonKnown < 40 ? 1.25 : 1;
-  const def = Math.max(120, soldiersOf(sim, r)) * aware * (1 + 0.12 * (T.s.walls || 0));
+  const def = Math.max(120, soldiersOf(sim, r)) * aware * (1 + 0.12 * (T.walls || 0));
   const atk = S.host * rng.range(0.75, 1.3);
   const ratio = atk / def;
-  S.assaults++; tally(sim, 'assaults');
-  know(sim, S, T.s.x, T.s.y);
-  const head = { cat: 'demon', x: T.s.x, y: T.s.y, realms: [r.id], settlements: [T.s.id], causes: [S.events[S.events.length - 1]] };
-  if (ratio >= 1.3) {
-    // the realm is broken
-    const e = ruler ? evilOf(ruler) : { bad: 0, good: 0, factor: 1 };
-    const submit = ruler && e.factor >= 1.3 && ratio >= 1.0;
-    for (const s of sim.placesOf(r)) { const dead = Math.round(s.pop * (submit ? 0.02 : 0.1)); s.pop -= dead; S.killed += dead; }
-    S.host = Math.max(S.power * 0.15, S.host - def * (submit ? 0.1 : 0.5));
-    S.power += 1500 - (submit ? 700 : 0); S.fame += 4;
-    if (ruler && (submit || (e.bad >= 1 && rng.chance(0.4)))) { corrupt(sim, D, S, r, ruler, { willing: submit, how: submit ? 'submit' : 'conquest' }); return; }
-    // a general is set over the realm
-    const old = ruler;
-    if (old?.alive) kill(sim, old, `slain when the host of ${S.name} took ${r.name}`);
-    const g = newCharacter(sim, r.race, { realm: r.id, role: 'general' });
-    g.martial = clamp(g.martial + 0.2, 0, 1); g.cruelty = clamp(g.cruelty + 0.25, 0, 1);
-    crown(sim, r, g);
-    corrupt(sim, D, S, r, g, { willing: false, how: 'conquest' });
+  W.battles++; W.x = T.x; W.y = T.y;
+  know(sim, S, T.x, T.y);
+  const head = { cat: 'demon', x: T.x, y: T.y, realms: [r.id], settlements: [T.id], causes: [W.event], importance: 3 };
+  const fields = [['Place', T.name], ['Host', horde.list], ['Host against defenders', `${fmt(atk)} to ${fmt(def)}`]];
+  if (ratio >= 1.0) {
+    const dead = Math.round(T.pop * clamp(0.15 + 0.2 * ratio, 0.2, 0.7));
+    T.pop -= dead; T.unrest = Math.min(100, T.unrest + 30); T.damage = Math.min(0.5, (T.damage || 0) + 0.3);
+    const lost = Math.round(def * 0.6);
+    bleed(sim, r, lost); S.host = Math.max(S.power * 0.12, S.host - def * 0.3); tollOnDens(horde, 0.04);
+    W.won++; W.killed += dead + lost; S.killed += dead + lost; S.struck++; S.fame += 1.2; W.held.push(T.id);
+    const heldAll = W.held.length >= Math.max(1, Math.ceil(places.length * 0.5)) || T.capital;
+    const id = sim.log({ ...head, sub: 'battle', title: `${horde.list.split(',')[0].replace(/^./, (c) => c.toUpperCase())} take ${T.name} from ${r.name}`,
+      text: `${S.name}'s monsters fell on ${T.name}, and the soldiers of ${r.name} broke. ${fmt(dead)} townsfolk and ${fmt(lost)} soldiers died. ${heldAll ? `With ${T.capital ? 'its capital' : 'half its lands'} gone, the realm cannot stand.` : 'The horde moves on to the next place.'}`,
+      fields: [...fields, ['Killed', `${fmt(dead + lost)}`]] });
+    S.events.push(id); sim.remember(r, 'demon', id); tally(sim, 'strikes');
+    if (heldAll) { breakRealm(sim, D, S, r, ruler, ratio, false); endCampaign(sim, S, 'won', `${r.name} fell to the host of ${S.name} after ${W.battles} battle${W.battles === 1 ? '' : 's'} in ${sim.year - W.start + 1} year${sim.year === W.start ? '' : 's'}. Its lands now answer to the ${S.title.toLowerCase()}.`); }
     return;
   }
   if (ratio >= 0.6) {
-    const places = sim.placesOf(r).sort((a, b) => dist(a, T.s) - dist(b, T.s)).slice(0, rng.int(1, 4));
-    let dead = 0, gone = [];
-    for (const s of places) {
-      const frac = clamp(rng.range(0.12, 0.38) * ratio, 0.05, 0.7);
-      const d = Math.round(s.pop * frac); s.pop -= d; dead += d; s.unrest = Math.min(100, s.unrest + 25); s.damage = Math.min(0.45, (s.damage || 0) + 0.3);
-      if (s.pop < 120) gone.push(s);
-    }
-    S.host = Math.max(S.power * 0.1, S.host - def * 0.35); S.killed += dead; S.struck += places.length; S.fame += 0.6 * places.length;
-    r.stability = Math.max(5, r.stability - 6);
-    const id = sim.log({
-      ...head, sub: 'assault', title: `The host of ${S.name} strikes ${r.name}`, importance: 3,
-      text: `The host of the ${S.title.toLowerCase()} came out of the dark against ${r.name} and ravaged ${places.length} place${places.length === 1 ? '' : 's'}, killing ${fmt(dead)}. The defenders held the realm, but at a price.${gone.length ? ` ${gone.map((s) => s.name).join(', ')} ${gone.length > 1 ? 'were' : 'was'} left empty.` : ''}`,
-      fields: [['Realm', r.name], ['Killed', fmt(dead)], ['Places struck', String(places.length)], ['Host against defenders', `${fmt(atk)} to ${fmt(def)}`]],
-    });
-    S.events.push(id);
-    for (const s of gone) destroy(sim, s, { cause: `the host of ${S.name}`, event: id, obliterate: s.tier <= 1 });
-    sim.remember(r, 'demon', id);
-    tally(sim, 'strikes');
-    return;
+    const dead = Math.round(T.pop * clamp(rng.range(0.1, 0.25) * ratio, 0.05, 0.4));
+    T.pop -= dead; T.unrest = Math.min(100, T.unrest + 15); T.damage = Math.min(0.45, (T.damage || 0) + 0.2);
+    const lost = Math.round(def * 0.3);
+    bleed(sim, r, lost); S.host = Math.max(S.power * 0.1, S.host - def * 0.4); tollOnDens(horde, 0.06);
+    W.drawn++; W.killed += dead + lost; S.killed += dead + lost; S.fame += 0.4; r.stability = Math.max(5, r.stability - 5);
+    const id = sim.log({ ...head, sub: 'battle', title: `Battle of ${T.name}: ${r.name} holds, barely`,
+      text: `The monsters of ${S.name} were thrown back from ${T.name} at great cost to both sides. The defenders still hold the walls, but the host is still in the field.`,
+      fields: [...fields, ['Killed', `${fmt(dead + lost)}`]] });
+    S.events.push(id); sim.remember(r, 'demon', id);
+  } else {
+    S.host = Math.max(S.power * 0.1, S.host - def * 0.5); tollOnDens(horde, 0.08);
+    r.stability = Math.min(100, r.stability + 2); r.legitimacy = Math.min(100, (r.legitimacy || 50) + 2);
+    W.lost++;
+    const id = sim.log({ ...head, sub: 'battle', title: `${r.name} beats back the host of ${S.name} at ${T.name}`,
+      text: `The soldiers of ${r.name} held the line at ${T.name} and sent the horde back with great losses. The word travels far.`, fields });
+    S.events.push(id); sim.remember(r, 'demon', id); tally(sim, 'repelled');
   }
-  // repelled
-  S.host = Math.max(S.power * 0.1, S.host - def * 0.5);
-  r.stability = Math.min(100, r.stability + 2); r.legitimacy = Math.min(100, (r.legitimacy || 50) + 2);
-  const id = sim.log({
-    ...head, sub: 'repelled', title: `${r.name} turns back the host of ${S.name}`, importance: 3,
-    text: `The soldiers of ${r.name} held the line against the host of the ${S.title.toLowerCase()} and sent it back with great losses. The word travels far.`,
-    fields: [['Realm', r.name], ['Host against defenders', `${fmt(atk)} to ${fmt(def)}`]],
-  });
-  S.events.push(id); sim.remember(r, 'demon', id); tally(sim, 'repelled');
+  if (S.host < S.power * 0.3 || W.battles >= 14) endCampaign(sim, S, 'lost', `The host of ${S.name} was spent and withdrew into the dark after ${W.battles} battles. ${r.name} still stands.`);
 }
 
 // the sovereign sends monsters on rampages, whatever realm lies near them
@@ -234,7 +283,7 @@ function sovereignYear(sim, D, S) {
   S.host = Math.min(S.power * 1.2, S.host + 0.11 * (S.power - S.host) + 120);
   S.fame += 0.02;
   exposure(sim, D, S);
-  if (S.host > S.power * 0.35 && rng.chance(0.55)) assault(sim, D, S);
+  if (S.war ? S.host > S.power * 0.15 : S.host > S.power * 0.35 && rng.chance(0.55)) campaign(sim, D, S);
   commandMonsters(sim, D, S);
   // generals who rule no realm can be killed by anyone
   for (const gid of [...S.generals]) {

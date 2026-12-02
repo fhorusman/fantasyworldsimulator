@@ -460,7 +460,7 @@ export function createTerrain() {
     p.fill(0);
     for (const r of sim.realms) {
       const slot = (r.id + 1) & 1023;
-      const colors = [r.color, RACES[r.race].color, sim.religions[r.religion].color || '#888888'];
+      const colors = [r.dominion ? '#4a0d2a' : r.color, RACES[r.race].color, sim.religions[r.religion].color || '#888888'];
       colors.forEach((c, row) => { const [cr, cg, cb] = rgb(c); p.set([cr * 255, cg * 255, cb * 255, 255], (row * 1024 + slot) * 4); });
       p.set([...craftColor(r).map((v) => v * 255), 255], (3 * 1024 + slot) * 4);
     }

@@ -103,7 +103,7 @@ export function garrisons(sim) {
     for (const q of rows) { const exact = (home * q.w) / weight; q.s.garrison = Math.floor(exact); q.rest = exact - q.s.garrison; given += q.s.garrison; }
     rows.sort((a, b) => b.rest - a.rest || a.s.id - b.s.id);
     for (let k = 0; given < home; k++, given++) rows[k % rows.length].s.garrison++;
-    realm.stretch = wanted / Math.max(1, home);
+    realm.stretch = (wanted + (realm.guardDuty || 0)) / Math.max(1, home); // soldiers promised to guard another realm's places (stage 12) are wanted elsewhere
   }
 }
 

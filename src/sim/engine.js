@@ -13,6 +13,7 @@ import * as war from './war.js';
 import * as logistics from './logistics.js';
 import * as nature from './nature.js';
 import * as monsters from './monsters.js';
+import * as apex from './apex.js';
 import * as undead from './undead.js';
 import * as legends from './legends.js';
 import * as rulers from './rulers.js';
@@ -22,6 +23,7 @@ import * as crafts from './crafts.js';
 import * as mages from './mages.js';
 import * as trade from './trade.js';
 import * as slavery from './slavery.js';
+import * as lawless from './lawless.js';
 
 export class Sim {
   constructor(world, feat) {
@@ -36,6 +38,7 @@ export class Sim {
     this.gods = [];
     this.religions = [];
     this.dens = [];
+    this.bands = [];
     this.beasts = [];
     this.wars = [];
     this.alliances = [];
@@ -249,6 +252,7 @@ export class Sim {
     trade.year(this);
     slavery.year(this);
     finance.budget(this);
+    lawless.year(this);
     settle.economy(this);
     logistics.navies(this);
     realms.characters(this);
@@ -266,6 +270,7 @@ export class Sim {
     monsters.prowl(this);
     monsters.beasts(this);
     monsters.expeditions(this);
+    apex.year(this);
     legends.legends(this);
     frontiers.claims(this);
     settle.fortify(this);

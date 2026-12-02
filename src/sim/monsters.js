@@ -3,7 +3,7 @@ import { temperOf } from './rulers.js';
 import { clamp } from '../core/rng.js';
 import { ADJ } from '../core/names.js';
 import { GW, GH, N, CELL, B, isWaterBiome, cellCenterKm } from '../gen/constants.js';
-import { RACES, SPECIES, APEX } from './defs.js';
+import { RACES, SPECIES, APEX, NATURES } from './defs.js';
 import { grace, level, nearMana, TECH, FAITH } from './crafts.js';
 import { wardAt, summon, battleRisk, mageName, noted } from './mages.js';
 import { destroy, aroundCell, createSettlement, suitability, spacingOk, canLive } from './settlements.js';
@@ -13,10 +13,13 @@ import { ignite } from './nature.js';
 import { forgeArtifact } from './legends.js';
 import { campaign, canSettle } from './logistics.js';
 import { stationed, cover, raisePost } from './frontiers.js';
+import { earn, spend } from './finance.js';
+import * as apex from './apex.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
-function habitatCells(sim, hab) {
+export function habitatCells(sim, hab) {
+  if (hab === 'strait') return apex.straitCells(sim);
   if (!sim.habitatCache) sim.habitatCache = {};
   const key = hab.join(',');
   if (!sim.habitatCache[key]) {
@@ -44,20 +47,25 @@ const denFar = (sim, cell, d) => {
   return !sim.dens.some((o) => o.alive && Math.abs(o.x - x) < d * CELL && Math.abs(o.y - y) < d * CELL);
 };
 
+export const lairName = (sim, b) => sim.placeName(b.cell);
+
 export function initMonsters(sim) {
   const { rng } = sim;
-  for (const [kind, def] of Object.entries(APEX)) {
-    const want = rng.int(def.count[0], def.count[1]);
-    let made = 0;
+  apex.init(sim);
+  // the beasts come from their own random stream, so the same seed keeps the same land
+  apex.drawBeasts(sim, (kind, arng) => {
+    const def = APEX[kind];
     const cells = habitatCells(sim, def.hab);
-    for (let t = 0; t < 600 && made < want && cells.length; t++) {
-      const c = rng.pick(cells);
+    for (let t = 0; t < 600 && cells.length; t++) {
+      const c = arng.pick(cells);
       const [x, y] = cellCenterKm(c);
       if (sim.beasts.some((b) => Math.hypot(b.x - x, b.y - y) < 450)) continue;
-      addBeast(sim, kind, c, rng.int(def.power[0], def.power[1]), rng.int(80, 900));
-      made++;
+      const b = addBeast(sim, kind, c, arng.int(def.power[0], def.power[1]), arng.int(80, 900), arng);
+      if (def.sleeper) b.sleepUntil = 99999;
+      return b;
     }
-  }
+    return null;
+  });
   for (const [key, sp] of Object.entries(SPECIES)) {
     const cells = habitatCells(sim, sp.hab);
     let made = 0;
@@ -78,19 +86,22 @@ export function settleBeasts(sim) {
   }
 }
 
-function addBeast(sim, kind, cell, power, age) {
+export function addBeast(sim, kind, cell, power, age, rng = sim.rng) {
   const def = APEX[kind];
   const [x, y] = cellCenterKm(cell);
   const used = new Set(sim.beasts.map((b) => b.title));
   const titles = def.titles.filter((t) => !used.has(t));
-  const title = sim.rng.pick(titles.length ? titles : def.titles);
-  const own = sim.rng.pick(['Vha', 'Ska', 'Iz', 'Thra', 'Mor', 'Aza', 'Ny', 'Ur', 'Kae', 'Gor', 'Sy', 'Ola']) + sim.rng.pick(['zaroth', 'thrax', 'mordin', 'ghul', 'raxis', 'vyr', 'nax', 'thuun', 'ragul', 'issa']);
-  const b = { id: sim.beasts.length, kind, label: def.label, name: `${own} ${title}`, title, x, y, cell, power, maxPower: Math.round(power * 1.25), radius: def.radius, born: sim.year - age, alive: true, hunger: sim.rng.range(0, 0.7), hoard: sim.rng.int(100, 900), raids: 0, sleepUntil: 0, history: [] };
+  const title = rng.pick(titles.length ? titles : def.titles);
+  const own = rng.pick(['Vha', 'Ska', 'Iz', 'Thra', 'Mor', 'Aza', 'Ny', 'Ur', 'Kae', 'Gor', 'Sy', 'Ola']) + rng.pick(['zaroth', 'thrax', 'mordin', 'ghul', 'raxis', 'vyr', 'nax', 'thuun', 'ragul', 'issa']);
+  const nature = rng.weighted(Object.keys(NATURES), (k) => def.nature?.[k] ?? 1);
+  const sea = !!def.sea || isWaterBiome(sim.world.biome[cell]);
+  const b = { id: sim.beasts.length, kind, label: def.label, name: `${own} ${title}`, title, x, y, cell, power, basePower: Math.round(power * 1.25), maxPower: Math.round(power * 1.25), radius: def.radius, born: sim.year - age, alive: true, hunger: rng.range(0, 0.7), hoard: rng.int(100, 900), raids: 0, sleepUntil: 0, history: [],
+    nature, desire: def.desire || [], sea, drive: 0, fed: sim.year, satisfied: 0, tails: 0, captives: [], relics: [], rampage: null, conspicuous: ['dragon', 'phoenix', 'roc', 'stormbird'].includes(kind) };
   sim.beasts.push(b);
   return b;
 }
 
-function defence(sim, t) {
+export function defence(sim, t) {
   const realm = sim.realms[t.realm];
   // the soldiers stationed there matter most; the townsfolk help
   let d = (t.pop * 0.04 + stationed(t) * 0.8) * RACES[t.race].q * (1 + t.walls * 0.42) * (t.type === 'fort' ? 2.2 : 1);
@@ -100,6 +111,7 @@ function defence(sim, t) {
   d *= 1 + 0.07 * grace(sim, realm, 'moon') + wardAt(sim, t);
   if (t.forest?.length > 8) d *= 1 + 0.08 * grace(sim, realm, 'nature');
   if (t.wonders.some((w) => sim.wonders[w].alive)) d *= 1.2;
+  if (t.shield && t.shield.year >= sim.year - 1 && sim.realms[t.shield.keeper]?.alive) d += t.shield.men * 0.8 * RACES[sim.realms[t.shield.keeper].race].q; // soldiers of a protector
   return d;
 }
 
@@ -220,7 +232,7 @@ export function ecology(sim) {
     if (den.boom > 0) den.boom--;
     else if (rng.chance(0.0045)) den.boom = rng.int(5, 11);
     const ceiling = den.cap * (den.boom > 0 ? 1.8 : 1.12);
-    den.pop += sp.g * (den.boom > 0 ? 1.5 : 1) * den.pop * (1 - den.pop / ceiling) * rng.range(0.45, 1.45);
+    den.pop += sp.g * (den.boom > 0 ? 1.5 : 1) * (den.key === 'wolf' && sim.beasts.some((q) => q.alive && q.kind === 'wolf' && Math.hypot(q.x - den.x, q.y - den.y) < q.radius * CELL) ? 1.45 : 1) * den.pop * (1 - den.pop / ceiling) * rng.range(0.45, 1.45);
     // townsfolk and soldiers keep the numbers down
     let hunters = 0;
     for (const s of near) hunters += s.pop * RACES[s.race].mob * (1 + 0.7 * grace(sim, sim.realms[s.realm], 'hunt'));
@@ -273,109 +285,143 @@ function compactDens(sim) {
 }
 
 export function beasts(sim) {
-  const { rng, world } = sim;
+  const { rng } = sim;
   for (const b of sim.beasts.slice()) {
     if (!b.alive) continue;
     const def = APEX[b.kind];
-    b.power = Math.min(b.maxPower, b.power + b.maxPower * 0.006);
-    if (b.sleepUntil > sim.year) continue;
-    b.hunger += rng.range(0.015, 0.1);
-    if (b.hunger >= 1) {
-      const targets = sim.settlementsNear(b.x, b.y, b.radius * CELL * 1.35, (s) => (def.sea ? s.port || s.race === 'merfolk' : s.race !== 'merfolk') && s.race !== 'undead');
-      if (!targets.length) b.hunger = 0.4;
-      else {
-        const t = rng.weighted(targets, (s) => Math.sqrt(s.pop) / (1 + Math.hypot(s.x - b.x, s.y - b.y) / 100));
-        raidBeast(sim, b, t);
-        b.hunger = 0;
-        if (rng.chance(0.35)) b.sleepUntil = sim.year + rng.int(10, 55);
+    apex.grow(sim, b);
+    if (b.rampage) apex.rampageYear(sim, b);
+    else if (b.sleepUntil <= sim.year) {
+      b.hunger += rng.range(0.015, 0.1) * (b.nature === 'devourer' ? 1.15 : 1) + (def.seasonal ? 0.3 : 0);
+      if (b.hunger >= 1) {
+        if (sim.year - b.fed > 70 && rng.chance(0.08) && apex.startRampage(sim, b, { kind: 'hunger' })) { /* starving: nobody is blamed */ }
+        else if (def.bewitches) { b.hunger = apex.bewitch(sim, b) ? 0 : 0.4; if (rng.chance(0.3)) b.sleepUntil = sim.year + rng.int(8, 30); }
+        else {
+          const targets = sim.settlementsNear(b.x, b.y, b.radius * CELL * 1.35, (s) => (b.sea ? s.port || s.race === 'merfolk' : s.race !== 'merfolk') && s.race !== 'undead');
+          if (!targets.length) b.hunger = 0.4;
+          else {
+            const rich = b.nature === 'hoarder';
+            const t = rng.weighted(targets, (s) => Math.sqrt(s.pop) / (1 + Math.hypot(s.x - b.x, s.y - b.y) / 100) * (rich ? 1 + Math.max(0, sim.realms[s.realm].treasury) / 300 : 1) * (def.steals && sim.artifacts.some((a) => a.realm === s.realm && !a.lost) ? 3 : 1));
+            raidBeast(sim, b, t);
+            b.hunger = 0;
+            if (rng.chance(0.35)) b.sleepUntil = sim.year + rng.int(10, 55);
+          }
+        }
       }
     }
-    if (b.alive) maybeHunt(sim, b);
+    if (b.alive) apex.hunters(sim, b);
   }
   breeding(sim);
 }
 
-function raidBeast(sim, b, t) {
+const VERBS = { dragon: 'descended in flame upon', frostwyrm: 'breathed killing cold across', kraken: 'rose from the deep and tore at', behemoth: 'trampled through', tyrant: 'burst from the sands beneath', hydra: 'crawled out of the mire into',
+  wolf: 'ran down the herds and folk of', lion: 'padded unhurt through the spears into', phoenix: 'fell in a blaze of wings upon', roc: 'stooped out of the clouds on', sphinx: 'came to the gates of', fox: 'slipped into', warden: 'rose out of the roots to drive out', stormbird: 'broke in thunder over', nian: 'came for the feast in', horror: 'rose from the strait and seized the ships of' };
+
+export function raidBeast(sim, b, t, opts = {}) {
   const { rng, world } = sim;
   const realm = sim.realms[t.realm];
-  const strength = (b.power * rng.range(0.5, 1.2)) / (defence(sim, t) * 1.5 + b.power * 0.25);
-  const frac = clamp(strength * 0.3, 0.04, 0.85);
+  let strength = (b.power * rng.range(0.5, 1.2)) / (defence(sim, t) * 1.5 + b.power * 0.25);
+  if (b.kind === 'nian' && realm.nianLore?.[b.id]) strength *= 0.3; // fire, noise and red cloth
+  if (b.kind === 'lion') strength *= 1.4; // ordinary soldiers barely hurt it
+  let frac = clamp(strength * 0.3, 0.04, 0.85);
+  frac *= (opts.rampage ? 1.35 : 1) * (b.nature === 'devourer' ? 1.2 : 1) * (b.kind === 'roc' || b.kind === 'stormbird' ? 0.6 : 1);
+  frac = clamp(frac, 0.03, 0.9);
   const dead = Math.round(t.pop * frac);
   t.pop -= dead; t.damage = 0.4; t.unrest += 14;
-  const loot = Math.min(realm.treasury, rng.int(20, 90));
-  realm.treasury -= loot; b.hoard += loot; b.raids++;
-  const gone = frac > 0.6 || t.pop < 150;
-  const verb = { dragon: 'descended in flame upon', frostwyrm: 'breathed killing cold across', kraken: 'rose from the deep and tore at', behemoth: 'trampled through', tyrant: 'burst from the sands beneath', hydra: 'crawled out of the mire into' }[b.kind];
+  const want = rng.int(20, 90) * (b.nature === 'hoarder' ? 3.2 : b.nature === 'devourer' ? 0.4 : 1);
+  const loot = Math.round(spend(sim, realm, 'plundered', Math.min(Math.max(0, realm.treasury), want), { borrow: false }));
+  b.hoard += loot; b.raids++;
+  const gone = (frac > 0.6 && b.kind !== 'roc') || t.pop < 150;
+  const verb = VERBS[b.kind];
   const id = sim.log({
     cat: 'monster', sub: 'beast-raid', title: `${b.name} ravages ${t.name}`,
-    text: `The ${b.label.toLowerCase()} ${b.name} ${verb} ${t.name}. ${fmt(dead)} died${gone ? ' and nothing of the place was left standing' : ''}.`,
+    text: `The ${b.label.toLowerCase()} ${b.name} ${verb} ${t.name}. ${fmt(dead)} ${b.kind === 'roc' ? 'were carried off or killed' : 'died'}${gone ? ' and nothing of the place was left standing' : ''}.`,
     settlements: [t.id], realms: [realm.id], importance: gone ? 4 : 3, causes: [b.lastEvent],
-    fields: [['Beast', b.name], ['Kind', b.label], ['Victims', fmt(dead)], ['Gold carried off', `${loot} crowns`], ['Outcome', gone ? `${t.name} destroyed` : 'Settlement damaged']],
+    fields: [['Beast', b.name], ['Kind', b.label], ['Nature', NATURES[b.nature].label], ['Victims', fmt(dead)], ['Gold carried off', `${loot} crowns`], ['Outcome', gone ? `${t.name} destroyed` : 'Settlement damaged']],
   });
   b.lastEvent = id; b.history.push(id);
   t.lastHarm = { event: id, year: sim.year };
   sim.remember(realm, 'beast', id, { beast: b.id });
   sim.remember(realm, 'disaster', id);
+  apex.answered(sim, b, t);
+  apex.afterRaid(sim, b, t, { dead, gone, loot, id, rampage: !!opts.rampage });
   if (gone) destroy(sim, t, { cause: `the wrath of ${b.name}`, event: id, obliterate: t.tier <= 1 });
-  if ((b.kind === 'dragon' || b.kind === 'behemoth') && t.forest?.length && rng.chance(0.5)) {
+  if (['dragon', 'behemoth', 'phoenix'].includes(b.kind) && t.forest?.length && rng.chance(0.5)) {
     const c = rng.pick(t.forest);
     ignite(sim, c, { size: rng.int(8, 40), cause: `${b.name}`, causes: [id] });
   }
 }
 
-function maybeHunt(sim, b) {
+// the chance a hunting party of this effective strength slays a beast of this might
+export const huntOdds = (force, might, edge = 0) => clamp(force / (might * 3.1) + edge, 0.04, 0.85);
+
+// A realm goes after a beast it has heard of. Returns 'won', 'lost' or null (it could not set out).
+export function huntBy(sim, b, realm, opts = {}) {
   const { rng } = sim;
-  const wronged = sim.aliveRealms().filter((r) => { const m = sim.recall(r, 'beast', 9); return m && m.beast === b.id; });
-  let realm = wronged.length ? rng.pick(wronged) : null;
-  if (!realm) {
-    if (!rng.chance(0.004)) return;
-    const s = sim.nearestSettlement(b.x, b.y, (q) => q.race !== 'undead', 500);
-    if (!s) return;
-    realm = sim.realms[s.realm];
-  } else if (!rng.chance(0.14)) return;
-  if (sim.recall(realm, 'hunt', 6)) return;
+  if (!b.alive) return null;
+  const def = APEX[b.kind];
   const army = soldiersOf(sim, realm);
-  if (army < b.power * 0.22) return;
+  if (army < b.power * 0.22) return null;
   const artifact = sim.artifacts.find((a) => !a.lost && a.realm === realm.id);
-  const champ = heroFor(sim, realm);
   // the hunters must be able to reach the lair, and not all of them will
   const lair = { cell: b.cell, x: b.x, y: b.y };
   const start = sim.placesOf(realm).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))[0];
+  if (!start) return null;
   const road = campaign(sim, realm, start, lair, Math.round(Math.min(army * 0.22, b.power * 1.6)));
-  if (!road.ok) return;
+  if (!road.ok) return null;
+  const champ = heroFor(sim, realm);
   const party = road.arrive;
-  const way = slayingWay(sim, realm, lair);
-  const p = clamp((party * RACES[realm.race].q * (1 + champ.martial * 0.8) + (artifact ? artifact.power * 9 : 0)) / (b.power * 3.1) + (way?.edge || 0), 0.04, 0.85);
-  if (way?.mage) way.mage.mage.fought = sim.year;
+  const ruler = sim.ruler(realm);
   const base = sim.capital(realm);
-  if (rng.chance(p)) {
-    b.alive = false; b.slain = sim.year;
-    const dead = Math.round(party * rng.range(0.2, 0.55));
+  const asked = opts.requester ? ` at the request of ${opts.requester.name}, which paid for it` : opts.answer ? ' as protector of a threatened realm' : opts.rescue ? ` to bring home ${fullName(opts.rescue)}` : '';
+  apex.tally(sim, 'hunts'); if (opts.unprovoked) apex.tally(sim, 'unraided');
+  // a sphinx is beaten by wits, not spears
+  let riddle = null;
+  if (def.riddle && (champ.wisdom > 0.62 || (ruler?.traits && ruler.traits.some((k) => k === 'wise' || k === 'shrewd')))) riddle = rng.chance(clamp(0.2 + champ.wisdom * 0.7 + (ruler?.traits?.includes('wise') ? 0.12 : 0), 0.1, 0.9));
+  const way = riddle == null ? slayingWay(sim, realm, lair) : null;
+  const armor = b.kind === 'lion' && !way && !artifact ? 0.3 : 1;
+  const p = huntOdds(party * RACES[realm.race].q * (1 + champ.martial * 0.8) * armor + (artifact ? artifact.power * 9 : 0), b.power, (way?.edge || 0) + (opts.rescue ? 0.08 : 0));
+  if (way?.mage) way.mage.mage.fought = sim.year;
+  const known = !!apex.knowsOf(sim, realm, b);
+  if (!known) apex.tally(sim, 'blind');
+  apex.learn(sim, realm, b, 'hunt', { quiet: true });
+  const logRow = { year: sim.year, beast: b.id, kind: b.kind, realm: realm.id, power: Math.round(b.power), maxPower: b.maxPower, legendary: apex.legendary(b), strength: Math.round(realm.apexStrength ?? 0), known, unprovoked: !!opts.unprovoked, way: way?.name || (riddle != null ? 'riddle' : null), won: false };
+  sim.apexLog.hunts.push(logRow);
+  if (riddle === true || (riddle == null && rng.chance(p))) {
+    b.alive = false; b.slain = sim.year; apex.tally(sim, 'hunted'); logRow.won = true;
+    const dead = riddle ? 0 : Math.round(party * rng.range(0.2, 0.55));
     realm.losses = Math.min(0.8, realm.losses + dead / (army + 100) * 0.6);
-    champ.deeds.push(`Slew ${b.name} in year ${sim.year}`);
-    realm.treasury = Math.min(4000, realm.treasury + b.hoard);
+    champ.deeds.push(`${riddle ? 'Answered the riddle of' : 'Slew'} ${b.name} in year ${sim.year}`);
+    earn(sim, realm, 'plunder', b.hoard);
     realm.stability = Math.min(100, realm.stability + 16); realm.legitimacy = Math.min(100, realm.legitimacy + 14); realm.prestige += 28;
+    const after = apex.afterSlaying(sim, b, realm, champ, way, null);
     const id = sim.log({
-      cat: 'legend', sub: 'slain', title: `${champ.name} slays ${b.name}${way ? way.title : ''}`,
-      text: `${fullName(champ)} of ${realm.name} led ${fmt(party)} warriors into the lair of ${b.name}${artifact ? `, bearing ${artifact.name}` : ''}.${way ? ` ${way.tale(b)}` : ''} ${fmt(dead)} did not return, but the ${b.label.toLowerCase()} is dead and its hoard of ${fmt(b.hoard)} crowns is won.`,
+      cat: 'legend', sub: 'slain', title: `${champ.name} ${riddle ? 'answers' : 'slays'} ${b.name}${way ? way.title : ''}`,
+      text: `${fullName(champ)} of ${realm.name} ${riddle ? `came before ${b.name} with the answer none had given. The ${b.label.toLowerCase()} could not bear it and fell. ` : `led ${fmt(party)} warriors into the lair of ${b.name}${artifact ? `, bearing ${artifact.name}` : ''}${asked}.${way ? ` ${way.tale(b)}` : ''} ${fmt(dead)} did not return, but the ${b.label.toLowerCase()} is dead and `}${riddle ? 'Its' : 'its'} hoard of ${fmt(b.hoard)} crowns is won.${after.text}`,
       x: b.x, y: b.y, realms: [realm.id], settlements: base ? [base.id] : [], causes: [b.lastEvent], importance: 5,
-      fields: [['Legend', `The slaying of ${b.name}`], ['Hero', fullName(champ)], ['Realm', realm.name], ...(way ? [['Means', way.name]] : []), ['Warriors lost', fmt(dead)], ['Hoard', `${fmt(b.hoard)} crowns`], ['Effect', 'Great prestige, stability and legitimacy'], ['Journey', road.text]], route: road.travel.path,
+      fields: [['Legend', riddle ? `The riddle of ${b.name}` : `The slaying of ${b.name}`], ['Hero', fullName(champ)], ['Realm', realm.name], ...(opts.requester ? [['Paid by', opts.requester.name]] : []), ...(way ? [['Means', way.name]] : riddle ? [['Means', 'A riddle answered']] : []), ['Warriors lost', fmt(dead)], ['Hoard', `${fmt(b.hoard)} crowns`], ...after.fields, ['Effect', 'Great prestige, stability and legitimacy'], ['Journey', road.text]], route: road.travel.path,
     });
     b.slainEvent = id; b.slainBy = fullName(champ); b.history.push(id);
     forgeArtifact(sim, { realm, holder: champ, creator: champ, origin: `the remains of ${b.name}`, cause: id, x: b.x, y: b.y, power: 60 + Math.round(b.power / 60) });
     sim.remember(realm, 'victory', id);
     if (way?.mage) noted(way.mage, id);
     if (way?.mage) battleRisk(sim, way.mage, false, id);
-  } else {
-    const dead = Math.round(party * rng.range(0.35, 0.8));
-    realm.losses = Math.min(0.8, realm.losses + dead / (army + 100) * 0.7);
-    kill(sim, champ, `the jaws of ${b.name}`);
-    realm.stability -= 4;
-    const id = sim.log({ cat: 'monster', sub: 'failed-hunt', title: `The hunt for ${b.name} ends in ruin`, text: `${fullName(champ)} marched against ${b.name} with ${fmt(party)} warriors. ${fmt(dead)} perished, the champion among them.`, x: b.x, y: b.y, realms: [realm.id], causes: [b.lastEvent], importance: 3, fields: [['Champion', `${fullName(champ)} (slain)`], ...(way ? [['Means tried', way.name]] : []), ['Warriors lost', fmt(dead)], ['Beast', b.name], ['Journey', road.text]], route: road.travel.path });
-    b.history.push(id); b.hunger = Math.min(1, b.hunger + 0.3);
-    if (way?.mage) { noted(way.mage, id); battleRisk(sim, way.mage, true, id); }
+    sim.remember(realm, 'hunt', id);
+    return 'won';
   }
-  sim.remember(realm, 'hunt', sim.events.length - 1);
+  const dead = riddle === false ? party : Math.round(party * rng.range(0.35, 0.8));
+  realm.losses = Math.min(0.8, realm.losses + dead / (army + 100) * 0.7);
+  kill(sim, champ, riddle === false ? `the riddle of ${b.name}` : `the jaws of ${b.name}`);
+  realm.stability -= 4;
+  if (riddle === false) apex.fulfil(sim, b, 'lore', 1.5);
+  else apex.fulfil(sim, b, 'repel', 1.2);
+  const id = sim.log({ cat: 'monster', sub: 'failed-hunt', title: riddle === false ? `${champ.name} cannot answer ${b.name}` : `The hunt for ${b.name} ends in ruin`, text: riddle === false ? `${fullName(champ)} of ${realm.name} went to ${b.name} with ${fmt(party)} companions and could not answer. None came back.` : `${fullName(champ)} marched against ${b.name} with ${fmt(party)} warriors${asked}. ${fmt(dead)} perished, the champion among them.`, x: b.x, y: b.y, realms: [realm.id], causes: [b.lastEvent], importance: 3, fields: [['Champion', `${fullName(champ)} (slain)`], ...(way ? [['Means tried', way.name]] : []), ...(opts.requester ? [['Paid by', opts.requester.name]] : []), ['Warriors lost', fmt(dead)], ['Beast', b.name], ['Journey', road.text]], route: road.travel.path });
+  b.history.push(id); b.hunger = Math.min(1, b.hunger + 0.3);
+  if (way?.mage) { noted(way.mage, id); battleRisk(sim, way.mage, true, id); }
+  sim.remember(realm, 'hunt', id);
+  // a failed hunt may rouse the beast against every place around its lair
+  if (riddle == null && rng.chance(clamp(0.1 + b.power / 12000, 0.1, 0.45))) apex.startRampage(sim, b, { kind: 'hunt', by: realm.id, requester: opts.requester?.id ?? null });
+  return 'lost';
 }
 
 // three ways to slay a great beast, each with its own legend: the strongest one at hand is used
@@ -397,11 +443,11 @@ function breeding(sim) {
   const dragons = sim.beasts.filter((b) => b.alive && b.kind === 'dragon');
   const hatch = (cell, power, text, causes, x, y) => {
     const d = addBeast(sim, 'dragon', cell, power, 1);
-    d.maxPower = rng.int(APEX.dragon.power[0], APEX.dragon.power[1]);
+    d.maxPower = d.basePower = rng.int(APEX.dragon.power[0], APEX.dragon.power[1]);
     const id = sim.log({ cat: 'monster', sub: 'hatch', title: `A young dragon takes wing: ${d.name}`, text, x: d.x, y: d.y, importance: 3, causes, fields: [['Beast', d.name], ['Lair', sim.placeName(cell)]] });
     d.history.push(id);
   };
-  if (dragons.length >= 2 && dragons.length < 5 && rng.chance(0.006)) {
+  if (dragons.length >= 2 && dragons.length < 5 && sim.beasts.filter((q) => q.alive).length < apex.MAX_BEASTS && rng.chance(0.006)) {
     const parent = rng.pick(dragons.filter((d) => sim.year - d.born > 100).length ? dragons.filter((d) => sim.year - d.born > 100) : dragons);
     const cells = habitatCells(sim, APEX.dragon.hab);
     for (let t = 0; t < 60 && cells.length; t++) {

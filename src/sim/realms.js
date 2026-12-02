@@ -223,8 +223,8 @@ export function succession(sim, realm, old, causeEvent) {
     sim.log({ cat: 'politics', sub: 'succession', title: `A new master rises over ${realm.name}`, text: `With ${oldName} destroyed, ${fullName(next)} seized the strings that bind the dead.`, realms: [realm.id], causes, importance: 3, fields: [['Fell', oldName], ['New master', fullName(next)]] });
     return;
   }
-  const adults = old ? old.children.map((c) => sim.chars[c]).filter((c) => c.alive && sim.age(c) >= def.adult).sort((a, b) => a.born - b.born) : [];
-  const minors = old ? old.children.map((c) => sim.chars[c]).filter((c) => c.alive && sim.age(c) < def.adult).sort((a, b) => a.born - b.born) : [];
+  const adults = old ? old.children.map((c) => sim.chars[c]).filter((c) => c.alive && !c.kidnapped && sim.age(c) >= def.adult).sort((a, b) => a.born - b.born) : [];
+  const minors = old ? old.children.map((c) => sim.chars[c]).filter((c) => c.alive && !c.kidnapped && sim.age(c) < def.adult).sort((a, b) => a.born - b.born) : [];
 
   if (gov.trial) { elders(sim, realm, old, causes); return; }
   if (gov.elected) {

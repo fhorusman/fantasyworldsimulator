@@ -322,7 +322,7 @@ function gnomeCaravans(sim) {
 }
 
 export const reasonText = (r) => ({
-  forest: 'the burning and felling of forests', mining: 'over-mining on its borders', clash: 'blood spilled in border clashes', raid: 'raids on its people', insult: 'an insult that demands blood', hunting: 'settlers on sacred hunting grounds', land: 'settlers on its land', secession: 'the secession of its own lands', claim: 'rival claims to the same lands', tribute: 'a quarrel over tribute', faith: 'the blood of martyrs', conquest: 'the memory of conquered towns', brigands: 'bandits and pirates in its pay', enslaved: 'its people carried off and sold as slaves', captive: 'a captive put to death for an unpaid ransom',
+  forest: 'the burning and felling of forests', mining: 'over-mining on its borders', clash: 'blood spilled in border clashes', raid: 'raids on its people', insult: 'an insult that demands blood', hunting: 'settlers on sacred hunting grounds', land: 'settlers on its land', secession: 'the secession of its own lands', claim: 'rival claims to the same lands', tribute: 'a quarrel over tribute', faith: 'the blood of martyrs', conquest: 'the memory of conquered towns', brigands: 'bandits and pirates in its pay', provoked: 'a great beast it goaded or provoked into ravaging their lands', enslaved: 'its people carried off and sold as slaves', captive: 'a captive put to death for an unpaid ransom',
 }[r] || 'old hatreds');
 
 export { enemies, isForestBiome, B, domainOf };

@@ -21,12 +21,14 @@ export const CAUSES = {
   succession: { label: 'Claim to a throne', just: true, text: 'A ruler presses a claim to a neighbour’s throne, won through a royal marriage or offered by an empty or disputed seat.' },
   ally: { label: 'Defence of an ally', just: true, text: 'A realm joins the fight against whoever has attacked its ally or vassal and is winning.' },
   threat: { label: 'Growing threat', just: true, text: 'A strike against a neighbour that is getting too strong and has been conquering others, before it is too late.' },
+  usurper: { label: 'Unlawful realm', just: true, text: 'A realm founded by a captain, chief or pirate lord, whom neighbours and the old owner call a usurper and a brigand.' },
   riches: { label: 'Riches across the border', just: false, text: 'Mines of precious ore held by a neighbour close to the border.' },
   brigands: { label: 'Masked raiders', just: true, text: 'Revenge on a realm caught paying bandits or pirates to rob the attacker’s roads and ships.' },
+  wrath: { label: 'Beast set loose', just: true, text: 'Revenge on a realm that goaded or provoked a great beast into ravaging the attacker’s lands, by a failed hunt or on purpose.' },
   secession: { label: 'Secession', just: true, text: 'A realm will not let its own lands break away, or the breakaway fights for its claim.' },
 };
 
-const GRIEF = { brigands: 'brigands', enslaved: 'vengeance', captive: 'vengeance', raid: 'vengeance', forest: 'vengeance', conquest: 'reclaim', insult: 'honour', clash: 'border', land: 'border', hunting: 'border', claim: 'border', mining: 'border', tribute: 'oath', secession: 'secession', faith: 'faith' };
+const GRIEF = { brigands: 'brigands', provoked: 'wrath', enslaved: 'vengeance', captive: 'vengeance', raid: 'vengeance', forest: 'vengeance', conquest: 'reclaim', insult: 'honour', clash: 'border', land: 'border', hunting: 'border', claim: 'border', mining: 'border', tribute: 'oath', secession: 'secession', faith: 'faith' };
 export const griefKind = (reason) => GRIEF[reason] || 'vengeance';
 
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
@@ -91,6 +93,11 @@ export function warCauses(sim, A, D, { rs, places = (r) => sim.placesOf(r), acti
   // a neighbour that keeps swallowing others
   const won = sim.recall(D, 'victory', 30);
   if (won && rs < 1.2 && rs > 0.4 && D.places >= 5 && D.places > placesA.length * 1.3) add(0.42, 'threat', `to check the growing might of ${D.name} before it is too late`, won.event);
+  // a realm founded by a captain, chief or pirate lord is called a usurper (stage 11)
+  if (D.usurper && sim.year - D.usurper < 40) {
+    const owner = D.parent === A.id, neighbour = sim.adj.get(A.id)?.has(D.id);
+    if (owner || neighbour) add(owner ? 0.5 : 0.18, 'usurper', owner ? `to crush ${D.name}, raised out of its own lands by a brigand captain` : `against ${D.name}, a realm founded by ${D.foundedBy === 'pirate' ? 'pirates' : D.foundedBy === 'company' ? 'sell-swords' : 'bandits'}`, null);
+  }
   // precious veins just across the border
   const ore = (veins(sim).get(D.id) || []).filter((r) => near(placesA, r, 140));
   if (ore.length && RACES[A.race].aggression > 0.2) {

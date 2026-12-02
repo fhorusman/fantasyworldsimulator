@@ -115,7 +115,7 @@ export function summarize(sim, from, to) {
   const unrest = [c.successions && plural(c.successions, 'succession'), c.coups && plural(c.coups, 'coup or revolution', 'coups and revolutions'), c.revolts && plural(c.revolts, 'uprising'), c.trials && `${plural(c.trials, 'seat')} won by strength`].filter(Boolean);
   if (unrest.length) lines.push(['Thrones', [`${unrest.join(', ')}.`]]);
   const court = [];
-  const named = sim.chars.filter((p) => p.epithet && p.epithet.year >= from && p.epithet.year <= end).sort((x, y) => y.epithet.rank - x.epithet.rank || x.id - y.id);
+  const named = sim.chars.filter((p) => p.epithet && p.realm != null && p.epithet.year >= from && p.epithet.year <= end).sort((x, y) => y.epithet.rank - x.epithet.rank || x.id - y.id);
   if (named.length) court.push('Remembered: ', ...joined(named.slice(0, 4).map((p) => ({ ref: `realm:${p.realm}`, label: fullName(p) })), Math.max(0, named.length - 4)), '. ');
   const removed = c.list.filter((e) => e.sub === 'abdication' && e.fields.some((f) => f[0] === 'Successor'));
   if (removed.length) court.push(`${plural(removed.length, 'ruler')} forced from the throne.`);
@@ -135,6 +135,11 @@ export function summarize(sim, from, to) {
   const trade = [['guild', 'guild', ' founded'], ['crush', 'guild', ' crushed'], ['heresy', 'heresy trial', ''], ['embargo', 'embargo', ''], ['grain', 'grain shipment', ' to hungry realms'], ['slavetrade', 'large slave sale', ''], ['abolition', 'realm', ' banned slavery'], ['revolt', 'slave revolt', ''], ['ransom', 'ransom of the enslaved', '']]
     .filter(([k]) => dealings[k]).map(([k, noun, tail]) => `${plural(dealings[k], noun, k === 'embargo' ? 'embargoes' : k === 'abolition' ? 'realms' : `${noun}s`)}${tail}`);
   if (trade.length) lines.push(['Trade and slavery', [`${trade.join(', ')}.`]]);
+  const outl = {};
+  for (const e of c.list) if (e.cat === 'lawless') outl[e.sub] = (outl[e.sub] || 0) + 1;
+  const lawless = [['rise', 'band', ' took to the wilds or the sea'], ['hire', 'company', ' hired or licensed'], ['title', 'outlaw or captain', ' earned a title'], ['cleared', 'camp', ' destroyed'], ['betrayal', 'betrayal', ' by hired swords'], ['seize', 'town', ' seized by outlaws'], ['amnesty', 'amnesty', ' offered']]
+    .filter(([k]) => outl[k]).map(([k, noun, tail]) => `${plural(outl[k], noun, k === 'hire' ? 'companies' : k === 'title' ? 'outlaws and captains' : `${noun}s`)}${tail}`);
+  if (lawless.length) lines.push(['Outlaws', [`${lawless.join(', ')}.`]]);
   const arts = {};
   for (const e of c.list) if (e.cat === 'craft' || e.sub === 'schism' || e.sub === 'purge') arts[e.sub] = (arts[e.sub] || 0) + 1;
   const craft = [['mage-rises', 'great mage', ' appeared'], ['mage-dies', 'mage', ' died'], ['working', 'great working', ''], ['surge', 'wild surge', ''], ['defect', 'mage', ' changed masters'], ['witchhunt', 'witch hunt', ''], ['exhaustion', 'realm', ' exhausted its mines and woods'], ['schism', 'schism', ''], ['purge', 'purge', ''], ['darkage', 'seat of learning', ' lost']]
@@ -142,6 +147,11 @@ export function summarize(sim, from, to) {
   if (craft.length) lines.push(['Craft and magic', [`${craft.join(', ')}.`]]);
   const calamity = Object.entries(c.disasters).sort((x, y) => y[1] - x[1]).map(([k, n]) => plural(n, ...(DISASTER[k] || DISASTER.other)));
   if (calamity.length) lines.push(['Calamity', [`${calamity.join(', ')}.`]]);
+  const gb = {};
+  for (const e of c.list) if (e.cat === 'monster' || e.cat === 'diplomacy') gb[`${e.cat}:${e.sub}`] = (gb[`${e.cat}:${e.sub}`] || 0) + 1;
+  const beastLine = [['monster:rampage', 'rampage', ''], ['monster:abduction', 'abduction or hostage death', ''], ['monster:curse', 'curse', ' laid by beasts'], ['monster:bewitch', 'bewitched court', ''], ['monster:theft', 'relic stolen', ' by a storm bird'], ['monster:return', 'beast', ' returned from death'], ['diplomacy:protection', 'protection or hunt-request deal', ''], ['monster:provocation', 'secret provocation', ' of a beast'], ['diplomacy:reparations', 'payment', ' for a beast set loose']]
+    .filter(([k]) => gb[k]).map(([k, noun, tail]) => `${plural(gb[k], noun, k === 'monster:abduction' ? 'abductions or hostage deaths' : k === 'monster:return' ? 'beasts' : k === 'diplomacy:protection' ? 'protection or hunt-request deals' : k === 'diplomacy:reparations' ? 'payments' : `${noun}s`)}${tail}`);
+  if (beastLine.length) lines.push(['Great beasts', [`${beastLine.join(', ')}.`]]);
   const monsters = [];
   if (c.raids) monsters.push(`Great beasts attacked ${plural(c.raids, 'time')}. `);
   if (c.slain.length) monsters.push('Slain: ', ...names(c.slain), '.');

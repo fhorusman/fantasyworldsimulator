@@ -1,7 +1,8 @@
 // The tooltip balloon: a name and a short note for whatever the pointer rests on
 // (press and hold on a touch screen). Words come from the dictionary and the world.
 import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
-import { CATS, RACES, tierName } from '../sim/defs.js';
+const KINDS_LABEL = { bandit: 'Bandit camp', pirate: 'Pirate haven', company: 'Mercenary company' };
+import { CATS, RACES, NATURES, tierName } from '../sim/defs.js';
 import { RESOURCES } from '../gen/features.js';
 import { BIOMES, CELL } from '../gen/constants.js';
 import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
@@ -44,10 +45,14 @@ export function describeItem(sim, item) {
       return note(r.name, r.alive ? `${who ? `${sim.rulerTitle(r)} ${sexSign(who.female)} rules ` : ''}${num(r.population)} people in ${num(r.places)} settlement${r.places === 1 ? '' : 's'}.${who?.traits?.length ? ` Ruler: ${traitNames(who).join(', ').toLowerCase()}.` : ''}` : `Fell in year ${r.fallen}.`, `${r.gov} of the ${RACES[r.race].name}`);
     }
     case 'event': { const e = sim.events[item.id]; return note(e.title, clip(e.text), `Year ${e.year} · ${CATS[e.cat].label}`); }
-    case 'beast': { const b = sim.beasts[item.id]; return note(b.name, b.alive ? `A legendary beast of might ${num(b.power)}. It raids lands within ${num(b.radius * CELL)} km of its lair.` : `Slain by ${b.slainBy || 'persons unknown'}.`, b.label); }
+    case 'beast': { const b = sim.beasts[item.id]; return note(b.name, b.alive ? `A ${NATURES[b.nature].label.toLowerCase()} of might ${num(b.power)}${b.rampage ? ', on a rampage' : ''}. It raids lands within ${num(b.radius * CELL)} km of its lair.` : `Slain by ${b.slainBy || 'persons unknown'}${b.rebirth ? '. It will return.' : '.'}`, b.label); }
     case 'den': { const d = sim.dens[item.id]; return note(d.species.name, d.alive ? `${num(d.pop)} creatures on land that feeds ${num(d.cap)}.${d.pop > d.cap * 1.15 ? ' Overcrowded: a stampede threatens.' : ''}` : 'Wiped out.', `Monster den · ${d.name}`); }
     case 'poi': { const p = feat.pois.find((q) => q.id === item.id); return note(p.name, clip(p.desc), BY_ID.get(`poi-${p.type}`)?.term || cap(p.type.replace(/_/g, ' '))); }
     case 'resource': { const r = feat.resources.find((q) => q.id === item.id); const e = BY_ID.get(`res-${r.kind}`); return note(r.vein || RESOURCES[r.kind].name, e ? e.what : '', RESOURCES[r.kind].name); }
+    case 'band': {
+      const b = sim.bands[item.id];
+      return note(b.name, `${num(b.n)} ${b.kind === 'company' ? 'hired swords' : b.kind === 'pirate' ? 'pirates' : 'bandits'}${b.title ? `, led by ${sim.chars[b.leader].name} ${b.title}` : ''}.${b.holds != null ? ` They hold ${sim.settlements[b.holds].name}.` : ''}${b.contract ? ` Under contract to ${sim.realms[b.contract.realm].name}.` : ''}`, KINDS_LABEL[b.kind]);
+    }
     case 'mage': {
       const c = sim.chars[item.id], r = sim.realms[c.realm];
       return note(mageName(c), `${c.mage.great ? `${powerWord(c.mage.power)} great mage` : 'Apprentice'} in the service of ${r.name}${c.alive ? '' : ', now dead'}.${c.alive && c.mage.great ? ` ${loyaltyWord(c.mage.loyalty)}.` : ''}`, c.mage.great ? 'Mage' : 'Pupil');
@@ -58,6 +63,7 @@ export function describeItem(sim, item) {
       const s = sim.settlements[item.id];
       return note(`${num(s.garrison)} soldiers at ${s.name}`, `It needs about ${num(s.need)} to feel safe. ${STANDS[s.stand] || ''}.`, coverWord(cover(s)));
     }
+    case 'patrol': { const s = sim.settlements[item.id]; return note(`Patrols from ${s.name}`, `Soldiers ride the roads and villages within about 95 km. Raiders strike places they cover far less often and camps near them are worn down.`, 'Patrol'); }
     case 'building': return note(ref.name, clip(ref.desc), 'Notable place');
     case 'micro': return note(ref.name, clip(ref.desc), 'Wayside place');
     default: return null;

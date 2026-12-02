@@ -401,7 +401,7 @@ function mageAid(sim, war, A, D, t, c) {
   return out;
 }
 
-function bleed(sim, realm, dead) {
+export function bleed(sim, realm, dead) {
   if (dead <= 0) return;
   const before = soldiersOf(sim, realm);
   if (realm.race === 'undead') {

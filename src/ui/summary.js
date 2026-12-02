@@ -154,8 +154,8 @@ export function summarize(sim, from, to) {
   if (beastLine.length) lines.push(['Great beasts', [`${beastLine.join(', ')}.`]]);
   const dm = {};
   for (const e of c.list) if (e.cat === 'demon') dm[e.sub] = (dm[e.sub] || 0) + 1;
-  const demonLine = [['birth', 'sovereign', ' born'], ['corruption', 'realm', ' corrupted or taken'], ['assault', 'assault', ' by its host'], ['repelled', 'assault', ' turned back'], ['freed', 'dominion', ' freed'], ['hero-called', 'hero', ' called by the gods'], ['hero-deed', 'heroic deed', ''], ['duel', 'duel', ' with the sovereign'], ['hero-fall', 'hero', ' fell to the dark'], ['fall', 'sovereign', ' slain'], ['coup', 'coup', ' against a tainted ruler']]
-    .filter(([k]) => dm[k]).map(([k, noun, tail]) => `${plural(dm[k], noun, k === 'duel' ? 'duels' : k === 'corruption' ? 'realms' : k === 'freed' ? 'dominions' : `${noun}s`)}${tail}`);
+  const demonLine = [['birth', 'sovereign', ' born'], ['corruption', 'realm', ' corrupted or taken'], ['war', 'front', ' opened by its generals'], ['camp', 'camp', ' made'], ['battle', 'battle', ''], ['cannibal', 'host', ' that ate its own'], ['war-won', 'war', ' won'], ['repelled', 'war', ' lost by its host'], ['freed', 'dominion', ' freed'], ['hero-called', 'hero', ' called by the gods'], ['hero-deed', 'heroic deed', ''], ['duel', 'duel', ' with the sovereign'], ['hero-fall', 'hero', ' fell to the dark'], ['fall', 'sovereign', ' slain'], ['coup', 'coup', ' against a tainted ruler']]
+    .filter(([k]) => dm[k]).map(([k, noun, tail]) => `${plural(dm[k], noun, k === 'duel' ? 'duels' : k === 'war-won' ? 'wars' : k === 'cannibal' ? 'hosts' : k === 'war' ? 'fronts' : k === 'corruption' ? 'realms' : k === 'freed' ? 'dominions' : `${noun}s`)}${tail}`);
   if (demonLine.length) lines.push(['The demon sovereign', [`${demonLine.join(', ')}.`]]);
   const monsters = [];
   if (c.raids) monsters.push(`Great beasts attacked ${plural(c.raids, 'time')}. `);

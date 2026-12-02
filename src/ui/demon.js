@@ -3,7 +3,8 @@
 import { CATS } from '../sim/defs.js';
 import { fullName } from '../sim/realms.js';
 import { REBIRTH } from '../sim/demon.js';
-import { esc, num, link, rows, img, meter } from './html.js';
+import { nameOf, powOf, strength } from '../sim/legion.js';
+import { esc, num, link, rows, img, meter, table } from './html.js';
 
 const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.demon.color });
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
@@ -28,12 +29,14 @@ export function sovereignCard(sim, id) {
       ['Born', `Year ${s.born} <small>${esc(sim.placeName(s.cell ?? 0))}</small>`],
       ['Reign', alive ? `${sim.year - s.born} years and counting` : `${s.died - s.born} years`],
       ['Might', alive ? num(s.power) : num(s.power)],
-      ['Host', alive ? `${num(s.host)} <small>refilled from monsters and the people of its dominions</small>` : ''],
+      ['Host', alive ? `${num(s.host)} <small>of ${num(s.reach || 0)} that the dens and beasts in its reach could field</small>` : ''],
       ['Fame', num(s.fame)],
       ['Dominions', alive ? (doms.length ? listOf(doms.map((r) => link('realm', r.id, r.name))) : 'None yet') : `${s.dominions ?? 0} at the end`],
       ['Generals', alive ? (gens.length ? esc(listOf(gens.slice(0, 6).map((c) => fullName(c)))) : '') : ''],
+      ['Fronts', alive && s.fronts?.length ? listOf(s.fronts.map((f) => `${link('camp', f.id, f.general.name)} <small>against ${esc(sim.realms[f.realm].name)}</small>`)) : alive ? 'None at the moment' : ''],
+      ['In reserve', alive && s.reserve ? esc(compLine(s.reserve)) : ''],
       ['Realms taken', num(s.taken)],
-      ['People eaten', num(s.eaten)], ['People enslaved', num(s.enslaved)], ['Killed in assaults', num(s.killed)],
+      ['People eaten', num(s.eaten)], ['People enslaved', num(s.enslaved)], ['Killed in its wars', num(s.killed)],
       ['Answered by', hero ? link('hero', hero.id, fullName(sim.chars[hero.ch])) : alive ? 'No hero yet: heroes come as its fame grows' : ''],
       ['Slain by', !alive && s.slayer != null ? link('hero', s.slayer, fullName(sim.chars[sim.demon.heroes[s.slayer].ch])) : ''],
       ['Next born', !alive ? `Year ${s.died + REBIRTH}` : ''],
@@ -108,3 +111,31 @@ export function demonMatters(sim) {
   return out;
 }
 const eventSpec = (sym) => ({ t: 'seal', sym, color: CATS.disaster.color });
+
+const compLine = (comp, n = 4) => Object.entries(comp).sort((a, b) => b[1] * powOf(b[0]) - a[1] * powOf(a[0])).slice(0, n).map(([k, c]) => `${num(c)} ${nameOf(k).toLowerCase()}`).join(', ') || 'nothing';
+
+export const frontOf = (sim, id) => {
+  const S = sim.demon?.sovereign;
+  const f = S?.fronts?.find((x) => x.id === +id);
+  return f ? { f, S } : null;
+};
+
+// the card for a camp: the host in it, its commander, what it has done
+export function frontCard(sim, id) {
+  const o = frontOf(sim, id);
+  if (!o) return '<p>This camp has been struck. The host moved on or was destroyed.</p>';
+  const { f, S } = o, r = sim.realms[f.realm];
+  const body = Object.entries(f.army).sort((a, b) => b[1] * powOf(b[0]) - a[1] * powOf(a[0])).map(([k, n]) => [nameOf(k), num(n), num(n * powOf(k))]);
+  return `<header class="card-head">${img({ t: 'badge', sym: 'den', ring: '#6b1030', tint: '#6b1030' }, 54)}<div><h3>Host of ${esc(f.general.name)}</h3><p>${f.state === 'marching' ? 'On the march' : 'In camp'} for ${esc(S.name)} ${esc(S.by)}</p></div></header>`
+    + rows([
+      ['Against', link('realm', r.id, r.name)],
+      ['Commander', esc(f.general.name) + (f.general.warlord ? ' <small>a warlord raised from the host</small>' : '')],
+      ['Strength', num(strength(f.army))],
+      ['Fed', f.starved ? 'Hungry, fighting badly' : f.food > 0 ? 'Fed' : 'Short of food'],
+      ['Battles', `${f.won} won, ${f.lost} lost, ${f.drawn} held off, since year ${f.start}`],
+      ['Places held', String(f.held.length)],
+      ['People eaten', num(f.eaten)],
+      ['Eaten of its own', f.ate ? num(f.ate) : ''],
+      ['Route', f.state === 'marching' ? `${num(f.route.km)} km by ${esc(f.route.how)}` : ''],
+    ]) + table('The host', ['Kind', 'Creatures', 'Strength'], body);
+}

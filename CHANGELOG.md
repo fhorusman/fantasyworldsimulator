@@ -1,5 +1,36 @@
 # Chronicle Atlas: version history
 
+## 1.13.5 (2 Dec 2026) - Legions, generals and camps
+- The sovereign's army is a reserve of creatures, counted by kind (goblins, wolves, trolls, spiders and so on, plus the
+  dark-born it breeds), mustered from the dens in reach. It needs no money: the monsters follow its authority.
+- The sovereign sends several generals to several realms at once (up to four, as its might grows). A general is a corrupted
+  ruler or a warlord raised from the host. Each front takes a share of the reserve, never against a realm it cannot beat.
+- A front marches overland from a camp, by the roads of the realm it attacks when they are faster or by a path of its own across
+  any land, and builds a camp near its target and a new one wherever it moves on. Camps are on the map.
+- Up to three battles a year per front. Defenders use the ordinary modifiers (terrain, walls, wonders, technology, faith, their
+  commander, a great mage) and allies, vassals and overlords come to their aid when they can reach the place.
+- The host eats the townsfolk it beats and those around its camp; when there is nothing left to eat it eats its own weakest
+  and fights worse. A battle card shows the host by kind with the losses, and the defenders and their allies.
+- Apex beasts that follow the sovereign are sent to raze the cities of a realm under attack.
+- When the sovereign falls the creatures go back to their lairs.
+
+## 1.13.4 (2 Dec 2026) - The host is made of monsters
+- The sovereign's host now fills each year toward the strength of the dens and great beasts within 650 km of its seat and
+  dominions (creatures times fighting weight; beasts count half their might). The creatures it musters leave their dens, so
+  clearing dens or slaying beasts nearby starves it. Battles kill monsters for good. People eaten in dominions fatten the
+  nearest dens. The sovereign's card shows the host against what is in reach.
+
+## 1.13.3 (2 Dec 2026) - Held places in the sovereign's colour
+- Places the sovereign's host has taken during a war still under way are painted dark plum on the political map, before
+  the whole realm falls.
+
+## 1.13.2 (2 Dec 2026) - The sovereign goes to war
+- The sovereign now wages real wars. It picks a realm that has not bent the knee, calls a host of monsters from the dens
+  and lairs near its seat, and fights it battle after battle over the years. Each battle is in the chronicle with the
+  monsters named. A won battle takes a place; when the capital or half the lands fall the realm becomes a dominion. A
+  host that is spent withdraws and the realm survives. A ruler who is evil enough may still submit before the first battle.
+- Dominions are painted dark plum on the political map (the sovereign's colour). The sovereign's card shows who it is at war with.
+
 ## 1.13.1 (2 Dec 2026) - Startup fix
 - The page stayed on the loading screen: the layers panel had no legend icon for the bandit and pirate marker group (added
   in 1.11), so start-up threw. Added the icon, show start-up errors on the loading screen, and made `test/guide.mjs` fail

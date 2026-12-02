@@ -1,6 +1,7 @@
 // The chronicle: a journal of ongoing matters, the paged annals, and summaries.
 // Nothing scrolls without end: every list is a short page, and every record can still be reached.
 import { arcanaMatters } from './arcana.js';
+import { tradeMatters } from './trade.js';
 import { canBeForced, cripple, traitNames } from '../sim/rulers.js';
 import { ruledByStrength } from '../sim/tribal.js';
 import { CATS, RACES } from '../sim/defs.js';
@@ -193,6 +194,7 @@ export function matters(sim) {
   }
   out.push(...frontierMatters(sim));
   out.push(...arcanaMatters(sim));
+  out.push(...tradeMatters(sim));
   for (const w of sim.wonders) {
     if (!w.building) continue;
     const v = (sim.year - w.started) / Math.max(1, w.finish - w.started);
@@ -258,6 +260,7 @@ function journal(sim, st) {
     ${group('Pinned', pinned)}
     ${group('Wars', all.filter((m) => m.group === 'Wars' && !st.pins.has(m.key)), 'No war is being fought.')}
     ${group('Threats', all.filter((m) => m.group === 'Threats' && !st.pins.has(m.key)))}
+    ${group('Revolts', all.filter((m) => m.group === 'Revolts' && !st.pins.has(m.key)))}
     ${group('Frontiers', all.filter((m) => m.group === 'Frontiers' && !st.pins.has(m.key)))}
     ${group('Courts', all.filter((m) => m.group === 'Courts' && !st.pins.has(m.key)))}
     ${group('Arcana', all.filter((m) => m.group === 'Arcana' && !st.pins.has(m.key)))}

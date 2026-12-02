@@ -13,8 +13,8 @@ export const ICON_GROUPS = [
   ['wonders', 'Wonders'], ['beasts', 'Legendary beasts'], ['dens', 'Monster dens'], ['magic', 'Magical places'], ['nature', 'Peaks, waters & landforms'],
   ['landmarks', 'Local landmarks'], ['resources', 'Minerals & resources'], ['mana', 'Mana nodes'], ['mages', 'Mages'], ['events', 'Event markers'],
 ];
-export const LAYERS = [['labels', 'Place names'], ['realmNames', 'Realm names'], ['borders', 'Borders'], ['roads', 'Roads & trails'], ['sea', 'Ship lanes'], ['ley', 'Ley lines'], ['art', 'Terrain symbols'], ['rhumb', 'Compass & rhumb lines'], ['garrisons', 'Garrison counts']];
-export const LAYERS_OFF = new Set(['garrisons']); // shown only when asked for
+export const LAYERS = [['labels', 'Place names'], ['realmNames', 'Realm names'], ['borders', 'Borders'], ['roads', 'Roads & trails'], ['sea', 'Ship lanes'], ['trade', 'Trade routes'], ['ley', 'Ley lines'], ['art', 'Terrain symbols'], ['rhumb', 'Compass & rhumb lines'], ['garrisons', 'Garrison counts']];
+export const LAYERS_OFF = new Set(['garrisons', 'trade']); // shown only when asked for
 
 // widest view (km) at which each kind of marker appears
 export const TIER_VIEW = { global: Infinity, city: 3200, town: 1600, ruin: 1200, village: 800, hamlet: 320, local: 80, micro: 12 };
@@ -207,6 +207,27 @@ export function createOverlay(canvas) {
         }
         g.setLineDash([]);
       }
+    }
+
+    // trade routes between realms: the thicker the band, the more goods it carried last year
+    if (layers.trade && sim.routes) {
+      g.lineCap = 'round';
+      for (const r of sim.routes) {
+        if (!(r.value > 0)) continue;
+        const p = r.path;
+        let lo = 1e9, hi = -1e9, lo2 = 1e9, hi2 = -1e9;
+        for (const [x, y] of p) { lo = Math.min(lo, x); hi = Math.max(hi, x); lo2 = Math.min(lo2, y); hi2 = Math.max(hi2, y); }
+        if (hi < viewBox[0] || lo > viewBox[2] || hi2 < viewBox[1] || lo2 > viewBox[3]) continue;
+        g.beginPath();
+        g.moveTo(sx(p[0][0]), sy(p[0][1]));
+        for (let i = 1; i < p.length; i++) g.lineTo(sx(p[i][0]), sy(p[i][1]));
+        trace2('line-trade', p.map(([x, y]) => [sx(x), sy(y)]), 7);
+        g.strokeStyle = night ? 'rgba(90,210,222,0.7)' : 'rgba(15,123,138,0.62)';
+        g.lineWidth = 1.6 + Math.min(7, r.value / 90);
+        g.setLineDash(r.mode === 'sea' ? [10, 6] : []);
+        g.stroke();
+      }
+      g.setLineDash([]); g.lineCap = 'butt';
     }
 
     for (const id of showTown) drawTown(sim, sim.settlements[id], view, sx, sy, kpp, W, H);

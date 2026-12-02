@@ -26,8 +26,8 @@ export const TAXES = [
   { key: 'crushing', label: 'Crushing', rate: 1.75, unrest: 3.8, stores: 0.06, text: 'Nearly double the custom: angry towns, empty granaries and the risk of revolt.' },
 ];
 
-export const INCOME = { tax: 'Taxes', trade: 'Trade', mines: 'Mines', tribute: 'Tribute and reparations', plunder: 'Plunder', ransom: 'Ransoms', slaves: 'Slaves sold', brigands: 'Masked raiders', hire: 'Hired out', loans: 'Borrowed', other: 'Other' };
-export const OUTGO = { army: 'Soldiers’ pay', war: 'War chest', levy: 'Recruiting', navy: 'Fleet', posts: 'Frontier posts', forts: 'Forts and walls', court: 'Court', works: 'Public works', festivals: 'Festivals', gifts: 'Gifts and relief', tribute: 'Tribute and reparations', ransom: 'Ransoms', mercs: 'Hired swords', craft: 'Workshops, lore and mages', interest: 'Interest', repay: 'Debts repaid', plundered: 'Lost to plunder', other: 'Other' };
+export const INCOME = { tax: 'Taxes', trade: 'Trade taxes', tariffs: 'Tariffs', grain: 'Grain sold', levies: 'Guild levies and fines', mines: 'Mines', tribute: 'Tribute and reparations', plunder: 'Plunder', ransom: 'Ransoms', slaves: 'Slaves sold', brigands: 'Masked raiders', hire: 'Hired out', loans: 'Borrowed', other: 'Other' };
+export const OUTGO = { army: 'Soldiers’ pay', war: 'War chest', levy: 'Recruiting', navy: 'Fleet', posts: 'Frontier posts', forts: 'Forts and walls', court: 'Court', works: 'Public works', festivals: 'Festivals', gifts: 'Gifts and relief', tribute: 'Tribute and reparations', grain: 'Grain bought', slaves: 'Slaves bought', ransom: 'Ransoms', mercs: 'Hired swords', craft: 'Workshops, lore and mages', interest: 'Interest', repay: 'Debts repaid', plundered: 'Lost to plunder', other: 'Other' };
 
 // public works, one more level each time a court pays for one
 export const WORKS = ['Granaries', 'Paved roads and bridges', 'Market hall', 'Aqueduct and cisterns', 'Schools and hospices'];
@@ -99,7 +99,7 @@ export const lavishWord = (l) => (l >= 0.7 ? 'Lavish' : l >= 0.45 ? 'Open-handed
 // lenders judge a court by its revenue, its legitimacy and whether it paid them before
 export function creditLimit(realm) {
   if (realm.race === 'undead' || (realm.defaulted != null && realm.defaulted > (realm.bookYear ?? 0) - 30)) return 0;
-  return Math.max(0, (realm.revenue || 0) * 3 * clamp((realm.legitimacy ?? 60) / 70, 0.3, 1.2) * (realm.stability < 25 ? 0.5 : 1));
+  return Math.max(0, (realm.revenue || 0) * 3 * clamp((realm.legitimacy ?? 60) / 70, 0.3, 1.2) * (realm.stability < 25 ? 0.5 : 1) + (realm.guildCredit || 0));
 }
 export const creditRoom = (realm) => Math.max(0, creditLimit(realm) - (realm.debt || 0));
 const interestRate = (sim, realm) => 0.08 + Math.max(0, 60 - realm.legitimacy) * 0.0015 + (has(sim.ruler(realm), 'shrewd') ? -0.02 : 0);
@@ -153,14 +153,14 @@ export function budget(sim) {
       ['war', wars ? (realm.soldiers || 0) * CHEST * price * Math.min(2, wars) : 0],
       ['navy', ports * HULL * price],
       ['posts', (posts * 2 + forts * 3) * price * thrift],
-      ['craft', (places.length * 0.9 * level(realm, TECH) + gifted.reduce((n, c) => n + (c.mage.great ? 7 : 3), 0)) * price],
+      ['craft', (places.length * 0.9 * level(realm, TECH) + gifted.reduce((n, c) => n + (c.mage.great ? 7 : 3), 0)) * price * (1 + (realm.craftDrag || 0))],
       ['court', (4 + places.length * 0.8) * price * (1 + realm.corruption / 100 + lavish * 0.6) - Math.min(0, t.gold)],
       ['interest', realm.debt * interestRate(sim, realm)],
     ];
     realm.upkeep = bills.reduce((a, b) => a + b[1], 0);
     for (const [k, v] of bills) spend(sim, realm, k, v);
     const b = realm.book;
-    realm.revenue = (b.in.tax || 0) + (b.in.trade || 0) + (realm.mined || 0);
+    realm.revenue = (b.in.tax || 0) + (b.in.trade || 0) + (b.in.tariffs || 0) + (b.in.grain || 0) + (realm.mined || 0);
     realm.mined = 0;
 
     // empty coffers: the soldiers go unpaid and the realm suffers for it
@@ -350,15 +350,18 @@ export function slaverChance(sim, A) {
   const soft = has(c, 'merciful') || has(c, 'just') ? 0.15 : 1;
   return clamp((SLAVING[A.race] ?? 0.2) * k * soft * (A.broke ? 1.5 : 1), 0, 0.95);
 }
-// carries off part of a town and sells them; returns what was taken, or null
+// carries off part of a town; the captives become a lot held by the captor (see slavery.js), and the crown
+// is paid a bounty at once. Returns what was taken, or null.
 export function enslave(sim, A, D, t, share) {
-  if (!sim.rng.chance(slaverChance(sim, A)) || t.race === 'undead') return null;
+  if ((A.slavery ?? 'tolerated') === 'banned' || !sim.rng.chance(slaverChance(sim, A)) || t.race === 'undead') return null;
+  if (t.race === 'merfolk' && A.race !== 'merfolk' && !portsOf(sim, A).length) return null; // sea folk cannot be held inland
   const n = Math.round(Math.min(t.pop - 20, t.pop * share));
   if (n < 10) return null;
   t.pop -= n;
-  const gold = earn(sim, A, 'slaves', n * 0.035);
+  const gold = earn(sim, A, 'slaves', n * 0.012);
   A.enslaved = (A.enslaved || 0) + n;
   sim.slavesSold = (sim.slavesSold || 0) + n;
+  (sim.slaves ||= []).push({ id: sim.slaves.length, n, race: t.race, home: D.id, holder: A.id, at: null, taken: sim.year, fresh: true, from: t.id, leader: sim.rng.chance(0.18) });
   if (D.alive) { const g = grievance(sim, D, A, 10 + Math.min(20, n / 200), 'enslaved'); g.year = sim.year; }
   return { n, gold: Math.round(gold) };
 }
@@ -461,5 +464,5 @@ export function warPurse(sim, realm) {
   const need = (realm.soldiers || 0) * CHEST * (realm.price || 1) * 3 + 30;
   const chest = Math.max(0, realm.treasury) + creditRoom(realm);
   const P = prudence(sim, realm);
-  return clamp(1 - P * 0.5 * (1 - Math.min(1, chest / need)), 0.5, 1) * (realm.broke && P >= 0.4 ? 0.75 : 1);
+  return clamp(1 - P * 0.5 * (1 - Math.min(1, chest / need)), 0.5, 1) * (realm.broke && P >= 0.4 ? 0.75 : 1) * (1 - (realm.guildPeace || 0));
 }

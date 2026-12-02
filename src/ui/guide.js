@@ -12,6 +12,7 @@ const SAMPLES = {
   road: '<path d="M2 10H46" stroke="#8a6436" stroke-width="2" stroke-dasharray="6 3"/>',
   trail: '<path d="M2 10H46" stroke="#8a6436" stroke-width="1.6" stroke-dasharray="1.5 3.5"/>',
   sea: '<path d="M2 10H46" stroke="#2f6f8a" stroke-width="1.6" stroke-dasharray="9 6"/>',
+  trade: '<path d="M2 10H46" stroke="#0f7b8a" stroke-width="4.5" stroke-linecap="round" opacity=".75"/>',
   ley: '<path d="M2 10H46" stroke="#9a48d0" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>',
   river: '<path d="M2 12Q14 3 24 10T46 8" stroke="#3f8aa6" stroke-width="2.4" fill="none"/>',
   route: '<circle cx="5" cy="10" r="3.5" fill="#c4321e"/><path d="M5 10H38" stroke="#c4321e" stroke-width="2.6" stroke-dasharray="7 4"/><path d="M47 10l-10-5v10z" fill="#c4321e"/>',

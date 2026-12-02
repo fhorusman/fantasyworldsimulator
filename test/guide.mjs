@@ -27,7 +27,7 @@ for (const k of Object.keys(RESOURCES)) check(BY_ID.has(`res-${k}`), `resource $
 for (const k of Object.keys(APEX)) check(BY_ID.has(`beast-${k}`), `beast ${k}`);
 for (const k of Object.keys(CATS)) check(BY_ID.has(`cat-${k}`), `category ${k}`);
 for (const m of MODES) check(BY_ID.has(`mode-${m}`), `colour mode ${m}`);
-for (const id of ['border', 'frontier', 'seaborder', 'road', 'trail', 'sea', 'ley', 'river', 'route', 'link', 'range', 'rhumb']) check(BY_ID.has(`line-${id}`), `line ${id}`);
+for (const id of ["border", "frontier", "seaborder", "road", "trail", "sea", "ley", "river", "route", "link", "range", "rhumb", "trade"]) check(BY_ID.has(`line-${id}`), `line ${id}`);
 for (const id of ['compass', 'scale', 'ripples', 'wilds', 'cluster', 'style', 'version']) check(BY_ID.has(id), `entry ${id}`);
 const html = guideList('');
 check(!/>undefined<|="undefined"|NaN/.test(html), 'guide draws cleanly');

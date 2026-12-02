@@ -20,6 +20,8 @@ import * as frontiers from './frontiers.js';
 import * as finance from './finance.js';
 import * as crafts from './crafts.js';
 import * as mages from './mages.js';
+import * as trade from './trade.js';
+import * as slavery from './slavery.js';
 
 export class Sim {
   constructor(world, feat) {
@@ -244,6 +246,8 @@ export class Sim {
     settle.harvest(this);
     demography.migrate(this);
     nature.plagues(this);
+    trade.year(this);
+    slavery.year(this);
     finance.budget(this);
     settle.economy(this);
     logistics.navies(this);

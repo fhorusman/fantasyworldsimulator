@@ -2,6 +2,7 @@
 // Nothing scrolls without end: every list is a short page, and every record can still be reached.
 import { arcanaMatters } from './arcana.js';
 import { tradeMatters } from './trade.js';
+import { lawMatters } from './lawless.js';
 import { canBeForced, cripple, traitNames } from '../sim/rulers.js';
 import { ruledByStrength } from '../sim/tribal.js';
 import { CATS, RACES } from '../sim/defs.js';
@@ -54,6 +55,7 @@ export function scopeIds(sim, scope) {
   if (kind === 'settlement') return sim.settlements[id].history;
   if (kind === 'beast') return sim.beasts[id].history;
   if (kind === 'mage') return sim.chars[id].mage?.history || [];
+  if (kind === 'band') return sim.bands[id]?.history || [];
   if (kind === 'den') return sim.dens[id].history || [];
   if (kind === 'event') return sim.events[id].effects;
   if (kind === 'quarrel') { const [, a, b] = scope.split(':').map(Number); return sim.realms[a].history.filter((i) => { const e = sim.events[i]; return (e.sub === 'clash' || e.sub === 'raid') && e.realms.includes(b); }); }
@@ -195,6 +197,7 @@ export function matters(sim) {
   out.push(...frontierMatters(sim));
   out.push(...arcanaMatters(sim));
   out.push(...tradeMatters(sim));
+  out.push(...lawMatters(sim));
   for (const w of sim.wonders) {
     if (!w.building) continue;
     const v = (sim.year - w.started) / Math.max(1, w.finish - w.started);
@@ -261,6 +264,7 @@ function journal(sim, st) {
     ${group('Wars', all.filter((m) => m.group === 'Wars' && !st.pins.has(m.key)), 'No war is being fought.')}
     ${group('Threats', all.filter((m) => m.group === 'Threats' && !st.pins.has(m.key)))}
     ${group('Revolts', all.filter((m) => m.group === 'Revolts' && !st.pins.has(m.key)))}
+    ${group('Outlaws and hired swords', all.filter((m) => m.group === 'Outlaws and hired swords' && !st.pins.has(m.key)))}
     ${group('Frontiers', all.filter((m) => m.group === 'Frontiers' && !st.pins.has(m.key)))}
     ${group('Courts', all.filter((m) => m.group === 'Courts' && !st.pins.has(m.key)))}
     ${group('Arcana', all.filter((m) => m.group === 'Arcana' && !st.pins.has(m.key)))}

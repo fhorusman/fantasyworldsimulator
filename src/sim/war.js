@@ -26,6 +26,7 @@ export function soldiersOf(sim, realm) {
   for (const s of sim.settlements) if (s.state === 'alive' && s.realm === realm.id) n += s.type === 'fort' ? s.pop * 0.55 : hands(s) * mob; // the working age fills the ranks
   if (realm.race === 'undead') return Math.round(n + (realm.risen || 0));
   n *= (0.72 + realm.stability / 320) * (1 - Math.min(0.75, realm.losses)) * (realm.levy ?? 1); // the levy: how many the treasury keeps under arms
+  n += realm.hired || 0; // hired companies (stage 11) fight beside the levy
   if (realm.horde) n *= 1.4;
   return Math.max(0, Math.round(n));
 }

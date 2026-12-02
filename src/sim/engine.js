@@ -22,6 +22,7 @@ import * as crafts from './crafts.js';
 import * as mages from './mages.js';
 import * as trade from './trade.js';
 import * as slavery from './slavery.js';
+import * as lawless from './lawless.js';
 
 export class Sim {
   constructor(world, feat) {
@@ -36,6 +37,7 @@ export class Sim {
     this.gods = [];
     this.religions = [];
     this.dens = [];
+    this.bands = [];
     this.beasts = [];
     this.wars = [];
     this.alliances = [];
@@ -249,6 +251,7 @@ export class Sim {
     trade.year(this);
     slavery.year(this);
     finance.budget(this);
+    lawless.year(this);
     settle.economy(this);
     logistics.navies(this);
     realms.characters(this);

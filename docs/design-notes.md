@@ -1,11 +1,62 @@
-# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.10)
+# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.11)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
-The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 10 are done; stage 11 (mercenaries, pirates, bandits) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
+The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 11 are done; stage 12 (apex monsters) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
 
 ## Version numbers
-Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic, 1.10 goods, trade, guilds and slavery). Set in `src/version.js`; history in `CHANGELOG.md`.
+Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic, 1.10 goods, trade, guilds and slavery, 1.11 mercenaries, pirates and bandits). Set in `src/version.js`; history in `CHANGELOG.md`.
+
+## How stage 11 works (v1.11, `src/sim/lawless.js`, `src/ui/lawless.js`)
+All numbers are tuning choices. `lawless.year` runs right after `finance.budget` in the yearly tick.
+- The armed pool: `people(sim)` counts every band member, every captive in a band and every stray (`realm.strays`).
+  Nobody is made or lost unrecorded; `sim.lawLeak` is the yearly drift (it stays 0) and `sim.lawTally` counts what moved.
+- Desertion: `pressure(sim, realm)` adds unpaid wages (`realm.broke`), a recent defeat, low stability, a harsh or
+  incompetent ruler, war weariness, crushing tax and a low levy. Above 0.12 a share of the army (at most 5% a year)
+  leaves from the working hands of towns with unrest. They wait as strays: 55% join a band of their people within 260 km
+  of the capital; with 55 or more, and while there is room (`capFor`: 4 plus half the living realms), they form a camp,
+  a haven (coastal realms with few ships) or a free company (15%, when any war is on); otherwise about a fifth go home each year.
+- Bands (`sim.bands`): `kind` bandit, pirate or company; `n`, `purse`, `leader` (a character with `role: 'outlaw'`),
+  `renown`, `rank`, `title`, `captives`, `loyalty`, `contract`, `holds`, `history`. A camp stands 20 to 55 km from a
+  troubled town, a haven 6 to 30 km from a port. At most 900 members; members recruit from nearby towns when the purse allows.
+- Raids (`strike`): each year a free band raids with chance 0.12 plus n/900 (at most 0.5), once, or twice when large.
+  Prey are villages and posts within 75 km (bandits) or ports within 170 km (pirates), weighted by how thinly held,
+  how small, whether patrolled and (for pirates) how weak the navy. The fight is a chance of force against guard;
+  a win kills 0.5 to 2% of the people (at most 90), carries off 1.5 to 5% (at most 140) and takes loot. A village left
+  with under 70 people may be emptied with `destroy`. A place is not raided twice in a year (`s.hit`).
+- Patrols: a realm with stability 52 or more, stretch of 1.15 or less and no unpaid bills sends patrols from up to four
+  towns of 1,500 or more people, at 0.45 crowns a base; places within 95 km get `s.patrol = year`, which cuts raids to 30%
+  and gives the guard +40%. Camps within 100 km lose 5 to 14% with chance 0.28 a year.
+- Brakes: camps lose 1.5% a year, and 6.5% when they have robbed little in over six years; the purse is drained;
+  a gentle or lucky ruler may pardon 70% of a camp; the number of camps and havens is capped.
+- Captives (`captives`): held at the band, lose 4% to death and 3% to escape a year, may be ransomed by the home realm
+  (0.15 a head), and after a year are sold to the nearest realm that allows slavery and wants labour (`saleOf`, into
+  `sim.slaves` as a lot with `bandit` set), or freed after six years or when the camp falls.
+- Routes: `risks` gives each route a danger (the nearest unhired bandit or pirate camp, by size and distance from the line
+  between the two capitals, sea routes only by pirates, land by bandits, at most 0.15), kept in `sim.routeRisk`.
+  `trade.flows` adds it to the loss on the road (`riskOf`) and hands half of what is lost to the band (`loot`).
+  An escort (`sim.escorts`) cuts the danger to a fifth.
+- Hiring (`hiring`): realms at war with 200 or more crowns hire a free company (chance 0.3, a careful court needs
+  more in the chest); realms with a camp within 90 km hire a company to clear it every second year; the richer end of a
+  dangerous route hires an escort; a realm at war with a coastal enemy may license pirates as privateers.
+  Contracts: `war` (the company's men join `realm.hired`, read by `soldiersOf`; casualties 3 to 9% a year), `clear`
+  (they fight the camp each year), `escort`, `privateer` (a fifth of loot to the realm).
+- Loyalty (`companyPay`): +3 when paid, -14 when owed, -5 when the employer is losing; below 25 a company turns
+  (`turn`): flees, changes sides, robs the employer or seizes a town. A war contract also has a 2.5% yearly chance (12% more when losing) of turning.
+  Idle companies drain their purse, then turn bandit or pirate (or disband when the cap is full).
+- Titles: `TITLES` by kind and rank (renown 6, 14, 28); a leader's `epithet` (rank 4, `outlaw`) goes into `fullName`
+  and the summaries. A leader dies of age or in a skirmish (0.012 a year for a famous one); a band of 50 or more picks a
+  successor with 60% of the renown.
+- Seizure and founding (`holds`): a band of 110 or more with renown 8 or more may take a weakly held town of an unstable,
+  thin or broke realm (3% a year); a hired company may seize one it was sent to guard. The old owner retakes it with a
+  chance that follows its soldiers and stability. After eight years, with a rank of 2 or more, 300 or more men, loyalty 55
+  or more and a weak owner, the leader proclaims a realm (`proclaim`): the men settle in the town, up to three weakly held
+  places nearby rally to the banner, the old owner is shaken and truces run for 5 years (9 for the old owner), and
+  the realm carries `usurper` (year) and `foundedBy`, which feed the cause of war `usurper`.
+- Interface: map group "Bandits, pirates & companies" (`bands`), a "Patrols" layer, `bandCard`, `lawCard`, `lawRow` and
+  `lawMatters` in `src/ui/lawless.js`, event category `lawless`, journal group "Outlaws and hired swords", an "Outlaws" line
+  in summaries, and a guide section.
+- Test hooks: `sim.lawTally`, `sim.lawLeak`, `sim.bands`, `sim.routeRisk`, `sim.escorts`.
 
 ## How stage 10 works (v1.10, `src/sim/trade.js`, `src/sim/slavery.js`, `src/ui/trade.js`)
 All numbers are tuning choices. In the yearly tick, `trade.year` and `slavery.year` run after the harvest and before `finance.budget`.
@@ -171,6 +222,8 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - `node test/peoples.mjs [seeds] [years]` (age groups, racism, minorities, growth by lifespan and brood)
 - `node test/craft.mjs [years] [seeds]` (forced-corner worlds differ; 3 to 8 great mages; every crisis occurs; about 6 minutes)
 - `node test/economy.mjs [seeds] [years]` (the purse follows the ruler; every new income occurs; about 2 minutes)
+- `node test/lawless.mjs [seeds] [years]` (desertion, bandits, pirates, patrols, captives, hired swords, escorts, titles, founding; about 4 minutes for three worlds of 500 years)
+- `node test/trade.mjs [seeds] [years]` (goods, trade, tariffs, grain, guilds, slavery, revolts; about 3 minutes)
 - `node test/reach.mjs` (no event links peoples who cannot reach each other)
 - `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs [seeds] [years] [--quiet]` (event details; causes of war, succession paths and late-war balance; about 4 minutes)
 - `node test/frontiers.cjs [phone]`, `node test/court.cjs [phone]`, `node test/journal.cjs [phone]`, `node test/people.cjs [phone]`, `node test/ui.cjs [phone]`, `node test/mouse.cjs` (browser tests, need Playwright)

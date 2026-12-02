@@ -11,10 +11,10 @@ import { createRouter } from './routes.js';
 export const ICON_GROUPS = [
   ['capitals', 'Capitals'], ['cities', 'Cities'], ['towns', 'Towns'], ['forts', 'Forts'], ['posts', 'Frontier posts'], ['villages', 'Villages & hamlets'], ['ruins', 'Ruins'],
   ['wonders', 'Wonders'], ['beasts', 'Legendary beasts'], ['dens', 'Monster dens'], ['magic', 'Magical places'], ['nature', 'Peaks, waters & landforms'],
-  ['landmarks', 'Local landmarks'], ['resources', 'Minerals & resources'], ['mana', 'Mana nodes'], ['mages', 'Mages'], ['events', 'Event markers'],
+  ['landmarks', 'Local landmarks'], ['resources', 'Minerals & resources'], ['mana', 'Mana nodes'], ['mages', 'Mages'], ['bands', 'Bandits, pirates & companies'], ['events', 'Event markers'],
 ];
-export const LAYERS = [['labels', 'Place names'], ['realmNames', 'Realm names'], ['borders', 'Borders'], ['roads', 'Roads & trails'], ['sea', 'Ship lanes'], ['trade', 'Trade routes'], ['ley', 'Ley lines'], ['art', 'Terrain symbols'], ['rhumb', 'Compass & rhumb lines'], ['garrisons', 'Garrison counts']];
-export const LAYERS_OFF = new Set(['garrisons', 'trade']); // shown only when asked for
+export const LAYERS = [['patrols', 'Patrols'], ['labels', 'Place names'], ['realmNames', 'Realm names'], ['borders', 'Borders'], ['roads', 'Roads & trails'], ['sea', 'Ship lanes'], ['trade', 'Trade routes'], ['ley', 'Ley lines'], ['art', 'Terrain symbols'], ['rhumb', 'Compass & rhumb lines'], ['garrisons', 'Garrison counts']];
+export const LAYERS_OFF = new Set(['garrisons', 'trade', 'patrols']); // shown only when asked for
 
 // widest view (km) at which each kind of marker appears
 export const TIER_VIEW = { global: Infinity, city: 3200, town: 1600, ruin: 1200, village: 800, hamlet: 320, local: 80, micro: 12 };
@@ -83,6 +83,11 @@ export function createOverlay(canvas) {
       const n = lodged.get(s.id) || 0; lodged.set(s.id, n + 1);
       const R = townRadius(s), great = c.mage.great;
       dynItems.push({ kind: 'mage', id: c.id, ref: c, x: s.x - R * (0.55 + n * 0.45), y: s.y - R * 0.45, anchor: s, group: 'mages', maxV: great ? Infinity : TIER_VIEW.town, prio: great ? 93 : 33, size: great ? 27 : 20, spec: { t: 'badge', sym: 'wand', ring: great ? '#c99a1e' : '#6b2f9c', tint: '#7c3aa8' }, name: mageName(c) });
+    }
+    for (const b of sim.bands || []) {
+      if (b.state !== 'active') continue;
+      const tint = { bandit: '#7a4a2a', pirate: '#2a4a6a', company: '#8a6a1a' }[b.kind];
+      dynItems.push({ kind: 'band', id: b.id, ref: b, x: b.x, y: b.y, group: 'bands', maxV: b.rank >= 1 || b.holds != null ? TIER_VIEW.city : TIER_VIEW.village, prio: 40 + b.rank * 10, size: 24, spec: { t: 'badge', sym: { bandit: 'mask', pirate: 'skull', company: 'swords' }[b.kind], ring: tint, tint }, name: b.name });
     }
     for (const b of sim.beasts) if (b.alive) dynItems.push({ kind: 'beast', id: b.id, ref: b, x: b.x, y: b.y, group: 'beasts', maxV: Infinity, prio: 92, size: 36, spec: { t: 'badge', sym: b.kind, ring: '#8a1f14', tint: { dragon: '#b32a1a', frostwyrm: '#3f86b8', kraken: '#5a3a8a', behemoth: '#6a4a2a', tyrant: '#b07a2a', hydra: '#3f7a4a' }[b.kind] }, name: b.name });
     for (const d of sim.dens) if (d.alive) dynItems.push({ kind: 'den', id: d.id, ref: d, x: d.x, y: d.y, group: 'dens', maxV: TIER_VIEW.village, prio: 28, size: 22, spec: { t: 'badge', sym: 'den', ring: '#7a2a1a' }, name: `${d.species.name} (${d.name})` });
@@ -387,6 +392,20 @@ export function createOverlay(canvas) {
     if (layers.garrisons) for (const n of placed) {
       const s = n.it.ref;
       if (n.it.kind === 'settlement' && s.state === 'alive' && s.garrison != null && s.need) watch(n.X, n.Y + n.it.size / 2 + 5, s);
+    }
+
+    // soldiers on patrol: a small green tag under each base
+    if (layers.patrols) for (const n of placed) {
+      const s = n.it.ref;
+      if (n.it.kind === 'settlement' && s.state === 'alive' && s.patrolYear === sim.year) {
+        const X = n.X, Y = n.Y + n.it.size / 2 + 6;
+        g.font = '700 10px system-ui, sans-serif';
+        const w = g.measureText('patrol').width + 12;
+        claim(X - w / 2, Y - 8, X + w / 2, Y + 8);
+        g.beginPath(); g.roundRect(X - w / 2, Y - 7.5, w, 15, 4); g.fillStyle = '#2f5a34'; g.fill(); g.strokeStyle = '#f5e8c8'; g.lineWidth = 1; g.stroke();
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6de'; g.fillText('patrol', X, Y + 0.5);
+        notes.push({ x: X, y: Y, w, h: 15, item: { kind: 'patrol', id: s.id, ref: s, x: s.x, y: s.y, name: s.name } });
+      }
     }
 
     // names beside symbols

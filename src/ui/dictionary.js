@@ -13,6 +13,7 @@ import { GOODS, DUTIES } from '../sim/trade.js';
 import { LAWS, REVOLTS, CONDITIONS } from '../sim/slavery.js';
 import { CORNERS, MIXES, RACE_PULL, CRISIS_FROM } from '../sim/crafts.js';
 import { MIN_GREAT, MAX_GREAT, HOW_FAR } from '../sim/mages.js';
+import { KINDS, WAGE, TITLES } from '../sim/lawless.js';
 
 const badge = (sym, ring = '#6b5636', tint) => ({ t: 'badge', sym, ring, ...(tint ? { tint } : {}) });
 const town = (tier, kind = 'town', color = '#b5432f') => ({ t: 'settlement', race: 'human', tier, kind, color });
@@ -257,6 +258,21 @@ export const SECTIONS = [
     ...Object.entries(REVOLTS).map(([k, r]) => E(`revolt-${k}`, r.label, r.text, `Modelled on ${r.model}.`, { icon: seal('fist', '#0f7b8a'), match: [r.label.toLowerCase()] })),
   ] },
 
+  { id: 'lawless', title: 'Bandits, pirates and hired swords', entries: [
+    E('desertion', 'Desertion', 'Soldiers leave the ranks when they are unpaid, beaten, hungry, ruled harshly or the realm is unsteady.', 'Deserters leave their town’s working hands, so the army shrinks. They wander as strays, join a camp or haven nearby, band together into a new one, or give up and go home within a few years. Nobody is made or counted twice.', { match: ['desert', 'deserters wandering', 'pressure to desert', 'strays'] }),
+    E('band', 'Bandits, pirates and companies', 'Armed bands outside the law or for hire: bandit camps in the wilds, pirate havens on the coast and mercenary companies.', 'Each has a named leader, members, a purse, renown and a leader’s title once famous. Bands raid, are hired, are hunted by patrols and hired swords, and are wiped out or pardoned. Select one to read its story.', { icon: badge('mask', '#7a4a2a', '#7a4a2a'), group: 'bands', match: ['camps and havens near its land', 'bands'] }),
+    E('bandit-camp', 'Bandit camp', `A band of deserters in the wilds. It raids small villages and posts within about ${KINDS.bandit.reach} km and caravans on nearby roads.`, 'Rises where stability is low, wages unpaid or the army thin. Poorly held places are raided first. Camps shrink when little is left to rob, villages raise militias, and a gentle ruler may offer amnesty.', { icon: badge('mask', '#7a4a2a', '#7a4a2a'), syms: [], match: ['bandit camp', 'bandits'] }),
+    E('pirate-haven', 'Pirate haven', `A hidden cove where pirates gather. They raid coastal villages and fishing ports within about ${KINDS.pirate.reach} km and ships on the sea lanes.`, 'Strong at coasts with rich shipping and weak navies. A realm with many ships is raided far less.', { icon: badge('skull', '#2a4a6a', '#2a4a6a'), match: ['pirate haven', 'pirates'] }),
+    E('mercenaries', 'Mercenary company', `Soldiers for hire, led by a named captain. A realm at war pays about ${(WAGE * 1000).toFixed(0)} crowns a year for each thousand swords.`, 'They add strength to the army while paid. Loyalty falls with unpaid wages and bad odds: a company may flee, change sides, rob its employer, or seize a town. A company with no work and an empty purse turns bandit or pirate.', { icon: badge('swords', '#8a6a1a', '#8a6a1a'), match: ['mercenaries', 'hired swords', 'sell-swords', 'free company', 'mercenaries in the ranks'] }),
+    E('escort', 'Escorts', 'Realms and merchants hire companies to guard dangerous trade routes.', 'Bandits and pirates near a route take a share of the goods that pass. A guarded route loses far less, and the fee comes from the realm that pays.', { match: ['escorts', 'guarding'] }),
+    E('privateer', 'Privateers', 'A realm at war licenses pirates to prey on its enemy’s ships and harbours.', 'The pirates pass part of their loot to the realm. Some keep raiding after the peace, and the harmed realm holds it against the one that licensed them.', { match: ['privateers', 'letter of marque'] }),
+    E('patrol', 'Patrols', 'A stable realm with soldiers to spare and money in the treasury sends them out along roads and coasts from its larger towns.', 'Places near a patrol are raided far less, and camps near one are worn down. Patrol soldiers are counted in garrisons and cost a little extra. An unstable or over-stretched realm calls them back. Switch on “Patrols” under Layers to see where they ride.', { match: ['soldiers on patrol', 'patrolled', 'patrol'] }),
+    E('captives-band', 'Captives of bandits', 'People carried off from raided villages and held at a camp or haven.', 'Sold through the slave trade to a realm that tolerates it and needs labour, ransomed by their home realm, freed when the camp falls, or escaped. Realms that ban slavery buy none.', { match: ['captives held', 'carried off'] }),
+    E('outlaw-title', 'Titles of outlaws and captains', `Fame earns a leader a title in the tavern songs, such as ${TITLES.bandit[1].names[0]}, ${TITLES.pirate[1].names[0]} or ${TITLES.company[1].names[0]}.`, 'Renown comes from raids, convoys, battles won and betrayals. The title becomes part of the leader’s name in the chronicle and the summaries.', { match: ['known as', 'known from now as'] }),
+    E('seized-town', 'A town held by outlaws', 'A large band can take a weakly held town, from a realm that is unstable, unpaid or thinly garrisoned.', 'The old owner tries to win it back. If a titled captain with a large, loyal band holds it for years while the old owner is weak, a new realm may be proclaimed. This is rare.', { match: ['held by outlaws', 'holds a town'] }),
+    E('usurper', 'Realm of a captain', 'A realm founded by a mercenary captain, bandit chief or pirate lord.', 'Neighbours and the old owner may call it unlawful and give it a cause of war for about forty years. Many fall early; a few last for generations.', { match: ['realm of a captain', 'usurper'] }),
+  ] },
+
   { id: 'land', title: 'Land, nature and disaster', entries: [
     E('biome', 'Biome', 'A kind of country, such as taiga, steppe or rainforest.', 'Sets the food each people can draw from it and the speed of travel.'),
     E('claimed', 'Claimed land and wilds', 'Claimed land belongs to a realm; wilds belong to no one.', '', { match: ['claimed by', 'unclaimed'] }),
@@ -323,6 +339,7 @@ export const SECTIONS = [
     cat('craft', 'Mages rising, working, defecting and dying; wild surges, exhausted mines, scattered learning and sudden turns of policy.', 'Holy wars are filed under War, and schisms and purges under Faith.', 'wand'),
     cat('settlement', 'Towns founded, grown, emptied or resettled.', '', 'home'),
     cat('trade', 'Merchants, grain sales, salt shortages, guilds and heresy trials, embargoes, the slave trade, ransoms of the enslaved, slavery laws and slave revolts.', 'Revolts that are still going on appear in the journal under Revolts.', 'chain'),
+    cat('lawless', 'Deserters, bandit camps, pirate havens, patrols, hired companies, titles of famous outlaws and captains, and the rare realm that one of them founds.', '', 'camp'),
     cat('economy', 'Money matters: crushing taxes, empty treasuries, debased coin, ransoms, great festivals and works, and raiders in a ruler’s secret pay.', '', 'coins'),
     E('causes', 'Caused by and Led to', 'Links between records: what brought an event about and what followed.', 'History is a chain of causes; follow it in either direction.', { match: ['caused by', 'led to'] }),
     E('markers', 'Event markers', 'Round seals on the map showing where recent things happened.', 'Choose how many years and which kinds under Layers.', { icon: seal('swords'), group: 'events', match: ['event markers', 'event markers on the map'] }),

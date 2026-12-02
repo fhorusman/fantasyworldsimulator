@@ -1,9 +1,9 @@
-# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.10)
+# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.11)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
-Source: https://github.com/fhorusman/fantasyworldsimulator. Version 1.9 was merged into `main` on 1 Dec 2026 (pull request #2).
-Version 1.10 is on branch `feat/v1.10-trade-slavery`, tagged `v1.10` locally. Until its pull request is merged, `main`
-holds 1.9, so check this before starting stage 11.
+Source: https://github.com/fhorusman/fantasyworldsimulator. Version 1.10 was merged into `main` on 2 Dec 2026 (pull request #3).
+Version 1.11 is on branch `feat/v1.11-lawless`, tagged `v1.11` locally. Until its pull request is merged, `main`
+holds 1.10, so check this before starting stage 12.
 
 ## How to resume
 Say "continue with stage N". `CLAUDE.md` gives the commands and rules. One stage per session, to stay within the usage limit.
@@ -36,8 +36,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 8 | Economy: taxes, upkeep, debt, plunder, ransom | 4, 5 | 1.8 | Done |
 | 9 | Technology, faith and magic | 8 | 1.9 | Done |
 | 10 | Goods, trade, guilds, slavery | 8, 9 | 1.10 | Done |
-| 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | Next |
-| 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | To do |
+| 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | Done |
+| 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | Next |
 | 13 | Demon king and global disasters | 5, 12 | 1.13 | To do |
 | 14 | Biographies, wonders, final balance | 4, 9, 12, 13 | 1.14 | To do |
 
@@ -325,7 +325,7 @@ legends (stage 14).
   slaves are traded between realms; slavery and revolts occur and are recorded; revolts are more
   frequent where more of the conditions hold.
 
-## Stage 11 - Hired and lawless
+## Stage 11 - Hired and lawless (done, v1.11)
 - [A] Mercenaries: paid for with money, low loyalty, flee or betray when losing.
 - [A] Pirates and bandits (prey on trade routes and weak garrisons).
 - [E] Soldiers can decide to desert and end up joining them.
@@ -818,6 +818,73 @@ For stage 11:
 - Captives from bandits and pirates should enter `sim.slaves` as lots: `{ n, race, home, holder, at: null, taken, fresh,
   from, leader }`; `slavery.year` then sells, ransoms and frees them under the same rules. Banned realms buy none.
 - `realm.slavery`, `realm.labourWant`, `heldBy` and `lotsOf` (`src/sim/slavery.js`) say who wants labour.
+
+## State after stage 11
+Built in v1.11 (`src/sim/lawless.js`, `src/ui/lawless.js`). Details in `docs/design-notes.md`.
+
+Measured with `node test/lawless.mjs 42,99,5 500` (3 worlds of 500 years; every check passes):
+
+| Measure | Result |
+|---|---|
+| Desertion | 806,000 left the ranks (towns' working hands); 663,000 drifted home, 113,000 joined existing bands, 189,000 formed new ones |
+| Bands formed | 485 bandit camps, 26 pirate havens, 169 mercenary companies (more pirates come from companies that turn to the sea) |
+| Raids that struck | 2,927 on land, 332 by sea; 5,219 beaten off. 186,000 villagers killed, 343,000 carried off |
+| Raids per 1,000 place-years | unstable realms 29.1 against stable 6.9; thinly held places 21.6 against well held 15.6; patrolled 5.1 against open 8.1 |
+| Captives (343,000) | 185,000 sold through the stage 10 trade, 51,000 ransomed, 29,000 freed, 27,000 escaped, the rest died |
+| Hired swords | 97 war contracts, 84 contracts to clear camps (75 camps destroyed), 72 escort contracts, 5 privateer licences |
+| Betrayals and flights | 14 records of a company leaving, changing sides or robbing its employer |
+| Titles | 196 earned and recorded |
+| Seized and founded | 26 towns seized, 15 retaken; 3 realms founded (2 pirate lords, 1 bandit chief) lasting 19, 41 and 58 years |
+| Conservation | people drift 0 (towns, strays, band members, captives, lots, rebels); goods on routes gap 1e-11; garrisons plus field army equal the army |
+
+Balance over 5 worlds, 500 years (1.10 in brackets), measured before the last small tuning: wars 371 (346),
+events 12,632 (11,234), settlements 474 (489), population 4.23 million (4.59), stability 52.5 (53), living realms 31 (27).
+About 7% of the records are new (kind "Bandits, pirates & hired swords"). Speed: 85 against 65 ms a year in one world
+(seed 42, 300 years), about 30% slower. `lawless.js` itself is about 2% of the time in a profile; the rest comes from a
+busier history (that world ended with 48 living realms against 32). Not yet checked on other seeds.
+
+`test/economy.mjs` with its default seeds failed once on "careless courts go broke far more often than careful ones"
+(5.6% against 4.8%, ratio 1.17). On other seeds (3, 5, 11; 400 years) it passes both here (ratio 1.8) and on 1.10 (1.5):
+the check is noisy around its 1.5 limit. A careful court now also refuses to borrow for hired swords.
+
+Differences from the plan:
+- Captives of bandits and pirates are sold only to realms whose law allows it and that want labour; banned realms
+  buy none (the stage 10 rule), so nothing is smuggled into them.
+- A company's pay is a yearly wage (0.045 a man) for war and camp-clearing; escorts are paid a one-off fee out of the
+  richer end of the route; privateers pay a fifth of their loot to the realm that licensed them. The escort fee does not
+  raise prices.
+- Hired companies add their men to the realm's soldiers (`realm.hired`, read in `soldiersOf`), so they count in
+  garrisons plus field army; they also draw the ordinary soldier's pay, so a hired company is expensive.
+- Bands are not individual caravans or ships: danger is a share of each trade route's loss (`riskOf` in
+  `src/sim/lawless.js`, read by `flows` in `src/sim/trade.js`), taken by the nearest band.
+- Settlements taken by deserted armies when a realm falls are not turned into bands; deserters come only from the
+  pressure to desert. Disbanded soldiers do not appear after a peace.
+- Mercenary captains, chiefs and pirate lords are characters with `role: 'outlaw'`; their titles are a rank-4 epithet,
+  so a founder keeps the title as a ruler. Outlaws' titles are in `TITLES` (`src/sim/lawless.js`).
+- Founding takes: a title of rank 2 or more, 300 or more men, loyalty 55 or more, eight years holding a seized
+  town, and an owner that is unstable or has fewer than twelve soldiers per band member. Up to three weakly held places
+  nearby rally to the banner, and the neighbours wait five years (the old owner nine) before a war can start.
+- The new cause of war `usurper` (against a realm founded by outlaws, for 40 years) was added but never came up in the
+  test worlds; those realms fell to ordinary wars first.
+- The historical reading listed under "To research" (Carthage's Mercenary War, the Catalan Company, the free companies,
+  Pompey and the Cilician pirates) was not done; the design rests on general knowledge only.
+- Browser checks were not run (Playwright could not be installed in this session). The page builds and
+  `test/guide.mjs` (dictionary, tooltips, summaries) passes.
+
+Open points:
+- Realms founded by captains are fragile (none lasted 60 years in these worlds). Raise their start (more places,
+  a treasury, a fleet) or lengthen the truce if they should often last.
+- Betrayals, privateers and flights are rare (14, 5 and 5 in three worlds); hiring for war happens six or seven
+  times a century per world. Raise the hiring chance in `hiring` if companies should matter more.
+- Bandit raids carry off about 340,000 people in three worlds, as many as the whole stage 10 war slave trade there.
+  Lower the share in `strike` if the slave market looks flooded.
+- Stage 5 raids (`war.raid`) and bandit raids both strike places, though a place is not hit twice in a year by bandits
+  (`s.hit`); monster and soldier raids do not set `s.hit` yet.
+- Late-war balance still reports FAIL in `test/audit.mjs`, as in 1.8.1 to 1.10. Not re-run this stage.
+
+For stage 12: `sim.bands`, `s.hit`, `s.occupied` and `realm.strays` are the new state. Provoked beast rampages can reuse
+`strike`'s way of emptying a village with `destroy`; hired companies (`b.contract.kind === 'clear'`) can be given a
+beast as a target the way they are given a camp.
 
 ## Sources for the stage 10 design
 Read as search excerpts and one online book review; the books named were not read.

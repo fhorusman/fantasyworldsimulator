@@ -1,5 +1,30 @@
 # Chronicle Atlas: version history
 
+## 1.11 (2 Dec 2026) - Hired and lawless
+- Soldiers desert when they are unpaid, beaten, hungry, taxed or ruled harshly, or when the realm is unsteady. Deserters
+  wander as strays, join a camp or haven nearby, form a new one, or go home. People move between counts and are never
+  made or counted twice.
+- Bandit camps rise in unstable, thinly held lands and raid small villages and posts. Pirate havens rise on coasts with
+  weak navies and raid coastal villages. Raids take loot, kill some and carry others off as captives; a village raided
+  too often can be emptied. Camps shrink when there is little left to rob, and a gentle ruler may offer amnesty.
+- Stable realms with soldiers and money to spare send patrols from their larger towns. Places near a patrol are raided
+  far less and camps near one are worn down. Unstable, over-stretched or broke realms call them back.
+- Captives are held at the camp, then sold through the stage 10 slave trade to realms that allow it and want labour,
+  ransomed by their home realm, freed when the camp falls, or escape.
+- Bandits and pirates near a trade route take a share of what travels it (and the loot); a guarded route loses a fifth
+  as much.
+- Mercenary companies with a named captain are hired for war (their men fight beside the levy), to clear camps and to
+  escort caravans; pirates are licensed as privateers. Loyalty falls with unpaid wages and bad odds: a company may flee,
+  change sides, rob its employer or seize a town. A company without work turns bandit or pirate.
+- Famous captains, bandit chiefs and pirate lords earn titles ("the Wolf of the Road", "the Golden Sword", "the Drowned
+  King") that go into the chronicle and summaries. Bands can seize weakly held towns; the old owner tries to retake them.
+  Rarely, a titled leader who has held a town for years proclaims a realm. New cause of war: an unlawful realm.
+- On the page: bands on the map (bandit mask, pirate skull, company swords), a "Patrols" layer (off until asked for),
+  an "Order and the lawless" block on realm cards, order on town cards, a band card, an "Outlaws and hired swords"
+  group in the journal, a "Bandits, pirates & hired swords" record category, an "Outlaws" line in summaries and a
+  guide section.
+- New check: `node test/lawless.mjs [seeds] [years]`. Browser checks were not run this stage.
+
 ## 1.10 (2 Dec 2026) - Goods, trade, guilds and slavery
 - Each town now makes goods from its land, workers and the three crafts: fish, salt, timber, hides and wool,
   horses, metals and luxuries. Inland realms make no sea fish and get salt only from salt mines; a realm short of

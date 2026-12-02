@@ -77,3 +77,14 @@ for (const seed of [4242, 777]) {
 }
 console.log(`${ENTRIES.length} dictionary entries; failures: ${fails}`);
 process.exit(fails ? 1 : 0);
+
+// every marker group needs a legend icon in app.js (a missing one stops the page starting)
+{
+  const { ICON_GROUPS } = await import('../src/render/overlay.js');
+  const fs = await import('fs');
+  const src = fs.readFileSync(new URL('../src/ui/app.js', import.meta.url), 'utf8');
+  const blk = src.slice(src.indexOf('const GROUP_ICONS'), src.indexOf('let world'));
+  const have = [...blk.matchAll(/(?:^|[ ,{])([a-z]+): \{ t:/gm)].map((m) => m[1]);
+  const lost = ICON_GROUPS.map((g) => g[0]).filter((k) => !have.includes(k));
+  if (lost.length) { console.log(`FAIL: marker groups without a legend icon: ${lost.join(', ')}`); process.exitCode = 1; }
+}

@@ -1,5 +1,10 @@
 # Chronicle Atlas: version history
 
+## 1.13.1 (2 Dec 2026) - Startup fix
+- The page stayed on the loading screen: the layers panel had no legend icon for the bandit and pirate marker group (added
+  in 1.11), so start-up threw. Added the icon, show start-up errors on the loading screen, and made `test/guide.mjs` fail
+  when a marker group lacks a legend icon.
+
 ## 1.13 (2 Dec 2026) - Demon sovereign and calamities
 - A unique demon king or queen (the sovereign): first born in year 100, the next 100 years after a hero slays it.
   Very aggressive: it assaults realms with a host of monsters, refilled from the beasts, and never makes peace.

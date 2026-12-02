@@ -1070,8 +1070,8 @@ Open points:
 - The unclaimed share at year 500 is a coarse snapshot: three worlds gave different answers from five, since histories diverge.
   Settler peoples claim more in every case, but the share left in reach did not fall for humans, elves, dwarves and fae (small
   areas, a few dozen cells). It did fall for lizardfolk, birdmen, merfolk and gnomes.
-- Orcs claimed about a third less than in 1.14 (the table gives them 0.7 of the base chance unless driven), so "stay mostly unchanged"
-  is not met for them; raise `claim` for orc to about 0.95 if that matters. Beastmen are unchanged.
+- Orcs claim about a third less than in 1.14 (0.7 of the base chance unless driven). Decided 2 Dec: orcs prefer to conquer than to
+  claim, so this stays; their unclaimed share is not a goal. Beastmen are unchanged.
 - Humans and gnomes are less held back when over-stretched, which may raise raids on their frontier posts a little; not measured separately.
 - Browser checks (Playwright) were not run.
 

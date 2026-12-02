@@ -39,6 +39,7 @@ All numbers are tuning choices.
   within `far` of the capital, over half the grid points or six, whichever is more. It multiplies the wish for a conquest motive that
   is not free, not lawful and not hunger. Humans 0.5, gnomes 0.55, elves 0.7, dwarves 0.7, fae 0.75, lizardfolk 0.75, merfolk 0.8,
   birdmen 0.85, orcs and beastmen none.
+- Orcs and beastmen: `claim` 0.7 and `driven`. Decided 2 Dec: orcs prefer to conquer than to claim, so a lower orc claim rate is intended.
 - `realm.room` and `realm.roomYear` cache the count for three years. It uses no random numbers.
 
 ## How stage 12 works (v1.12, `src/sim/apex.js`, `src/sim/monsters.js`, `src/ui/apex.js`)

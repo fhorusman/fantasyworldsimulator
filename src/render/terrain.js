@@ -444,8 +444,8 @@ export function createTerrain() {
       }
     }
     // places the sovereign's host has taken in a war still under way are painted in its colour
-    const held = new Set(), W = sim.demon?.sovereign?.war;
-    if (W) for (const id of W.held) {
+    const held = new Set();
+    for (const W of sim.demon?.sovereign?.fronts || []) for (const id of W.held) {
       const s = sim.settlements[id]; if (!s) continue;
       const cx = s.cell % GW, cy = (s.cell / GW) | 0, R = 4;
       for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {

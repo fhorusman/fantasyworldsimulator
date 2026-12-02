@@ -1,5 +1,19 @@
 # Chronicle Atlas: version history
 
+## 1.13.5 (2 Dec 2026) - Legions, generals and camps
+- The sovereign's army is a reserve of creatures, counted by kind (goblins, wolves, trolls, spiders and so on, plus the
+  dark-born it breeds), mustered from the dens in reach. It needs no money: the monsters follow its authority.
+- The sovereign sends several generals to several realms at once (up to four, as its might grows). A general is a corrupted
+  ruler or a warlord raised from the host. Each front takes a share of the reserve, never against a realm it cannot beat.
+- A front marches overland from a camp, by the roads of the realm it attacks when they are faster or by a path of its own across
+  any land, and builds a camp near its target and a new one wherever it moves on. Camps are on the map.
+- Up to three battles a year per front. Defenders use the ordinary modifiers (terrain, walls, wonders, technology, faith, their
+  commander, a great mage) and allies, vassals and overlords come to their aid when they can reach the place.
+- The host eats the townsfolk it beats and those around its camp; when there is nothing left to eat it eats its own weakest
+  and fights worse. A battle card shows the host by kind with the losses, and the defenders and their allies.
+- Apex beasts that follow the sovereign are sent to raze the cities of a realm under attack.
+- When the sovereign falls the creatures go back to their lairs.
+
 ## 1.13.4 (2 Dec 2026) - The host is made of monsters
 - The sovereign's host now fills each year toward the strength of the dens and great beasts within 650 km of its seat and
   dominions (creatures times fighting weight; beasts count half their might). The creatures it musters leave their dens, so

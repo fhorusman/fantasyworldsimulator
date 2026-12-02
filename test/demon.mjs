@@ -12,7 +12,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 const T = {}, C = {}; let sovereigns = [], heroes = [], simultaneous = 0, firstBirthOk = true, gapOk = true, drift = 0;
 let dominionYears = 0, evilCorrupt = 0, goodCorrupt = 0, evilExposed = 0, goodExposed = 0;
 const greats = [], fires = [], depthsSeen = {}; let stigmaMax = 0, stigmaLate = 0, willingStigma = [], forcedStigma = [];
-const recover = []; const kinds = {};
+let mixed = 0, allied = 0, mages = 0, repeatYears = 0, multiFront = 0, maxFronts = 0, hostBad = 0; const recover = []; const kinds = {};
 for (const seed of seeds) {
   const w = generateTerrain(seed); const f = generateFeatures(w);
   const sim = createSim(w, f);
@@ -20,6 +20,7 @@ for (const seed of seeds) {
   for (let y = 1; y <= years; y++) {
     try { sim.tick(); } catch (e) { console.log('CRASH', seed, sim.year, e.stack); process.exit(1); }
     const D = sim.demon;
+    if (D.sovereign?.fronts) { const n = D.sovereign.fronts.length; if (n > 1) multiFront++; maxFronts = Math.max(maxFronts, n); if (D.sovereign.host > D.sovereign.power * 1.4 + 100) hostBad++; }
     if (D.sovereign && sim.year < REBIRTH) firstBirthOk = false;
     if (D.sovereign && D.sovereign.born !== sim.year && D.sovereign.born < REBIRTH) firstBirthOk = false;
     for (const r of sim.aliveRealms()) if (r.dominion) dominionYears++;
@@ -47,11 +48,27 @@ for (const seed of seeds) {
   // no more than one sovereign alive and living-hero rules
   if (D.heroes.filter((h) => h.status === 'rising').length > 1) { console.log('two heroes rising'); fails++; }
   for (const e of sim.events) if (e.cat === 'demon') kinds[e.sub] = (kinds[e.sub] || 0) + 1;
+  const bySame = {};
+  for (const e of sim.events) if (e.cat === 'demon' && e.sub === 'battle') {
+    const key = `${e.year}:${e.realms[0]}`; bySame[key] = (bySame[key] || 0) + 1;
+    const rows = e.tables?.[0]?.rows || [];
+    if (rows.length >= 2) mixed++;
+    if (e.fields?.some((f) => f[0] === 'Allies came')) allied++;
+    if (e.fields?.some((f) => f[0] === 'Defending mage')) mages++;
+  }
+  for (const n of Object.values(bySame)) if (n > 1) repeatYears++;
 }
 console.log('demon tally', JSON.stringify(T));
 console.log('calamity tally', JSON.stringify(C));
 console.log('great calamities', JSON.stringify(greats));
 console.log('records', JSON.stringify(kinds));
+check(maxFronts >= 2 && multiFront > 0, `generals fight on several fronts at once (most at once ${maxFronts}, ${multiFront} sovereign-years)`);
+check(repeatYears > 0, `the same realm is fought more than once in a year (${repeatYears} realm-years)`);
+check(mixed > 0 && (kinds.battle || 0) > 0, `battle cards show a mixed host (${mixed} of ${kinds.battle || 0})`);
+check(allied > 0, `allied realms come to a defender's aid (${allied} battles)`);
+check((kinds.camp || 0) > 0 && (kinds.camp || 0) <= (kinds.war || 0) + 1, `camps are made on arrival (${kinds.camp || 0} camps, ${kinds.war || 0} fronts)`);
+check((T.razed || 0) > 0, `apex beasts sent to raze a realm's cities (${T.razed || 0})`);
+check(hostBad === 0, 'the host never outgrows the sovereign\'s might');
 check(firstBirthOk, 'no sovereign before year 100');
 check(gapOk, `first sovereign born at year ${REBIRTH}; each next one born exactly ${REBIRTH} years after the last fell`);
 check((T.sovereigns || 0) >= seeds.length, `sovereigns appear in every world (${T.sovereigns || 0})`);

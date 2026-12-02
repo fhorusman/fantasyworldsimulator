@@ -16,7 +16,7 @@ import { craftCard, mageCard, outputRow } from './arcana.js';
 import { goodsRow, tradeCard } from './trade.js';
 import { bandCard, lawCard, lawRow } from './lawless.js';
 import { beastCard, apexCard } from './apex.js';
-import { sovereignCard, heroCard, demonCard, sovereignOf } from './demon.js';
+import { sovereignCard, heroCard, demonCard, sovereignOf, frontCard, frontOf } from './demon.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
 import { townLayout, townRadius } from '../render/detail.js';
@@ -223,6 +223,7 @@ export function inspect(sim, item, { pins } = {}) {
       return beastCard(sim, b) + history(sim, b.history, `beast:${b.id}`);
     }
     case 'sovereign': { const f = sovereignOf(sim, item.id); return sovereignCard(sim, item.id) + (f ? history(sim, f.s.events, `sovereign:${item.id}`) : ''); }
+    case 'camp': return frontCard(sim, item.id);
     case 'hero': { const h = sim.demon.heroes[item.id]; return heroCard(sim, item.id) + history(sim, h.events, `hero:${item.id}`); }
     case 'band': {
       const b = sim.bands[item.id];
@@ -275,6 +276,7 @@ export function locate(sim, item) {
     case 'den': return at(sim.dens[item.id], 220);
     case 'beast': return at(sim.beasts[item.id], 900);
     case 'sovereign': { const f = sovereignOf(sim, item.id); return f ? at({ x: f.s.x, y: f.s.y }, 900) : null; }
+    case 'camp': { const o = frontOf(sim, item.id); return o ? at({ x: o.f.camp?.x ?? o.f.x, y: o.f.camp?.y ?? o.f.y }, 500) : null; }
     case 'hero': return at(sim.settlements[sim.demon.heroes[item.id]?.home], 400);
     case 'wonder': return at(sim.settlements[sim.wonders[item.id].settlement], 220);
     case 'mage': return at(sim.settlements[sim.chars[item.id]?.mage?.at], 260);

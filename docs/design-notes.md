@@ -1,4 +1,4 @@
-# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.12)
+# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.15)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
@@ -24,6 +24,22 @@ All of it is read-only; nothing draws random numbers.
   person's names inside their years (epic songs may come later), plus the band's records from the first one naming the leader.
   Cached by event count.
 - Tests: `node test/legends.mjs` (about 3 minutes for two worlds of 300 years).
+
+## How stage 15 works (v1.15, `src/sim/frontiers.js`, `src/sim/war.js`)
+All numbers are tuning choices.
+- `SETTLER` holds, for each people, `claim` (x the base claim chance), `gentle` (scales the stretch brake: 0.65 for humans and gnomes,
+  0.8 to 0.85 for others that love a kind of ground), `far` (pioneer reach: 21 to 24 cells, merfolk 30, birdmen 28, orcs and beastmen 18),
+  `damp`, `any`, `love` and `bonus` (a biome test and its worth, weighted by the share of that biome within two cells), `water`
+  (lizardfolk, near a river) and `why`.
+- Claim chance in `claims`: base x `claim` x (1 + 0.6 x push). `push` = 0.5 for a famine in the last 3 years + 0.8 x the share of
+  source towns above 85% of capacity + 0.2 for an overrun in the last 8 years. Orcs and beastmen (`driven`) use `claim` + 0.9 x push.
+- `worth` adds `love().bonus` to the score. Because a post is raised only where the score tops 0.92, a bonus makes loved ground pass
+  the bar. The words on the claim card come from the loved ground unless mana or ore is the bigger draw.
+- War: `settleDamp(sim, realm)` = 1 - room x (1 - `damp`), where room (0 to 1) is the open habitable ground on a 4-cell grid
+  within `far` of the capital, over half the grid points or six, whichever is more. It multiplies the wish for a conquest motive that
+  is not free, not lawful and not hunger. Humans 0.5, gnomes 0.55, elves 0.7, dwarves 0.7, fae 0.75, lizardfolk 0.75, merfolk 0.8,
+  birdmen 0.85, orcs and beastmen none.
+- `realm.room` and `realm.roomYear` cache the count for three years. It uses no random numbers.
 
 ## How stage 12 works (v1.12, `src/sim/apex.js`, `src/sim/monsters.js`, `src/ui/apex.js`)
 All numbers are tuning choices. `apex.year` runs right after `monsters.expeditions` in the yearly tick; `monsters.beasts` calls

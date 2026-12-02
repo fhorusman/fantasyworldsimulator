@@ -2,7 +2,7 @@
 // fill them, and the fights that break out when two peoples reach for the same ground.
 import { clamp } from '../core/rng.js';
 import { nearMana, manaNodes, MAGIC } from './crafts.js';
-import { GW, GH, CELL } from '../gen/constants.js';
+import { GW, GH, CELL, B, isForestBiome } from '../gen/constants.js';
 import { RESOURCES } from '../gen/features.js';
 import { RACES, raceFood, brawn } from './defs.js';
 import { hands } from './demography.js';
@@ -154,6 +154,71 @@ function mineralsAt(sim, cell) {
   });
   return { value, best };
 }
+// ---- settler peoples (stage 15) ------------------------------------------------
+// claim: how often the people stake claims (x the base chance); gentle: how little the stretch brake bites (1 = as before);
+// far: how many cells pioneers range; damp: how far open ground within reach cools the wish for a war of conquest (1 = not at all);
+// any: a flat wish for any open land; love: biomes they prize (weight 0-1 of the cell's surroundings), bonus: its worth, why: the words
+const FOREST = (b) => isForestBiome(b);
+const HIGH = (b) => b === B.MOUNTAIN || b === B.HILLS || b === B.HIGHLAND || b === B.CANYON || b === B.PEAK;
+const MARSH = (b) => b === B.SWAMP || b === B.MANGROVE;
+const SHALLOWS = (b) => b === B.SHALLOW || b === B.REEF;
+export const SETTLER = {
+  human: { claim: 1.35, gentle: 0.65, far: 24, damp: 0.5, any: 0.3, why: 'open land beside its towns' },
+  gnome: { claim: 1.3, gentle: 0.65, far: 23, damp: 0.55, any: 0.22, why: 'open land beside its towns' },
+  elf: { claim: 1.4, gentle: 0.85, far: 23, damp: 0.7, love: FOREST, bonus: 0.5, why: 'its forest' },
+  fae: { claim: 1.7, gentle: 0.8, far: 22, damp: 0.75, love: FOREST, bonus: 0.7, why: 'its forest' },
+  dwarf: { claim: 1.4, gentle: 0.85, far: 24, damp: 0.7, love: HIGH, bonus: 0.45, why: 'its mountains and hills' },
+  lizardfolk: { claim: 1.7, gentle: 0.8, far: 23, damp: 0.75, love: MARSH, bonus: 0.7, water: 0.25, why: 'its marsh and fresh water' },
+  merfolk: { claim: 1.7, gentle: 0.8, far: 30, damp: 0.8, love: SHALLOWS, bonus: 0.8, why: 'its sunlit shallows' },
+  birdman: { claim: 1, gentle: 1, far: 28, damp: 0.85 },
+  // raiders and takers: little wish to claim, and they settle only when driven by hunger, a crowded town or defeat
+  orc: { claim: 0.7, gentle: 1, far: 18, damp: 1, driven: true },
+  beastman: { claim: 0.7, gentle: 1, far: 18, damp: 1, driven: true },
+};
+// what a people prizes about a patch of ground: a bonus and the words for it
+export function love(sim, race, cell) {
+  const st = SETTLER[race];
+  if (!st) return { bonus: 0, why: null };
+  let bonus = st.any || 0, why = null;
+  if (st.love) {
+    let hit = 0, n = 0;
+    aroundCell(cell, 2, (i) => { n++; if (st.love(sim.world.biome[i])) hit++; });
+    const share = hit / Math.max(1, n);
+    bonus += st.bonus * share;
+    if (share >= 0.4) why = st.why;
+    if (st.water && sim.world.dRiver[cell] < 2.5 && share > 0) { bonus += st.water; why = why || st.why; }
+  } else if (st.any) why = st.why;
+  return { bonus, why };
+}
+// how much open, habitable ground lies within a realm's pioneer reach (0 to 1); a plain count over a fixed grid, so it draws no random numbers
+export function openRoom(sim, realm) {
+  const st = SETTLER[realm.race];
+  if (!st || st.damp >= 1) return 0;
+  if (realm.roomYear != null && sim.year - realm.roomYear < 3) return realm.room;
+  const cap = sim.capital(realm);
+  let open = 0, seen = 0;
+  if (cap) {
+    const cx = cap.cell % GW, cy = (cap.cell / GW) | 0;
+    for (let dy = -st.far; dy <= st.far; dy += 4) for (let dx = -st.far; dx <= st.far; dx += 4) {
+      const x = cx + dx, y = cy + dy;
+      if (x < 3 || y < 3 || x >= GW - 3 || y >= GH - 3) continue;
+      const c = y * GW + x;
+      if (suitability(sim, realm.race, c) < 0.95) continue;
+      seen++;
+      if (sim.owner[c] < 0) open++;
+    }
+  }
+  realm.roomYear = sim.year;
+  realm.room = seen ? clamp(open / Math.max(6, seen * 0.5), 0, 1) : 0;
+  return realm.room;
+}
+// settler peoples weigh the cheaper choice: a war of conquest is wanted less while open ground lies in reach
+export function settleDamp(sim, realm) {
+  const st = SETTLER[realm.race];
+  if (!st || st.damp >= 1) return 1;
+  return 1 - openRoom(sim, realm) * (1 - st.damp);
+}
+
 // what a patch of open ground is worth to a people: good soil first, then what can be dug from it
 export function worth(sim, race, cell, craving = 0) {
   const s = suitability(sim, race, cell);
@@ -167,8 +232,9 @@ export function worth(sim, race, cell, craving = 0) {
   const [wx, wy] = [((cell % GW) + 0.5) * CELL, (((cell / GW) | 0) + 0.5) * CELL];
   const node = nearMana(sim, wx, wy, 30);
   const mana = node && sim.owner[node.cell] < 0 ? clamp((craving - 0.08) * 2.4, 0, 0.9) : 0;
-  const score = s + food * 0.9 + ore + mana;
-  const why = mana > 0.2 ? 'the mana that gathers there' : ore > 0.3 && ore > food * 0.4 ? `the ${(m.best.vein || RESOURCES[m.best.kind].name).replace(/^The /, '')}` : food > 0.62 ? 'its rich soil' : food > 0.42 ? 'good land to farm' : 'room to grow';
+  const lv = love(sim, race, cell);
+  const score = s + food * 0.9 + ore + mana + lv.bonus;
+  const why = mana > 0.2 ? 'the mana that gathers there' : ore > 0.3 && ore > food * 0.4 ? `the ${(m.best.vein || RESOURCES[m.best.kind].name).replace(/^The /, '')}` : lv.why && lv.bonus > 0.2 && (SETTLER[race].love || food <= 0.62) ? lv.why : food > 0.62 ? 'its rich soil' : food > 0.42 ? 'good land to farm' : 'room to grow';
   return { score, food, ore, why, resource: mana > 0.2 ? node : ore > 0.3 ? m.best : null };
 }
 
@@ -206,16 +272,21 @@ export function claims(sim) {
     const temper = temperOf(sim, realm);
     // a court weighs whether it can guard what it takes; bold ones weigh it less
     const daring = clamp((temper.bold - 1) * 1.4 + (temper.whim || 0) * 0.5, -0.4, 0.6);
-    let brake = clamp(1 - ((realm.stretch || 1) - 0.95) * (1.9 - daring * 1.6), 0.05, 1.2);
+    const st = SETTLER[realm.race] || { claim: 1, gentle: 1, far: 21 };
+    // hunger or crowded towns push pioneers out first; raiders (orcs, beastmen) go only when driven to it
+    const crowd = sources.filter((t) => t.pop > capacity(sim, t) * 0.85).length / sources.length;
+    const push = (sim.recall(realm, 'famine', 3) ? 0.5 : 0) + crowd * 0.8 + (sim.recall(realm, 'overrun', 8) ? 0.2 : 0);
+    let brake = clamp(1 - ((realm.stretch || 1) - 0.95) * (1.9 - daring * 1.6) * st.gentle, 0.05, 1.2);
     brake /= 1 + Math.max(0, places.length - 11) * 0.09; // wide realms have enough to look after
     if (sim.recall(realm, 'overrun', 8)) brake *= 0.6 + Math.max(0, daring) * 0.5;
     // nearly every people wants more ground, the restless ones more often
-    if (!rng.chance((def.expansion * 0.7 + 0.18) * temper.settle * 0.3 * brake * clamp(1 - total / (MAX_SETTLEMENTS * 0.98), 0.04, 1))) continue;
+    const wish = st.driven ? st.claim + push * 0.9 : st.claim * (1 + push * 0.6);
+    if (!rng.chance((def.expansion * 0.7 + 0.18) * temper.settle * 0.3 * brake * wish * clamp(1 - total / (MAX_SETTLEMENTS * 0.98), 0.04, 1))) continue;
     // pioneers need tools, seed and a stockade, paid by the crown
     const cost = 45 * (realm.price || 1);
     if (!afford(sim, realm, cost)) continue;
     const src = rng.pick(sources);
-    const far = realm.race === 'merfolk' || realm.race === 'birdman' ? 28 : 21;
+    const far = st.far;
     // open ground is sought first; a village inside the borders is the fallback
     let best = null, top = 0.92, home = null, homeTop = 1.05;
     const consider = (c, extra = 0) => {

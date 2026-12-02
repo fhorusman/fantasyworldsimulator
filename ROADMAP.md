@@ -38,7 +38,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | Done |
 | 13 | Demon sovereign and calamities | 4, 5, 6, 9, 10, 11, 12 | 1.13 | Done |
 | 14 | Biographies: a card for every notable person, linked from every name | 4, 9, 11, 12, 13 | 1.14 | Done |
-| 15 | Settlers: peoples claim the land they love | 5, 7, 12 | 1.15 | To do |
+| 15 | Settlers: peoples claim the land they love | 5, 7, 12 | 1.15 | Done |
 | 16 | Cohesion: detached places, secession, final balance | 5, 6, 15 | 1.16 | To do |
 | 17 | Wonders and recovery of lost knowledge (split from stage 14) | 9, 12, 13, 14 | 1.17 | To do |
 
@@ -709,7 +709,7 @@ lasts and is heavier for willing realms; neglected incidents sometimes grow into
 - Done when: every notable person has a card; names of notable people are links in records; a shared name goes to the person
   alive in that year; reading a card changes no history.
 
-## Stage 15 - Settlers (v1.15)
+## Stage 15 - Settlers (done, v1.15)
 Asked for after stage 13: land stays open around realms, and wars are picked without weighing the cheaper choice of settling.
 - [A] Each people claims the ground it loves, weighted in `worth()` and in where pioneers look (`frontiers.js`):
   - Human and gnome: strong preference for any open land near their towns; higher base claim chance, a gentler stretch brake.
@@ -1035,6 +1035,45 @@ Open points:
 For stage 12: `sim.bands`, `s.hit`, `s.occupied` and `realm.strays` are the new state. Provoked beast rampages can reuse
 `strike`'s way of emptying a village with `destroy`; hired companies (`b.contract.kind === 'clear'`) can be given a
 beast as a target the way they are given a camp.
+
+## State after stage 15
+Built in v1.15 (`src/sim/frontiers.js`, `src/sim/war.js`, `src/ui/dictionary.js`). Details in `docs/design-notes.md`.
+- `SETTLER` (`src/sim/frontiers.js`) is the per-people table: `claim` (x the base claim chance), `gentle` (how little the stretch brake
+  bites), `far` (pioneer reach in cells), `damp` (how far open ground cools the wish for conquest), `any` (flat wish for open land),
+  `love` and `bonus` (prized biomes), `why` (the words on the claim card), `driven` (orcs, beastmen).
+- `love(sim, race, cell)` feeds `worth()`; `worth().why` now says "its forest", "its mountains and hills", "its marsh and fresh
+  water", "its sunlit shallows" or "open land beside its towns" when that is what drew the pioneers (mana and ore still come first).
+- Hunger (famine in the last 3 years), crowded towns and an overrun frontier push pioneers out first (`push` in `claims`).
+- `openRoom(sim, realm)` counts open habitable ground on a fixed grid within pioneer reach of the capital (no random numbers,
+  cached 3 years); `settleDamp` multiplies the wish in `declarations` (`war.js`) for conquest motives that are not lawful, free or
+  hunger. Settler peoples fight fewer wars of plain conquest while there is land to take.
+- Test: `node test/settlers.mjs [seeds] [years]`: claims by people and reason, unclaimed habitable ground within reach of that
+  people's towns, wars, and same-seed determinism (about 4.5 minutes for three worlds, 500 years).
+
+Measured over 5 worlds of 500 years (seeds 1, 2, 7, 42, 99), 1.14 in brackets:
+| People | Claims | Unclaimed within reach at the end |
+|---|---|---|
+| Human | 333 (307) | 3.3% (1.0%) |
+| Elf | 81 (70) | 11.6% (9.3%) of a small area |
+| Dwarf | 47 (31) | 0.8% (0%) |
+| Fae | 34 (11) | 2.8% (0%) |
+| Lizardfolk | 89 (59) | 3.5% (7.3%) |
+| Gnome | 53 (46) | 0% (1.5%) |
+| Merfolk | 310 (202) | 10.6% (12.7%) |
+| Birdman | 77 (75) | 3.2% (13.9%) |
+| Orc | 154 (238) | 15.8% (12.0%) |
+| Beastman | 173 (147) | 12.9% (13.3%) |
+Wars 381 a world (369). Events 67,271 (64,656), settlements 2,299 (2,270), population 19.1M (20.6M).
+`test/frontiers.mjs`, `test/reach.mjs`, `test/guide.mjs` (450 entries) pass.
+
+Open points:
+- The unclaimed share at year 500 is a coarse snapshot: three worlds gave different answers from five, since histories diverge.
+  Settler peoples claim more in every case, but the share left in reach did not fall for humans, elves, dwarves and fae (small
+  areas, a few dozen cells). It did fall for lizardfolk, birdmen, merfolk and gnomes.
+- Orcs claimed about a third less than in 1.14 (the table gives them 0.7 of the base chance unless driven), so "stay mostly unchanged"
+  is not met for them; raise `claim` for orc to about 0.95 if that matters. Beastmen are unchanged.
+- Humans and gnomes are less held back when over-stretched, which may raise raids on their frontier posts a little; not measured separately.
+- Browser checks (Playwright) were not run.
 
 ## State after stage 14
 Built in v1.14 (`src/sim/notable.js`, `src/ui/legends.js`, `src/ui/people.js`). Details in `docs/design-notes.md`. Nothing here

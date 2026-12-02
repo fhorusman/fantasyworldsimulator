@@ -15,7 +15,7 @@ import { ignite } from './nature.js';
 import { temperOf, motives as rulerMotives, warNotes, restraint } from './rulers.js';
 import { warCauses, griefKind, CAUSES } from './causes.js';
 import { earn, spend, transferGold, plunder, enslave, capture, warPurse } from './finance.js';
-import { musterPoint, available, draw, stationed, militia, cover, coverWord } from './frontiers.js';
+import { musterPoint, available, draw, stationed, militia, cover, coverWord, settleDamp } from './frontiers.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
@@ -201,6 +201,7 @@ export function declarations(sim) {
     let best = null, held = null;
     // a long peace breeds restless captains and forgotten fears of war
     const purse = warPurse(sim, A); // can the treasury pay for it, if the ruler cares to ask
+    const cheaper = settleDamp(sim, A); // settler peoples weigh open ground within reach against a war of conquest
     const restless = 1 + clamp((sim.year - (A.memory.war?.year ?? A.founded) - 12) / 40, 0, 1.3);
     for (const D of others) {
       if (D.race === 'undead' || (A.truce[D.id] || 0) > sim.year) continue;
@@ -228,7 +229,7 @@ export function declarations(sim) {
       const elusive = { fae: 0.1, birdman: 0.45, gnome: 0.5, elf: 0.65 }[D.race] ?? 1;
       // rulers judge the odds as their nature lets them; a cause held to be holy forgives bad ones
       const zeal = m.free ? 0.35 : 0;
-      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold * Math.sqrt(sim.tension) - 0.55, zeal, 1.3) * (op > 32 && !m.free ? (CAUSES[m.kind]?.just ? 0.45 : 0.15) : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war * restless * sim.tension * (m.free || CAUSES[m.kind]?.just ? 1 : 0.6) * purse;
+      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold * Math.sqrt(sim.tension) - 0.55, zeal, 1.3) * (op > 32 && !m.free ? (CAUSES[m.kind]?.just ? 0.45 : 0.15) : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war * restless * sim.tension * (m.free || CAUSES[m.kind]?.just ? 1 : 0.6) * purse * (m.type === 'conquest' && !m.free && !CAUSES[m.kind]?.just && m.kind !== 'hunger' ? cheaper : 1);
       if (temper.war < 0.65 && (!held || want(1) / temper.war > held.desire) && want(1) / temper.war > 0.45) held = { D, desire: want(1) / temper.war };
       if (want(1) * (1 + temper.whim) <= Math.max(0.2, best?.desire || 0)) continue;
       // only now ask the marshals whether an army could get there

@@ -1,5 +1,17 @@
 # Chronicle Atlas: version history
 
+## 1.15 (2 Dec 2026) - Settlers
+- Peoples claim the ground they love. Humans and gnomes want any open land beside their towns, claim more often and are less
+  held back when their army is stretched. Elves and fae prize forest, dwarves mountains, hills and mines, lizardfolk marsh and
+  fresh water, merfolk the sunlit shallows. Each has its own pioneer reach (merfolk and birdmen the longest).
+- Orcs and beastmen claim little and settle mostly when driven by hunger, a crowded town or defeat.
+- Hunger and crowded towns push pioneers out first for every people.
+- War and settling are weighed together: while open ground lies within reach of a settler people's towns, a war of plain conquest
+  tempts them less (not wars of right, holy wars or hunger wars).
+- A claim now says what it was made for: "claimed for its forest", "for its mountains and hills", "for open land beside its towns".
+- New dictionary entry "Settler peoples"; the claim entry explains hunger and crowding.
+- New: `test/settlers.mjs`. The same seed still gives the same world and, within 1.15, the same history; it differs from 1.14 because claims and wars changed.
+
 ## 1.14 (2 Dec 2026) - Biographies
 - Every notable person has a card: rulers, heroes (and fallen heroes), demon generals and former generals, great mages, outlaw
   leaders, nicknamed people, famed generals, and the smiths, inventors and builders of legendary things. The card shows when they

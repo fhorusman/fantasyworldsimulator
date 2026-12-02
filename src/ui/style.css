@@ -61,6 +61,8 @@ small, .sub { color: var(--muted); font-size: 12.5px; }
 .story { font: 15px/1.55 "IM Fell English", "Palatino Linotype", Georgia, serif; }
 .lnk { background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; font-weight: 600; }
 .lnk:hover { color: var(--accent); text-decoration-color: currentColor; }
+.who { cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--rule); text-underline-offset: 2px; font-weight: inherit; }
+.who:hover, .who:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
 .ic { flex: none; vertical-align: middle; }
 .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; border: 1px solid rgba(0, 0, 0, 0.45); flex: none; }
 .card-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }

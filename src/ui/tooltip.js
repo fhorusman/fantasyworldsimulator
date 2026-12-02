@@ -8,6 +8,8 @@ import { BIOMES, CELL } from '../gen/constants.js';
 import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
 import { esc, num, cap } from './html.js';
 import { sexSign } from './people.js';
+import { notable } from '../sim/notable.js';
+import { fullName } from '../sim/realms.js';
 import { traitNames } from '../sim/rulers.js';
 import { natureLine } from '../sim/peoples.js';
 import { strength } from '../sim/legion.js';
@@ -56,6 +58,12 @@ export function describeItem(sim, item) {
     case 'band': {
       const b = sim.bands[item.id];
       return note(b.name, `${num(b.n)} ${b.kind === 'company' ? 'hired swords' : b.kind === 'pirate' ? 'pirates' : 'bandits'}${b.title ? `, led by ${sim.chars[b.leader].name} ${b.title}` : ''}.${b.holds != null ? ` They hold ${sim.settlements[b.holds].name}.` : ''}${b.contract ? ` Under contract to ${sim.realms[b.contract.realm].name}.` : ''}`, KINDS_LABEL[b.kind]);
+    }
+    case 'person': {
+      const c = sim.chars[item.id];
+      if (!c) return null;
+      const info = notable(sim).get(c.id);
+      return note(fullName(c), `${info?.roles[0] || 'A notable person'}${c.realm != null ? `, of ${sim.realms[c.realm].name}` : ''}. ${c.alive ? `Alive, aged ${num(sim.age(c))}.` : `Died in year ${c.died}${c.cause ? `, of ${c.cause}` : ''}.`} Click for the biography.`, 'Notable person');
     }
     case 'mage': {
       const c = sim.chars[item.id], r = sim.realms[c.realm];

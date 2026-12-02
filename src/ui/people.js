@@ -1,6 +1,5 @@
-// Marks the sex of a ruler wherever the name is written.
-import { fullName } from '../sim/realms.js';
-import { roman } from '../core/names.js';
+// Marks the sex of a person wherever the name is written, and links notable people to their biography.
+import { notable, formsOf, sovereigns } from '../sim/notable.js';
 import { esc } from './html.js';
 
 const SHAPES = {
@@ -17,32 +16,60 @@ export const sexSign = (female) => `${female ? '♀' : '♂'}︎`;
 let world = null, stamp = '', known = new Map();
 export const useWorld = (sim) => { world = sim; };
 
-// every way a ruler's name has been written, filed under its first word
+// every way a notable person's name has been written, filed under its first word
 function index() {
-  const now = `${world.year}:${world.realms.length}`;
+  const now = `${world.year}:${world.realms.length}:${world.chars.length}:${world.demon?.reigns.length ?? 0}`;
   if (now === stamp && known.owner === world) return known;
   stamp = now;
   known = new Map();
   known.owner = world;
-  for (const realm of world.realms) {
-    for (const id of realm.rulers) {
-      const c = world.chars[id];
-      // old records may show a ruler as they were written before a number was needed
-      const forms = new Set([fullName(c), `${c.name} ${c.house}`]);
-      if (c.reign) forms.add(`${c.name} ${roman(c.reign.n)} ${c.house}`);
-      for (const nick of [c.epithet?.text, ...(c.formerly || [])]) if (nick) { forms.add(`${c.name} ${nick}`); if (c.reign) forms.add(`${c.name} ${roman(c.reign.n)} ${nick}`); }
-      const first = c.name.match(/[\p{L}'’-]+/u)[0];
-      if (!known.has(first)) known.set(first, []);
-      const list = known.get(first);
-      for (const text of forms) if (!list.some((e) => e.text === text)) list.push({ text, female: c.female });
-    }
+  const put = (text, entry) => {
+    const first = text.match(/[\p{L}'’-]+/u)[0];
+    if (!known.has(first)) known.set(first, []);
+    const list = known.get(first);
+    if (!list.some((e) => e.text === text && e.kind === entry.kind && e.id === entry.id)) list.push({ text, ...entry });
+  };
+  for (const id of notable(world).keys()) {
+    const c = world.chars[id];
+    for (const text of formsOf(c)) put(text, { female: c.female, kind: 'person', id });
+  }
+  for (const s of sovereigns(world)) {
+    put(`${s.name} ${s.by}`, { female: s.female, kind: 'sovereign', id: s.id });
+    put(s.name, { female: s.female, kind: 'sovereign', id: s.id });
   }
   for (const list of known.values()) list.sort((a, b) => b.text.length - a.text.length);
   return known;
 }
 
-// plain text in, safe HTML out, with a mark after each ruler's name
-export function withRulers(raw) {
+// Two people may share a written name. Prefer the one alive in the year of the record, then one of a
+// realm the record is about, then the newest.
+function choose(entries, year, realms) {
+  if (entries.length === 1) return entries[0];
+  let best = null, score = -1;
+  for (const e of entries) {
+    let s = 0;
+    if (e.kind === 'person') {
+      const c = world.chars[e.id];
+      if (year != null ? c.born - 1 <= year && (c.died == null || c.died >= year) : c.alive) s += 2;
+      if (realms?.includes(c.realm)) s += 1;
+    } else s += 1;
+    if (s >= score) { best = e; score = s; }
+  }
+  return best;
+}
+
+// who a written name stands for in a given year, or null
+export function whoIs(text, year = null, realms = null) {
+  if (!world) return null;
+  const first = text.match(/[\p{L}'’-]+/u)?.[0];
+  const list = known_(first)?.filter((e) => e.text === text);
+  return list?.length ? choose(list, year, realms) : null;
+}
+const known_ = (first) => index().get(first);
+
+// plain text in, safe HTML out. Notable people become links to their biography, with a mark after the name.
+// ctx = { year, realms } says which record the text belongs to, so a shared name finds the right person.
+export function withRulers(raw, ctx = {}) {
   const text = String(raw ?? '');
   if (!world) return esc(text);
   const map = index();
@@ -50,10 +77,11 @@ export function withRulers(raw) {
   let out = '', done = 0, hit;
   while ((hit = words.exec(text))) {
     const list = map.get(hit[0]);
-    const found = list?.find((e) => text.startsWith(e.text, hit.index) && !/[\p{L}-]/u.test(text[hit.index + e.text.length] || ''));
-    if (!found) continue;
+    const first = list?.find((e) => text.startsWith(e.text, hit.index) && !/[\p{L}-]/u.test(text[hit.index + e.text.length] || ''));
+    if (!first) continue;
+    const found = choose(list.filter((e) => e.text === first.text), ctx.year ?? null, ctx.realms ?? null);
     const end = hit.index + found.text.length;
-    out += `${esc(text.slice(done, end))}${sexIcon(found.female)}`;
+    out += `${esc(text.slice(done, hit.index))}<span class="who" role="link" tabindex="0" data-go="${found.kind}:${found.id}">${esc(found.text)}</span>${sexIcon(found.female)}`;
     done = words.lastIndex = end;
   }
   return out + esc(text.slice(done));

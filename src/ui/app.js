@@ -385,6 +385,7 @@ function start() {
   $('body').addEventListener('pointerleave', () => { if (tab === 'census' && !detail && cursorYear != null) { cursorYear = null; drawCharts($('body'), sim, null); } });
   document.addEventListener('keydown', (e) => {
     if (e.target.closest?.('input, select, textarea')) return;
+    if (e.key === 'Enter' && e.target.classList?.contains('who')) { e.preventDefault(); e.target.click(); return; }
     if (e.key === ' ' && !e.target.closest?.('button, summary')) { e.preventDefault(); setPlaying(!playing); }
     else if (e.key === 'Escape') { if (layersOpen) openLayers(false); else if (detail) back(); }
   });

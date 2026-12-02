@@ -1,9 +1,7 @@
-# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.13)
+# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.14)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
-Source: https://github.com/fhorusman/fantasyworldsimulator. Versions 1.10 to 1.12 are merged into `main`
-(pull requests #3 and #4, 2 Dec 2026). Version 1.13 is on branch `feat/v1.13-demon-sovereign`, tagged `v1.13` locally.
-Until it is merged, `main` holds 1.12, so check this before starting stage 14.
+Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
 
 ## How to resume
 Say "continue with stage N". `CLAUDE.md` gives the commands and rules. One stage per session, to stay within the usage limit.
@@ -39,9 +37,10 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | Done |
 | 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | Done |
 | 13 | Demon sovereign and calamities | 4, 5, 6, 9, 10, 11, 12 | 1.13 | Done |
-| 14 | Biographies, wonders | 4, 9, 12, 13 | 1.14 | To do |
+| 14 | Biographies: a card for every notable person, linked from every name | 4, 9, 11, 12, 13 | 1.14 | Done |
 | 15 | Settlers: peoples claim the land they love | 5, 7, 12 | 1.15 | To do |
 | 16 | Cohesion: detached places, secession, final balance | 5, 6, 15 | 1.16 | To do |
+| 17 | Wonders and recovery of lost knowledge (split from stage 14) | 9, 12, 13, 14 | 1.17 | To do |
 
 Version 1.0 was the first release.
 
@@ -700,13 +699,15 @@ slaves and food to the sovereign; heroes appear with its fame, are replaced, and
 and epic summary; a hero who falls to corruption loses status; all three depths of the aftermath occur; stigma
 lasts and is heavier for willing realms; neglected incidents sometimes grow into disasters; people are conserved.
 
-## Stage 14 - Legends
+## Stage 14 - Biographies (done, v1.14)
 - [A] Track legends, heroes and villains; click a name for biography, feats and accomplishments.
-- [A] Wonders of the world and legendary creations, tracked as in use, lost or destroyed.
-- [G] From stage 9: wonders from mixed triangle corners, and recovery of lost knowledge (relics,
-  holy sites, sealed spells). Great mages get biographies.
+- [G] Great mages get biographies.
 - [I] Heroes and sovereigns get biographies; stage 13 records the data and the epic summaries.
-- The full review of every request and the final balance move to the last stage (16).
+- Requested 2 Dec: whenever a notable person's name appears in an event card, the name is clickable and opens that
+  person's card.
+- Wonders and the recovery of lost knowledge were split off as stage 17. The full review and final balance stay in stage 16.
+- Done when: every notable person has a card; names of notable people are links in records; a shared name goes to the person
+  alive in that year; reading a card changes no history.
 
 ## Stage 15 - Settlers (v1.15)
 Asked for after stage 13: land stays open around realms, and wars are picked without weighing the cheaper choice of settling.
@@ -737,6 +738,15 @@ Asked for after stage 13: places of one realm sit alone like spots, with no land
 - [A] Final review of every request against the finished game and final balance (moved here from stage 14).
 - Done when: the share of detached places stays low across seeds, long-detached places secede at a visible
   rate, and the same seed still gives the same history.
+
+## Stage 17 - Wonders and lost knowledge (v1.17)
+Split from the old stage 14 on 2 Dec 2026.
+- [A] Wonders of the world and legendary creations, tracked as in use, lost or destroyed (wonders and arms already exist
+  in `src/sim/legends.js`; they need a proper lifecycle and cards).
+- [G] From stage 9: wonders from mixed triangle corners (cathedral-fortress, golems and skyships, sacred grove, prophecy
+  engine); magic wonders are one-offs tied to a named mage. Recovery of lost knowledge: relics, holy sites, sealed spells
+  (`sim.relics`, the seats of learning that fell).
+- Wonders and their makers get cards like the stage 14 biographies (`personCard`, `timelineOf` in `src/ui/legends.js`).
 
 ## State after stage 1
 - `src/sim/logistics.js`: travel network, march and sail times, supply and attrition, fleets.
@@ -1025,6 +1035,17 @@ Open points:
 For stage 12: `sim.bands`, `s.hit`, `s.occupied` and `realm.strays` are the new state. Provoked beast rampages can reuse
 `strike`'s way of emptying a village with `destroy`; hired companies (`b.contract.kind === 'clear'`) can be given a
 beast as a target the way they are given a camp.
+
+## State after stage 14
+Built in v1.14 (`src/sim/notable.js`, `src/ui/legends.js`, `src/ui/people.js`). Details in `docs/design-notes.md`. Nothing here
+draws random numbers or changes the world, so the same seed gives the same history as 1.13.5.
+- `notable(sim)` maps a character id to `{ roles, rank }`. Add a source of notable people there; the index, links, tooltips
+  and cards follow. `sovereigns(sim)` lists the demon sovereigns, who are not characters and link to their own card.
+- `withRulers(text, { year, realms })` (`src/ui/people.js`) turns names into `<span class="who" data-go="person:ID">` links.
+  Pass the record's year and realms when you have them, so a shared name finds the right person. `whoIs` does the same for one name.
+- New item kind `person`: card (`personCard`), records (`timelineOf`, also the scope `person:ID`), tooltip, map focus on the
+  realm's capital. New dictionary entry `person`.
+- Tests: `node test/legends.mjs [seeds] [years]` (cards draw, links resolve, records stay inside a lifetime, reading changes nothing).
 
 ## State after stage 13
 Measured over 5 worlds of 500 years (1.12 baseline in brackets): wars 368 (375), events 12,945 (12,516), settlements 453

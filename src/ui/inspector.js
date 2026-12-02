@@ -22,8 +22,10 @@ import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icon
 import { townLayout, townRadius } from '../render/detail.js';
 import { esc, num, cap, img, link, swatch, rows, table, meter } from './html.js';
 import { sexIcon, useWorld, withRulers } from './people.js';
+import { personCard, timelineOf } from './legends.js';
 
-export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title)}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(e.text)}</span>` : ''}</span></button>`;
+const about = (e) => ({ year: e.year, realms: e.realms });
+export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(e.text, about(e))}</span>` : ''}</span></button>`;
 
 // the latest few records; the rest are read page by page in the chronicle
 const PREVIEW = 8;
@@ -164,11 +166,11 @@ const ageMeters = (a) => GROUPS.map((g, k) => meter(g, a[k])).join('');
 function event(sim, e) {
   const causes = e.causes.map((i) => sim.events[i]);
   const effects = e.effects.map((i) => sim.events[i]);
-  return header(img(eventSpec(e), 46), e.title, `Year ${e.year} · ${esc(CATS[e.cat].label)}`, withRulers(e.title))
+  return header(img(eventSpec(e), 46), e.title, `Year ${e.year} · ${esc(CATS[e.cat].label)}`, withRulers(e.title, about(e)))
     + (e.x != null ? '<div class="actions"><button type="button" class="btn" data-act="locate">Show on map</button></div>' : '')
-    + `<p class="story">${withRulers(e.text)}</p>`
-    + rows(e.fields.map(([k, v]) => [k, withRulers(v)]))
-    + e.tables.filter((t) => t.rows.length).map((t) => table(t.title, t.head, t.rows.map((r) => r.map((c) => (typeof c === 'string' ? { html: withRulers(c) } : c))))).join('')
+    + `<p class="story">${withRulers(e.text, about(e))}</p>`
+    + rows(e.fields.map(([k, v]) => [k, withRulers(v, about(e))]))
+    + e.tables.filter((t) => t.rows.length).map((t) => table(t.title, t.head, t.rows.map((r) => r.map((c) => (typeof c === 'string' ? { html: withRulers(c, about(e)) } : c))))).join('')
     + (causes.length ? `<h4>Caused by</h4><div class="evs">${causes.map((c) => eventRow(c, { snippet: false })).join('')}</div>` : '')
     + (effects.length ? `<h4>Led to</h4><div class="evs">${effects.slice(0, PREVIEW).map((c) => eventRow(c, { snippet: false })).join('')}</div>${effects.length > PREVIEW ? `<button type="button" class="btn wide" data-chron="scope" data-scope="event:${e.id}">Read older entries (all ${num(effects.length)} consequences)</button>` : ''}` : '')
     + (e.realms.length ? `<h4>Realms involved</h4><ul class="plain">${e.realms.map((i) => `<li>${realmLink(sim, i)}</li>`).join('')}</ul>` : '')
@@ -225,6 +227,10 @@ export function inspect(sim, item, { pins } = {}) {
     case 'sovereign': { const f = sovereignOf(sim, item.id); return sovereignCard(sim, item.id) + (f ? history(sim, f.s.events, `sovereign:${item.id}`) : ''); }
     case 'camp': return frontCard(sim, item.id);
     case 'hero': { const h = sim.demon.heroes[item.id]; return heroCard(sim, item.id) + history(sim, h.events, `hero:${item.id}`); }
+    case 'person': {
+      const c = sim.chars[item.id];
+      return c ? personCard(sim, c, history(sim, timelineOf(sim, c.id), `person:${c.id}`, 'In the chronicle')) : '';
+    }
     case 'band': {
       const b = sim.bands[item.id];
       return b ? bandCard(sim, b, history(sim, b.history, `band:${b.id}`)) : '';
@@ -280,6 +286,7 @@ export function locate(sim, item) {
     case 'hero': return at(sim.settlements[sim.demon.heroes[item.id]?.home], 400);
     case 'wonder': return at(sim.settlements[sim.wonders[item.id].settlement], 220);
     case 'mage': return at(sim.settlements[sim.chars[item.id]?.mage?.at], 260);
+    case 'person': { const c = sim.chars[item.id]; const r = c?.realm != null ? sim.realms[c.realm] : null; return r ? at(sim.settlements[r.capital], 400) : null; }
     case 'band': return at(sim.bands[item.id], 300);
     default: return at(item, null);
   }

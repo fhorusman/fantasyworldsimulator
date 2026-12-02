@@ -8,7 +8,7 @@ import { esc, num, link, rows, img, meter, table } from './html.js';
 
 const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.demon.color });
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand' };
+export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand' };
 
 export const sovereignOf = (sim, id) => {
   const D = sim.demon;

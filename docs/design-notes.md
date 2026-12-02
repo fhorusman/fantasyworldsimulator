@@ -7,6 +7,24 @@ The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 1
 ## Version numbers
 Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic, 1.10 goods, trade, guilds and slavery, 1.11 mercenaries, pirates and bandits, 1.12 apex monsters). Set in `src/version.js`; history in `CHANGELOG.md`.
 
+## How stage 14 works (v1.14, `src/sim/notable.js`, `src/ui/legends.js`, `src/ui/people.js`)
+All of it is read-only; nothing draws random numbers.
+- Notable people (`notable`): heroes and fallen heroes (`c.hero`), demon generals and freed generals (`c.demon`), great mages,
+  outlaw leaders (`role: 'outlaw'`), anyone with a nickname (`c.epithet`), generals with deeds, smiths, inventors and architects,
+  and every ruler in `realm.rulers`. The first role listed is the main one (hero 90, general 85, mage 75, outlaw 65, ruler 50).
+- Name forms (`formsOf`): full name, name and house, with regnal number, and each nickname the person has had. The demon sovereigns
+  are linked by "Name the Epithet" and by the bare name.
+- Links (`withRulers`): the text is scanned for capitalised words; a word that starts a known form, ending at a word boundary,
+  becomes a link. Longer forms win. If several people share the form, `choose` prefers one alive in the record's year (+2), then
+  one of a realm the record is about (+1), then the newest.
+- Card (`personCard`): header and roles, traits, facts (people, house, born, died or age, realm served, realms ruled, belief,
+  nickname with its reason, parent and children, the hero's journey and outcome, the sovereign slain, the mage's card and
+  workings, the band led, years under the sovereign), deeds, the hero's feats and epic, then the person's records.
+- Records (`timelineOf`): what the simulation filed (`c.record`, hero events, mage history), plus every event that writes one of the
+  person's names inside their years (epic songs may come later), plus the band's records from the first one naming the leader.
+  Cached by event count.
+- Tests: `node test/legends.mjs` (about 3 minutes for two worlds of 300 years).
+
 ## How stage 12 works (v1.12, `src/sim/apex.js`, `src/sim/monsters.js`, `src/ui/apex.js`)
 All numbers are tuning choices. `apex.year` runs right after `monsters.expeditions` in the yearly tick; `monsters.beasts` calls
 `apex.grow`, `apex.rampageYear` and `apex.hunters` for each living beast.

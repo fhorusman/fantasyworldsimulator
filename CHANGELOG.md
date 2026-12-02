@@ -1,5 +1,19 @@
 # Chronicle Atlas: version history
 
+## 1.14 (2 Dec 2026) - Biographies
+- Every notable person has a card: rulers, heroes (and fallen heroes), demon generals and former generals, great mages, outlaw
+  leaders, nicknamed people, famed generals, and the smiths, inventors and builders of legendary things. The card shows when they
+  lived and died, whom they served, traits and belief, parent and children, deeds, the hero's feats and epic, the mage's workings,
+  the band they lead, and every record that names them (the latest eight, the rest under "Read older entries").
+- Names of notable people, and of the demon sovereigns, are links wherever the chronicle writes them: the journal, all records,
+  summaries, event cards, histories and the toast. Click a name to open the card; hover for a short description. Where two
+  people share a written name, the link goes to the one alive in the year of the record, then to one of a realm the record is
+  about. Ordinary people stay plain text.
+- Reading a biography changes nothing in the simulation: the same seed gives the same history as 1.13.5.
+- New: `src/sim/notable.js` (who is notable, read-only), `src/ui/legends.js` (the card and the person's records),
+  `test/legends.mjs`.
+- Wonders and the recovery of lost knowledge, the other half of the old stage 14, are now stage 17.
+
 ## 1.13.5 (2 Dec 2026) - Legions, generals and camps
 - The sovereign's army is a reserve of creatures, counted by kind (goblins, wolves, trolls, spiders and so on, plus the
   dark-born it breeds), mustered from the dens in reach. It needs no money: the monsters follow its authority.

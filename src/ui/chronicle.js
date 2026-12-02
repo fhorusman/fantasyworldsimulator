@@ -13,6 +13,7 @@ import { esc, num, img, link } from './html.js';
 import { eventRow } from './inspector.js';
 import { cover, coverWord, ROOT_POP, ROOT_YEARS } from '../sim/frontiers.js';
 import { useWorld, withRulers } from './people.js';
+import { timelineOf } from './legends.js';
 import { TAXES } from '../sim/finance.js';
 import { summarize, gist, periodRange, periodOf, periodTitle } from './summary.js';
 
@@ -60,6 +61,7 @@ export function scopeIds(sim, scope) {
   if (kind === 'hero') return sim.demon.heroes[id]?.events || [];
   if (kind === 'mage') return sim.chars[id].mage?.history || [];
   if (kind === 'band') return sim.bands[id]?.history || [];
+  if (kind === 'person') return timelineOf(sim, +id);
   if (kind === 'den') return sim.dens[id].history || [];
   if (kind === 'event') return sim.events[id].effects;
   if (kind === 'quarrel') { const [, a, b] = scope.split(':').map(Number); return sim.realms[a].history.filter((i) => { const e = sim.events[i]; return (e.sub === 'clash' || e.sub === 'raid') && e.realms.includes(b); }); }

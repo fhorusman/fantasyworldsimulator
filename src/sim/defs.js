@@ -275,6 +275,51 @@ export const APEX = {
   hydra: { label: 'Elder Hydra', hab: ['SWAMP', 'MANGROVE'], count: [0, 1], power: [1100, 2000], radius: 16, titles: ['the Hundred-Fold', 'the Mire Queen', 'the Many-Necked', 'the Rot Mother', 'the Green Death', 'the Bog Sovereign'] },
 };
 
+// ---- stage 12: what each great beast wants, how it behaves, and the kinds added from myth ------------------
+// draw: how readily a world picks the kind; max: how many may share a world at the start.
+// desire: the deeds that feed its growth; nature: the weights of its four temperaments.
+export const DEEDS = {
+  kill: 'people killed', gold: 'gold taken', repel: 'hunters beaten', burn: 'places burned', carry: 'people carried off',
+  lore: 'new knowledge', crown: 'crowns brought down', drive: 'intruders driven off', relic: 'relics hoarded', feast: 'feasts', crew: 'ships’ crews taken',
+};
+export const NATURES = {
+  devourer: { label: 'Devourer', text: 'Hunts people for food. Its raids kill more and take little gold.' },
+  hoarder: { label: 'Hoarder', text: 'Robs gold for its lair, as Smaug did. It picks the richest places and takes far more.' },
+  abductor: { label: 'Abductor', text: 'Carries off the princes and princesses of the realms it raids and keeps them in its lair.' },
+  cursebringer: { label: 'Cursebringer', text: 'Lays curses on royal houses, which waste away until the beast is slain.' },
+};
+const EXTRA = {
+  dragon: { draw: 3, max: 3, desire: ['gold', 'burn'], nature: { hoarder: 5, devourer: 2, abductor: 3, cursebringer: 1 }, wants: 'Gold for its hoard, and burning cities' },
+  frostwyrm: { draw: 1, max: 1, desire: ['kill', 'burn'], nature: { devourer: 4, cursebringer: 3, hoarder: 1, abductor: 1 }, wants: 'The deaths of the warm-blooded' },
+  kraken: { draw: 2, max: 2, desire: ['crew', 'kill'], nature: { devourer: 5, hoarder: 2, cursebringer: 1, abductor: 0 }, wants: 'The crews of ships' },
+  behemoth: { draw: 1, max: 1, desire: ['kill', 'drive'], nature: { devourer: 4, hoarder: 0.5, cursebringer: 0.5, abductor: 0 }, wants: 'Open ground free of walls and people' },
+  tyrant: { draw: 1, max: 1, desire: ['gold', 'kill'], nature: { hoarder: 3, devourer: 3, cursebringer: 2, abductor: 0.5 }, wants: 'Caravans, treasure and prey' },
+  hydra: { draw: 1, max: 1, desire: ['kill', 'repel'], nature: { devourer: 4, cursebringer: 2, abductor: 1, hoarder: 0.5 }, wants: 'Prey, and every challenger beaten', returns: 0.4 },
+};
+for (const [k, v] of Object.entries(EXTRA)) Object.assign(APEX[k], v);
+Object.assign(APEX, {
+  wolf: { label: 'Great Wolf', hab: ['TAIGA', 'TUNDRA'], count: [0, 1], power: [1000, 1900], radius: 20, draw: 1.2, max: 1, desire: ['kill'], nature: { devourer: 6, hoarder: 0.5, abductor: 1, cursebringer: 0.5 }, wants: 'Devouring everything that moves', breeds: true, inspired: 'Fenrir, Norse myth',
+    titles: ['the Moon-Swallower', 'the Chain-Breaker', 'the Winter Howl', 'the Long Hunger', 'the Grey Death', 'the Pack-Father'] },
+  lion: { label: 'Iron-hide Lion', hab: ['HILLS', 'STEPPE'], count: [0, 1], power: [1000, 1900], radius: 16, draw: 1.2, max: 1, desire: ['repel', 'kill'], nature: { devourer: 5, hoarder: 1, abductor: 1, cursebringer: 0.5 }, wants: 'Ruling its range; no challenger left standing', inspired: 'The Nemean lion, Greek myth',
+    titles: ['the Unpierced', 'the Golden Maw', 'the Hill King', 'the Shield-Breaker', 'the Stone-Pelt', 'the Mane of Bronze'] },
+  phoenix: { label: 'Phoenix', hab: ['VOLCANIC', 'DESERT'], count: [0, 1], power: [1400, 2400], radius: 22, draw: 0.9, max: 1, desire: ['burn'], nature: { cursebringer: 4, hoarder: 2, devourer: 1, abductor: 0.5 }, wants: 'Burning and renewal', returns: 1, inspired: 'The phoenix, Greek and Egyptian tradition',
+    titles: ['the Undying Flame', 'the Ash-Mother', 'the Bright Return', 'the Cinder Sun', 'the Twice-Born', 'the Pyre-Wing'] },
+  roc: { label: 'Roc', hab: ['PEAK', 'HIGHLAND'], count: [0, 1], power: [1200, 2200], radius: 40, draw: 1, max: 1, desire: ['carry'], nature: { devourer: 3, abductor: 5, hoarder: 1, cursebringer: 0.5 }, wants: 'Carrying off prey to its eyrie', breeds: true, inspired: 'The roc of Arabian tales',
+    titles: ['the Cloud-Shadow', 'the Elephant-Taker', 'the Egg of Night', 'the Sky Lord', 'the Mountain Wing', 'the Great Talon'] },
+  sphinx: { label: 'Sphinx', hab: ['DESERT', 'BADLANDS'], count: [0, 1], power: [1200, 2200], radius: 14, draw: 0.9, max: 1, desire: ['lore'], nature: { cursebringer: 4, abductor: 2, hoarder: 1, devourer: 1 }, wants: 'New knowledge, and the riddles no one can answer', riddle: true, inspired: 'The Sphinx, Greek and Egyptian myth',
+    titles: ['the Riddle-Keeper', 'the Strangler of Roads', 'the Question in the Sand', 'the Veiled Lion', 'the Patient Stone', 'the Unanswered'] },
+  fox: { label: 'Nine-Tailed Fox', hab: ['FOREST', 'ENCHANTED'], count: [0, 1], power: [900, 1700], radius: 24, draw: 1, max: 1, desire: ['crown'], nature: { cursebringer: 4, abductor: 3, hoarder: 1, devourer: 0.5 }, wants: 'Bringing down crowns', bewitches: true, inspired: 'The kitsune and huli jing, Japanese and Chinese lore',
+    titles: ['the Lady of Nine Tails', 'the Court Whisperer', 'the Bright-Eyed Ruin', 'the Silk Fox', 'the Throne-Eater', 'the Smiling Fall'] },
+  warden: { label: 'Forest Warden', hab: ['ANCIENT'], count: [0, 1], power: [1300, 2300], radius: 14, draw: 0.9, max: 1, desire: ['drive'], nature: { devourer: 4, cursebringer: 2, abductor: 0.5, hoarder: 0.5 }, wants: 'Driving every intruder out of its forest', sleeper: true, inspired: 'Humbaba, Mesopotamian myth',
+    titles: ['the Root-Father', 'the Seven-Terror', 'the Cedar Guardian', 'the Green Maw', 'the Elder Gate', 'the Many-Eyed Bark'] },
+  stormbird: { label: 'Storm Bird', hab: ['MOUNTAIN', 'CANYON'], count: [0, 1], power: [1100, 2000], radius: 28, draw: 1, max: 1, desire: ['relic'], nature: { hoarder: 6, devourer: 1, abductor: 0.5, cursebringer: 1 }, wants: 'Relics and artifacts to hoard', steals: true, inspired: 'Anzu, Mesopotamian myth',
+    titles: ['the Tablet-Thief', 'the Thunder Wing', 'the Lion-Headed', 'the Cloud Burglar', 'the Rain Taker', 'the Dark Storm'] },
+  nian: { label: 'Nian', hab: ['DEEP', 'MOUNTAIN'], count: [0, 1], power: [1200, 2200], radius: 24, draw: 0.9, max: 1, desire: ['feast'], nature: { devourer: 6, hoarder: 0.5, abductor: 1, cursebringer: 0.5 }, wants: 'The feast of the turning year', seasonal: true, inspired: 'The Nian, Chinese folklore',
+    titles: ['the Year-Beast', 'the Turning Hunger', 'the Winter Gate-Biter', 'the Horned Feast', 'the Fear of Red', 'the Last Night'] },
+  horror: { label: 'Strait Horror', hab: 'strait', count: [0, 1], power: [1300, 2300], radius: 12, sea: true, draw: 1, max: 1, desire: ['crew'], nature: { devourer: 6, hoarder: 1, abductor: 0.5, cursebringer: 0.5 }, wants: 'The crews of ships forced through its strait', inspired: 'Scylla, Greek myth',
+    titles: ['the Six-Headed', 'the Narrow Death', 'the Barking Deep', 'the Rock-Mother', 'the Gate of Teeth', 'the Strait Maw'] },
+});
+
 export const WONDERS = {
   human: [['Grand Library', 'knowledge flows from it, steadying the realm'], ['Colossus', 'its shadow awes rivals and swells trade'], ['Cathedral of Ages', 'pilgrims bring coin and calm unrest'], ['Great Lighthouse', 'it guides fleets home and enriches the port']],
   elf: [['World-Tree Sanctum', 'its roots ward the forest against fire and axe'], ['Moonwell Spire', 'it renews the land and lengthens already long memories']],

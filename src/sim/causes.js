@@ -24,10 +24,11 @@ export const CAUSES = {
   usurper: { label: 'Unlawful realm', just: true, text: 'A realm founded by a captain, chief or pirate lord, whom neighbours and the old owner call a usurper and a brigand.' },
   riches: { label: 'Riches across the border', just: false, text: 'Mines of precious ore held by a neighbour close to the border.' },
   brigands: { label: 'Masked raiders', just: true, text: 'Revenge on a realm caught paying bandits or pirates to rob the attacker’s roads and ships.' },
+  wrath: { label: 'Beast set loose', just: true, text: 'Revenge on a realm that goaded or provoked a great beast into ravaging the attacker’s lands, by a failed hunt or on purpose.' },
   secession: { label: 'Secession', just: true, text: 'A realm will not let its own lands break away, or the breakaway fights for its claim.' },
 };
 
-const GRIEF = { brigands: 'brigands', enslaved: 'vengeance', captive: 'vengeance', raid: 'vengeance', forest: 'vengeance', conquest: 'reclaim', insult: 'honour', clash: 'border', land: 'border', hunting: 'border', claim: 'border', mining: 'border', tribute: 'oath', secession: 'secession', faith: 'faith' };
+const GRIEF = { brigands: 'brigands', provoked: 'wrath', enslaved: 'vengeance', captive: 'vengeance', raid: 'vengeance', forest: 'vengeance', conquest: 'reclaim', insult: 'honour', clash: 'border', land: 'border', hunting: 'border', claim: 'border', mining: 'border', tribute: 'oath', secession: 'secession', faith: 'faith' };
 export const griefKind = (reason) => GRIEF[reason] || 'vengeance';
 
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);

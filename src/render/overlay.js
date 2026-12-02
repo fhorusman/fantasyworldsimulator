@@ -89,7 +89,7 @@ export function createOverlay(canvas) {
       const tint = { bandit: '#7a4a2a', pirate: '#2a4a6a', company: '#8a6a1a' }[b.kind];
       dynItems.push({ kind: 'band', id: b.id, ref: b, x: b.x, y: b.y, group: 'bands', maxV: b.rank >= 1 || b.holds != null ? TIER_VIEW.city : TIER_VIEW.village, prio: 40 + b.rank * 10, size: 24, spec: { t: 'badge', sym: { bandit: 'mask', pirate: 'skull', company: 'swords' }[b.kind], ring: tint, tint }, name: b.name });
     }
-    for (const b of sim.beasts) if (b.alive) dynItems.push({ kind: 'beast', id: b.id, ref: b, x: b.x, y: b.y, group: 'beasts', maxV: Infinity, prio: 92, size: 36, spec: { t: 'badge', sym: b.kind, ring: '#8a1f14', tint: { dragon: '#b32a1a', frostwyrm: '#3f86b8', kraken: '#5a3a8a', behemoth: '#6a4a2a', tyrant: '#b07a2a', hydra: '#3f7a4a' }[b.kind] }, name: b.name });
+    for (const b of sim.beasts) if (b.alive) dynItems.push({ kind: 'beast', id: b.id, ref: b, x: b.x, y: b.y, group: 'beasts', maxV: Infinity, prio: 92, size: 36, spec: { t: 'badge', sym: b.kind, ring: '#8a1f14', tint: { dragon: '#b32a1a', frostwyrm: '#3f86b8', kraken: '#5a3a8a', behemoth: '#6a4a2a', tyrant: '#b07a2a', hydra: '#3f7a4a', wolf: '#5a6a7a', lion: '#b08a2a', phoenix: '#d2601a', roc: '#7a5a3a', sphinx: '#b89a5a', fox: '#c0702a', warden: '#2f6a3a', stormbird: '#4a5a9a', nian: '#a02a3a', horror: '#3a5a6a' }[b.kind] }, name: b.name });
     for (const d of sim.dens) if (d.alive) dynItems.push({ kind: 'den', id: d.id, ref: d, x: d.x, y: d.y, group: 'dens', maxV: TIER_VIEW.village, prio: 28, size: 22, spec: { t: 'badge', sym: 'den', ring: '#7a2a1a' }, name: `${d.species.name} (${d.name})` });
     for (const r of feat.resources) {
       if (r.amount <= 0) continue;

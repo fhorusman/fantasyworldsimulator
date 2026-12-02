@@ -1,5 +1,20 @@
 # Chronicle Atlas: version history
 
+## 1.12 (2 Dec 2026) - Apex monsters
+- Beasts now have a temperament (devourer, hoarder, abductor, cursebringer). They hunt people, rob gold for the lair,
+  carry off or curse the children of rulers. Hostages can be rescued by hunts; curses lift when the beast is slain.
+- Ten new kinds: Great Wolf, Iron-hide Lion, Phoenix, Roc, Sphinx, Nine-Tailed Fox, Forest Warden, Storm Bird, Nian and
+  Strait Horror. Some breed, some return after death, one asks a riddle, one bewitches rulers. A world holds 7 to 10.
+- Beasts grow with age and with fulfilled desire, and never die of sickness or age. Past its potential a beast grows
+  toward 40% of the strongest realm in reach, so over-strong realms cannot farm it.
+- A realm hunts a beast only after it knows of it: a witness report, being raided, refugees, allies, traders or old records.
+- A failed hunt, a provocation or hunger can start a rampage: the nearest places to the lair are struck first, any realm.
+  Victims may blame the provoker, which opens reparations or a "Beast set loose" cause of war.
+- Weak realms can buy protection (yearly tribute, soldiers promised to their places) or a one-off hunt request from a stronger one.
+- Cunning rulers can secretly provoke a beast to ruin a rival, at risk of discovery.
+- Interface: beast cards, a realm section for beasts, the journal group "Great beasts", ten icons, dictionary entries.
+- Tests: `node test/apex.mjs`. Speed and balance are unchanged from 1.11.
+
 ## 1.11 (2 Dec 2026) - Hired and lawless
 - Soldiers desert when they are unpaid, beaten, hungry, taxed or ruled harshly, or when the realm is unsteady. Deserters
   wander as strays, join a camp or haven nearby, form a new one, or go home. People move between counts and are never

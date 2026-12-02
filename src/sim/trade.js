@@ -13,6 +13,7 @@ import { fullName, titleFor } from './realms.js';
 import { level, grace, FAITH } from './crafts.js';
 import { aroundCell } from './settlements.js';
 import { riskOf, loot } from './lawless.js';
+import { horrorLoss } from './apex.js';
 import { earn, spend, TAXES, prudence } from './finance.js';
 
 // base: crowns a unit fetches at a fair price; need: units a person uses in a year
@@ -180,7 +181,7 @@ function flows(sim) {
     if (!economic(A) || !economic(B2) || atWar(sim, A, B2) || embargoed(sim, A.id, B2.id)) continue;
     const speed = (route.mode === 'sea' ? 1.45 : 1) * 70 / (route.days + 25);
     const danger = riskOf(sim, route); // bandits and pirates take a share of what travels the route (stage 11)
-    const loss = clamp(0.012 + route.days * 0.0004 + (route.mode === 'sea' ? 0.012 : 0), 0.01, 0.08) + danger;
+    const loss = clamp(0.012 + route.days * 0.0004 + (route.mode === 'sea' ? 0.012 : 0), 0.01, 0.08) + danger + horrorLoss(sim, route);
     for (const [S, D] of [[A, B2], [B2, A]]) {
       const traffic = clamp(1 - 1.4 * DUTIES[D.duty].rate - 0.8 * (DUTIES[S.duty].rate * 0.5), 0.3, 1) * clamp(0.6 + opinion(sim, S, D) / 60, 0.5, 1.15);
       const smuggleShare = D.duty >= 2 ? 0.28 : 0;

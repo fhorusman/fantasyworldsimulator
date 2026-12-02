@@ -13,6 +13,7 @@ import * as war from './war.js';
 import * as logistics from './logistics.js';
 import * as nature from './nature.js';
 import * as monsters from './monsters.js';
+import * as apex from './apex.js';
 import * as undead from './undead.js';
 import * as legends from './legends.js';
 import * as rulers from './rulers.js';
@@ -269,6 +270,7 @@ export class Sim {
     monsters.prowl(this);
     monsters.beasts(this);
     monsters.expeditions(this);
+    apex.year(this);
     legends.legends(this);
     frontiers.claims(this);
     settle.fortify(this);

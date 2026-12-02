@@ -3,6 +3,7 @@
 import { arcanaMatters } from './arcana.js';
 import { tradeMatters } from './trade.js';
 import { lawMatters } from './lawless.js';
+import { apexMatters } from './apex.js';
 import { canBeForced, cripple, traitNames } from '../sim/rulers.js';
 import { ruledByStrength } from '../sim/tribal.js';
 import { CATS, RACES } from '../sim/defs.js';
@@ -198,6 +199,7 @@ export function matters(sim) {
   out.push(...arcanaMatters(sim));
   out.push(...tradeMatters(sim));
   out.push(...lawMatters(sim));
+  out.push(...apexMatters(sim));
   for (const w of sim.wonders) {
     if (!w.building) continue;
     const v = (sim.year - w.started) / Math.max(1, w.finish - w.started);
@@ -265,6 +267,7 @@ function journal(sim, st) {
     ${group('Threats', all.filter((m) => m.group === 'Threats' && !st.pins.has(m.key)))}
     ${group('Revolts', all.filter((m) => m.group === 'Revolts' && !st.pins.has(m.key)))}
     ${group('Outlaws and hired swords', all.filter((m) => m.group === 'Outlaws and hired swords' && !st.pins.has(m.key)))}
+    ${group('Great beasts', all.filter((m) => m.group === 'Great beasts' && !st.pins.has(m.key)))}
     ${group('Frontiers', all.filter((m) => m.group === 'Frontiers' && !st.pins.has(m.key)))}
     ${group('Courts', all.filter((m) => m.group === 'Courts' && !st.pins.has(m.key)))}
     ${group('Arcana', all.filter((m) => m.group === 'Arcana' && !st.pins.has(m.key)))}

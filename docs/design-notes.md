@@ -1,11 +1,76 @@
-# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.11)
+# Chronicle Atlas: design notes (updated 2 Dec 2026, version 1.12)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
-The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 11 are done; stage 12 (apex monsters) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
+The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 12 are done; stage 13 (demon king and global disasters) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
 
 ## Version numbers
-Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic, 1.10 goods, trade, guilds and slavery, 1.11 mercenaries, pirates and bandits). Set in `src/version.js`; history in `CHANGELOG.md`.
+Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic, 1.10 goods, trade, guilds and slavery, 1.11 mercenaries, pirates and bandits, 1.12 apex monsters). Set in `src/version.js`; history in `CHANGELOG.md`.
+
+## How stage 12 works (v1.12, `src/sim/apex.js`, `src/sim/monsters.js`, `src/ui/apex.js`)
+All numbers are tuning choices. `apex.year` runs right after `monsters.expeditions` in the yearly tick; `monsters.beasts` calls
+`apex.grow`, `apex.rampageYear` and `apex.hunters` for each living beast.
+- Kinds and data: `APEX` in `src/sim/defs.js` has 16 kinds. Each has `desire` (the deeds that feed it, `DEEDS`), `nature` (weights of
+  the four temperaments in `NATURES`), `draw` and `max` (how a world picks it), `wants` and `inspired` (text), and special flags
+  (`breeds`, `returns`, `riddle`, `bewitches`, `sleeper`, `steals`, `seasonal`). The ten new kinds are Great Wolf, Iron-hide Lion,
+  Phoenix, Roc, Sphinx, Nine-Tailed Fox, Forest Warden, Storm Bird, Nian and Strait Horror (habitat `'strait'`: water cells with land
+  within five cells on both sides, `straitCells`).
+- The world draws 7 to 10 beasts from its own random stream (`sim.apexRng`, seeded `apex:<seed>`), two dragons first, then by `draw`.
+  `addBeast` gives each a temperament by weight. Temperaments: devourer (raids kill 20% more, take 0.4 of the loot), hoarder (3.2 times
+  the loot and prefers rich places), abductor (30% of raids carry off a child of the ruler, 15% when the place is destroyed) and
+  cursebringer (30% of raids curse a child or the ruler).
+- Growth (`grow`): up to its potential (`maxPower`) a beast gains 0.6% of it a year, plus 1% of it for each point of `drive`. Potential
+  itself rises with great age (`basePower` x up to 1.5 after age 200, full at 1,000). Deeds it wants add `drive` (at most 4, decays
+  25% a year) and a jump (`fulfil`). Past its potential it grows by 3% (plus drive) of the gap to `LEGEND_SHARE` (0.4) of the strongest
+  realm that can reach its lair (`reach`, by `campaign`, every 5 years; `realm.apexStrength` is a ten-year average of `realm.soldiers`).
+  Might never falls. Heroes, relics and blessings are not counted in the target, so they stay an edge.
+- Knowledge (`learn`, `knowsOf`, `realm.knows`): word of a beast stays fresh 90 years. Sources: the realms of the region at the start
+  (`oldRecords`); a witness near the lair (places within 0.9 range + 50 km, chance 0.02 scaled by kind of place, patrol, nearness and
+  whether the beast is awake, 75% to survive and report, a report over 200 days away arrives next year; `sim.sightings`); being raided;
+  refugees to neighbours; allies (`passLore`); trade routes; a neighbour's plea; returning hunters. A realm that knows a beast may
+  hunt it (`hunters` and `motive`: 0.08 a year if wronged in the last 9 years, 0.12 if a child is held in the lair, otherwise a small chance from greed,
+  ambition, bravery, piety and the hoard, times `temper.hunt`, times 0.3). `huntBy` is the old hunt, now with kind rules
+  and results `'won'`, `'lost'` or `null` (could not set out). `test/apex.mjs` counts hunts made without a report (`blind`) and expects 0.
+- Rampage (`startRampage`, `rampageYear`, `endRampage`): causes are a failed hunt (chance 0.1 + might/12,000, at most 0.45), a
+  deliberate provocation (0.75), starving (nothing eaten for 70 years, 8% a year) and a violated forest (warden). The queue is
+  the 2 to 12 nearest places (about might/850, plus 0 to 2) of any realm; 1 + might/2,400 are struck a year, nearest first, with 1.35 times the
+  damage. After it the beast sleeps 25 to 70 years. Realms left with no place fall through the usual lifecycle.
+- Blame (`blame`, `respond`): a failed hunt or an exposed plot makes every other victim realm hold the provoker responsible
+  (grievance reason `provoked`, cause of war `wrath`, weight from deaths and places lost, 0.9 for a failed hunt, 1.5 for a goaded beast; a
+  hunt request's payer carries 0.35 of it). The wronged ruler answers by temper: wrathful, proud and brave rulers add 15 to the
+  grievance; timid, merciful, patient, just and cautious ones let it pass (x0.4); the rest demand payment (the provoker pays 60% of the
+  time) or add 8.
+- Deals (`pacts`, `offer`, `upkeep`, `answer`; `sim.pacts`): a realm with places in a beast's reach that knows it and has fewer soldiers than half its might
+  may seek a stronger realm that can reach the lair (`b.reachers`). Acceptance rests on opinion, greed, pride,
+  justice, how stretched the protector is and whether it goaded the beast itself (plotted: +0.35). A hunt request (protector can match 0.8 of the might)
+  is one payment and must be fulfilled in 4 years; protection is a yearly tribute with the protector's soldiers promised to up to six places (`s.shield`,
+  `defence` in `monsters.js`) and counted in the protector's `guardDuty`, which raises its `stretch`. Two missed payments end the deal; a struck place whose protector
+  does not come ends it and leaves the payer with an oath grievance. Money moves by `transferGold`.
+- Provocation (`schemes`; `sim.plots`): a realm whose ruler is Cunning (or Shrewd and Ambitious at a quarter of the rate) and not
+  Just or Merciful may send a secret band to rob a beast it knows. It needs a rival with places in the beast's reach and nearer the lair than
+  its own by a quarter, and pays 50 + might/40 crowns. Discovery: 22%, +20 if the rival ruler is shrewd or paranoid, -10 if the schemer is shrewd
+  or cunning, +5 for each earlier scheme, +4 for witnesses near the lair, +10 if a member was captured, within 5% to 80%. A secret can
+  come out any year for 15 years (4% a year). Found out: the realm loses 8 legitimacy, every neighbour's opinion falls by 6,
+  and the victims blame it at 1.5 times weight. Not found out: the chronicle shows the sender in the plot's record.
+- Hostages and curses (`abduct`, `curse`, `household`): `ch.kidnapped` takes a child out of succession (`heirFor`, `succession`); the
+  home realm hunts to rescue (`huntBy` with `rescue`, +0.08 odds); after 8 years the beast may devour the child (12% a year). `ch.cursed`
+  wastes a child away (6% a year) and wears down a reigning ruler (legitimacy and stress, never killing the ruler mid-year). Slaying
+  frees hostages and lifts curses (`afterSlaying`).
+- Special rules: lion (soldiers count 0.3 without a way, relic or artifact; defence x1.4 against it); sphinx (a wise ruler or a champion with wisdom over
+  0.62 faces the riddle instead of a battle; a wrong answer kills the party); phoenix (returns in 20 to 60 years unless ashes are secured: 25% base, +30% with a mage, +25% with a blessed
+  blade); hydra (40% to regrow in 25 to 70 years unless a great spell slew it); fox (bewitches a ruler with the `enthralled` trait: war x1.5, income x0.8,
+  stability -6, 5% of the treasury a year to the fox, 6% a year to wear off, one tail for each realm ruined or halved, up to nine); warden (`sleeper`;
+  `wardens` wakes it when a place is founded within 75 km or fire scars its forest); storm bird (steals one artifact per raid, returned when slain); nian
+  (raids about every 2 to 3 years; a realm that survived a raid may learn its fear of fire, noise and red, `realm.nianLore`, and then faces it at 0.3 of the strength; lore spreads by allies
+  and traders); strait horror (`horrorLoss` in `src/sim/apex.js`, read by `trade.flows`: sea routes within its range lose 4% to 14% more); great wolf (dire wolf dens near it grow 45% faster); roc (range 400 km, kills fewer
+  people, does not wreck a place unless it was already small); dragon, behemoth and phoenix still set forests alight.
+- Numbers of beasts (`balance`, `revive`): below 8 beasts (counting those due to return) a new one stirs by its kind's `draw`
+  (7% a year for each beast short of 8); breeding kinds (dragon as before, great wolf, roc) breed when two live and fewer than 10 do. Dragons keep their old rules
+  plus a cap of 10 living beasts in all.
+- Interface: `src/ui/apex.js` (`beastCard`, `apexCard` on the realm card, `apexMatters` for the journal group "Great beasts"), ten new icons
+  in `src/render/icons.js` and tints in `src/render/overlay.js`, dictionary entries (new kinds, temperament, desire, legendary might, reports,
+  rampage, beast set loose, protection, hostages and curses, returning beasts), a "Great beasts" line in summaries.
+- Test hooks: `sim.apexTally` (counts), `sim.apexLog.hunts` (year, beast, realm, power, strength, `known`, `won`) and `sim.apexLog.rampages` (distances in strike order, realms, kills).
 
 ## How stage 11 works (v1.11, `src/sim/lawless.js`, `src/ui/lawless.js`)
 All numbers are tuning choices. `lawless.year` runs right after `finance.budget` in the yearly tick.
@@ -222,6 +287,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - `node test/peoples.mjs [seeds] [years]` (age groups, racism, minorities, growth by lifespan and brood)
 - `node test/craft.mjs [years] [seeds]` (forced-corner worlds differ; 3 to 8 great mages; every crisis occurs; about 6 minutes)
 - `node test/economy.mjs [seeds] [years]` (the purse follows the ruler; every new income occurs; about 2 minutes)
+- `node test/apex.mjs [seeds] [years]` (reports before hunts, growth past potential, rampages nearest first, revenge, deals, provocations, the ten new kinds; about 3 minutes for three worlds of 500 years)
 - `node test/lawless.mjs [seeds] [years]` (desertion, bandits, pirates, patrols, captives, hired swords, escorts, titles, founding; about 4 minutes for three worlds of 500 years)
 - `node test/trade.mjs [seeds] [years]` (goods, trade, tariffs, grain, guilds, slavery, revolts; about 3 minutes)
 - `node test/reach.mjs` (no event links peoples who cannot reach each other)

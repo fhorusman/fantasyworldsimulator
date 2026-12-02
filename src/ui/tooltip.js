@@ -2,7 +2,7 @@
 // (press and hold on a touch screen). Words come from the dictionary and the world.
 import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
 const KINDS_LABEL = { bandit: 'Bandit camp', pirate: 'Pirate haven', company: 'Mercenary company' };
-import { CATS, RACES, tierName } from '../sim/defs.js';
+import { CATS, RACES, NATURES, tierName } from '../sim/defs.js';
 import { RESOURCES } from '../gen/features.js';
 import { BIOMES, CELL } from '../gen/constants.js';
 import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
@@ -45,7 +45,7 @@ export function describeItem(sim, item) {
       return note(r.name, r.alive ? `${who ? `${sim.rulerTitle(r)} ${sexSign(who.female)} rules ` : ''}${num(r.population)} people in ${num(r.places)} settlement${r.places === 1 ? '' : 's'}.${who?.traits?.length ? ` Ruler: ${traitNames(who).join(', ').toLowerCase()}.` : ''}` : `Fell in year ${r.fallen}.`, `${r.gov} of the ${RACES[r.race].name}`);
     }
     case 'event': { const e = sim.events[item.id]; return note(e.title, clip(e.text), `Year ${e.year} · ${CATS[e.cat].label}`); }
-    case 'beast': { const b = sim.beasts[item.id]; return note(b.name, b.alive ? `A legendary beast of might ${num(b.power)}. It raids lands within ${num(b.radius * CELL)} km of its lair.` : `Slain by ${b.slainBy || 'persons unknown'}.`, b.label); }
+    case 'beast': { const b = sim.beasts[item.id]; return note(b.name, b.alive ? `A ${NATURES[b.nature].label.toLowerCase()} of might ${num(b.power)}${b.rampage ? ', on a rampage' : ''}. It raids lands within ${num(b.radius * CELL)} km of its lair.` : `Slain by ${b.slainBy || 'persons unknown'}${b.rebirth ? '. It will return.' : '.'}`, b.label); }
     case 'den': { const d = sim.dens[item.id]; return note(d.species.name, d.alive ? `${num(d.pop)} creatures on land that feeds ${num(d.cap)}.${d.pop > d.cap * 1.15 ? ' Overcrowded: a stampede threatens.' : ''}` : 'Wiped out.', `Monster den · ${d.name}`); }
     case 'poi': { const p = feat.pois.find((q) => q.id === item.id); return note(p.name, clip(p.desc), BY_ID.get(`poi-${p.type}`)?.term || cap(p.type.replace(/_/g, ' '))); }
     case 'resource': { const r = feat.resources.find((q) => q.id === item.id); const e = BY_ID.get(`res-${r.kind}`); return note(r.vein || RESOURCES[r.kind].name, e ? e.what : '', RESOURCES[r.kind].name); }

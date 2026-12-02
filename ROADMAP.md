@@ -1,9 +1,10 @@
-# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.11)
+# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.12)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Version 1.10 was merged into `main` on 2 Dec 2026 (pull request #3).
-Version 1.11 is on branch `feat/v1.11-lawless`, tagged `v1.11` locally. Until its pull request is merged, `main`
-holds 1.10, so check this before starting stage 12.
+Version 1.11 is on branch `feat/v1.11-lawless`, tagged `v1.11` locally. Version 1.12 is on branch
+`feat/v1.12-apex-monsters` (built on 1.11), tagged `v1.12` locally and not pushed. Until the pull requests are merged,
+`main` holds 1.10, so check this before starting stage 13.
 
 ## How to resume
 Say "continue with stage N". `CLAUDE.md` gives the commands and rules. One stage per session, to stay within the usage limit.
@@ -37,8 +38,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 9 | Technology, faith and magic | 8 | 1.9 | Done |
 | 10 | Goods, trade, guilds, slavery | 8, 9 | 1.10 | Done |
 | 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | Done |
-| 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | Next |
-| 13 | Demon king and global disasters | 5, 12 | 1.13 | To do |
+| 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | Done |
+| 13 | Demon king and global disasters | 5, 12 | 1.13 | Next |
 | 14 | Biographies, wonders, final balance | 4, 9, 12, 13 | 1.14 | To do |
 
 Version 1.0 was the first release.
@@ -426,7 +427,7 @@ the Cilician pirates.
   titles are earned and recorded; no band grows unchecked; realms founded by captains, chiefs or
   pirate lords are rare, and some of them last.
 
-## Stage 12 - Apex monsters
+## Stage 12 - Apex monsters (done, v1.12)
 - [A] Personalities: hunt people for food; rob gold for the lair (like Smaug); kidnap or curse
   princes and princesses.
 - [A] Some breed, some come back to life; a mechanism keeps their number balanced.
@@ -885,6 +886,26 @@ Open points:
 For stage 12: `sim.bands`, `s.hit`, `s.occupied` and `realm.strays` are the new state. Provoked beast rampages can reuse
 `strike`'s way of emptying a village with `destroy`; hired companies (`b.contract.kind === 'clear'`) can be given a
 beast as a target the way they are given a camp.
+
+## State after stage 12
+Built in v1.12 (`src/sim/apex.js`, `src/ui/apex.js`). Details in `docs/design-notes.md`.
+
+Measured with `node test/apex.mjs 42,99,5 500` (all checks pass) and 5 worlds of 500 years against 1.11:
+- Wars 375 against 371; events 12,516 against 12,632; settlements 449 against 474; population 4.09M against 4.23M;
+  stability 51.9 against 52.5; living realms 28 against 31. Speed unchanged (about 20 s for 300 years, seed 42).
+- About 1.3 realms destroyed per world per 500 years. Hunts made on a report alone: 31 of 148. No blind hunts.
+- The `wrath` cause of war is very rare (1 of 1,183 wars); most revenge ends in grievances and reparations.
+- `test/guide.mjs` 429 entries, 0 failures; `test/reach.mjs`, `test/frontiers.mjs`, `test/lawless.mjs`, `test/names.mjs` pass.
+
+Open points:
+- Strong realms still win hunts fairly often (20,000+ soldiers: about 55% against legendary-state beasts; 10-20k: 19%).
+- Living beasts hover around 5 to 8, a little under the intended 7 to 10. The refill chance is in `balance`.
+- Browser checks (Playwright) were not run this stage.
+- Skipped: hired companies targeting beasts, "joint hunt" and "abandon borderland" choices, a historical reading.
+- Late-war balance still reports FAIL in `test/audit.mjs`, as before. Not re-run.
+
+For stage 13: `sim.apexTally`, `sim.pacts`, `sim.plots`, `b.rampage` and `realm.knows` are the new state. A demon king can
+reuse `startRampage` for its strikes and `knowsOf` for how word of it spreads.
 
 ## Sources for the stage 10 design
 Read as search excerpts and one online book review; the books named were not read.

@@ -15,6 +15,7 @@ import { natureLine } from '../sim/peoples.js';
 import { craftCard, mageCard, outputRow } from './arcana.js';
 import { goodsRow, tradeCard } from './trade.js';
 import { bandCard, lawCard, lawRow } from './lawless.js';
+import { beastCard, apexCard } from './apex.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
 import { townLayout, townRadius } from '../render/detail.js';
@@ -146,6 +147,7 @@ function realm(sim, r, pinned) {
     + (r.alive ? craftCard(sim, r) : '')
     + (r.alive ? tradeCard(sim, r) : '')
     + (r.alive ? lawCard(sim, r) : '')
+    + (r.alive ? apexCard(sim, r) : '')
     + (r.alive ? treasuryCard(sim, r) : '')
     + (r.alive && places.length ? armyCard(sim, r, places) : '')
     + (r.alive && ruledByStrength(r) && !r.horde && r.champions?.length ? `<details><summary>Champions of the tribes (${r.champions.length})</summary>${table('', ['Champion', 'Age', 'Bouts won', 'Strength'], r.champions.map((i) => sim.chars[i]).filter((c) => c.alive).sort((a, b) => might(sim, b) - might(sim, a)).map((c) => [{ html: `${esc(championName(c))}${sexIcon(c.female)}` }, String(sim.age(c)), String(c.renown || 0), String(Math.round(might(sim, c) * 100))]))}</details>` : '')
@@ -216,9 +218,7 @@ export function inspect(sim, item, { pins } = {}) {
     }
     case 'beast': {
       const b = sim.beasts[item.id];
-      return header(img({ t: 'badge', sym: b.kind, ring: '#8a1f14' }, 54), b.name, `${esc(b.label)}${b.alive ? '' : ' · slain'}`)
-        + rows([['Age', `${num((b.alive ? sim.year : sim.events[b.slainEvent]?.year ?? sim.year) - b.born)} years`], ['Might', num(b.power)], ['Territory', b.alive ? `${num(b.radius * CELL)} km around its lair` : ''], ['Hoard', `${num(b.hoard)} crowns`], ['Raids', num(b.raids)], ['Slain by', b.alive ? '' : esc(b.slainBy || 'unknown')], ['Lair', esc(sim.placeName(b.cell))]])
-        + history(sim, b.history, `beast:${b.id}`);
+      return beastCard(sim, b) + history(sim, b.history, `beast:${b.id}`);
     }
     case 'band': {
       const b = sim.bands[item.id];

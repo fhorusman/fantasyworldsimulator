@@ -38,6 +38,20 @@ export function temperOf(sim, realm) {
   return c.council ? COUNCIL : c.temper;
 }
 
+export function setTrait(c, k, on) {
+  if (!c?.traits || !TRAITS[k]) return;
+  if (on) {
+    if (c.traits.includes(k)) return;
+    if (c.traits.length >= 5) { c.displaced = c.traits[c.traits.length - 1]; c.traits = c.traits.slice(0, 4); }
+    c.traits = [...c.traits, k];
+  } else {
+    c.traits = c.traits.filter((o) => o !== k);
+    if (c.displaced && !c.traits.includes(c.displaced) && c.traits.length < 5) c.traits.push(c.displaced);
+    c.displaced = null;
+  }
+  compose(c);
+}
+
 function compose(c) {
   for (const a of ATTRS) c[a] = clamp(c.traits.reduce((v, k) => v + (TRAITS[k].mods[a] || 0), c.base[a]), 0, 1);
   c.temper = blend(...c.traits.map((k) => TRAITS[k].temper), CREEDS[c.creed].temper, MOODS[c.mood].temper);
@@ -491,7 +505,7 @@ function pressure(sim, realm, c) {
 
 function heirFor(sim, realm, c) {
   if (!GOVS[realm.gov].hereditary) return { next: newCharacter(sim, realm.race, { realm: realm.id }), how: 'chosen by the clergy' };
-  const kids = c.children.map((i) => sim.chars[i]).filter((k) => k.alive).sort((a, b) => a.born - b.born);
+  const kids = c.children.map((i) => sim.chars[i]).filter((k) => k.alive && !k.kidnapped).sort((a, b) => a.born - b.born);
   const adult = kids.find((k) => !isChild(sim, k) && !(k.traits && cripple(k) >= 3));
   if (adult) return { next: adult, how: `the ${adult.female ? 'daughter' : 'son'} of the old ruler` };
   const child = kids.find((k) => isChild(sim, k));
@@ -518,7 +532,7 @@ function forced(sim, realm, c) {
   const causes = [...sim.causesOf(realm, ['defeat', 'uprising', 'scandal', 'famine'], 8), ...recent];
   const old = styled(sim, realm, c), oldName = fullName(c);
   const incapable = has(c, 'doddering', 'incompetent', 'maniac');
-  const hasHeir = c.children.some((i) => sim.chars[i].alive && !isChild(sim, sim.chars[i]));
+  const hasHeir = c.children.some((i) => sim.chars[i].alive && !sim.chars[i].kidnapped && !isChild(sim, sim.chars[i]));
   const base = { cat: 'politics', realms: [realm.id], causes, importance: 4 };
 
   // an incapable ruler may keep the name while others hold the power

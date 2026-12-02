@@ -27,7 +27,7 @@ export const TAXES = [
 ];
 
 export const INCOME = { tax: 'Taxes', trade: 'Trade taxes', tariffs: 'Tariffs', grain: 'Grain sold', levies: 'Guild levies and fines', mines: 'Mines', tribute: 'Tribute and reparations', plunder: 'Plunder', ransom: 'Ransoms', slaves: 'Slaves sold', brigands: 'Masked raiders', hire: 'Hired out', loans: 'Borrowed', other: 'Other' };
-export const OUTGO = { army: 'Soldiers’ pay', war: 'War chest', levy: 'Recruiting', navy: 'Fleet', posts: 'Frontier posts', forts: 'Forts and walls', court: 'Court', works: 'Public works', festivals: 'Festivals', gifts: 'Gifts and relief', tribute: 'Tribute and reparations', grain: 'Grain bought', slaves: 'Slaves bought', ransom: 'Ransoms', mercs: 'Hired swords', patrol: 'Patrols', craft: 'Workshops, lore and mages', interest: 'Interest', repay: 'Debts repaid', plundered: 'Lost to plunder', other: 'Other' };
+export const OUTGO = { army: 'Soldiers’ pay', war: 'War chest', levy: 'Recruiting', navy: 'Fleet', posts: 'Frontier posts', forts: 'Forts and walls', court: 'Court', works: 'Public works', festivals: 'Festivals', gifts: 'Gifts and relief', roads: 'Roads and tunnels', tribute: 'Tribute and reparations', grain: 'Grain bought', slaves: 'Slaves bought', ransom: 'Ransoms', mercs: 'Hired swords', patrol: 'Patrols', craft: 'Workshops, lore and mages', interest: 'Interest', repay: 'Debts repaid', plundered: 'Lost to plunder', other: 'Other' };
 
 // public works, one more level each time a court pays for one
 export const WORKS = ['Granaries', 'Paved roads and bridges', 'Market hall', 'Aqueduct and cisterns', 'Schools and hospices'];
@@ -126,7 +126,7 @@ export function budget(sim) {
     const wars = activeWarsOf(sim, realm).length;
     // prices climb when granaries are bare, when the coin is debased and in wartime
     let stores = 0, pop = 0, base = 0;
-    for (const s of places) { stores += s.stores * s.pop; pop += s.pop; base += hands(s) * (1 + 0.04 * (s.works || 0)); }
+    for (const s of places) { stores += s.stores * s.pop; pop += s.pop; base += hands(s) * (1 + 0.04 * (s.works || 0)) * (1 - Math.min(0.3, (s.detached || 0) * 0.02)); } // a place long cut off sends less to the crown
     stores /= pop || 1;
     realm.price = clamp(1 + Math.max(0, 0.35 - stores) * 1.2 + ((realm.debased || 0) > sim.year ? 0.3 : 0) + (wars ? 0.08 : 0), 0.85, 2.2);
     realm.taxBase = base;

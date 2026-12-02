@@ -71,7 +71,7 @@ function warName(sim, type, A, D, great) {
   return n;
 }
 
-export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', cause = null, causes = [], extraAtt = [], notes = null, saviour = null } = {}) {
+export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', cause = null, causes = [], extraAtt = [], notes = null, saviour = null, aim = null } = {}) {
   const { rng } = sim;
   if (!A.alive || !D.alive || A === D || atWar(sim, A, D)) return null;
   if (!sim.placesOf(A).length || !sim.placesOf(D).length) return null;
@@ -128,7 +128,7 @@ export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', cause 
   const great = all.length >= 4 || (att.length >= 2 && def.length >= 2);
   const war = {
     id: sim.wars.length, name: warName(sim, type, A, D, great), type, cb, cause: cause || (type === 'civil' ? 'secession' : type === 'independence' ? 'oath' : type === 'holy' ? 'faith' : type === 'crusade' ? 'faith' : type === 'succession' ? 'succession' : 'ambition'), att, def, start: sim.year, end: null, active: true, great,
-    battles: [], captured: [], dead: {}, initial: {}, score: 0, exhaustion: [0, 0], beachhead: {}, event: null, saviour,
+    aim, battles: [], captured: [], dead: {}, initial: {}, score: 0, exhaustion: [0, 0], beachhead: {}, event: null, saviour,
   };
   for (const id of all) {
     const r = sim.realms[id];
@@ -239,8 +239,8 @@ export function declarations(sim) {
       const desire = want(Math.min(1, front.share * 1.15)) * clamp(1.15 - front.days / 90, 0.15, 1) * mood;
       if (!best || desire > best.desire) best = { D, desire, m, odds: rs * front.share };
     }
-    if (best && best.desire > 0.2 && rng.chance(Math.min(0.22, best.desire * 0.12))) {
-      startWar(sim, A, best.D, { type: best.m.type, cb: best.m.cb, cause: best.m.kind, causes: [best.m.event], notes: warNotes(sim, A, best.m, best.odds), saviour: best.m.saving ? A.ruler : null });
+    if (best && best.desire > 0.2 && rng.chance(best.m.aim != null ? Math.min(0.4, best.desire * 0.3) : Math.min(0.22, best.desire * 0.12))) {
+      startWar(sim, A, best.D, { type: best.m.type, cb: best.m.cb, cause: best.m.kind, causes: [best.m.event], notes: warNotes(sim, A, best.m, best.odds), saviour: best.m.saving ? A.ruler : null, aim: best.m.aim ?? null });
     } else if (held && !best && rng.chance(0.03)) restraint(sim, A, held.D);
   }
 }
@@ -444,7 +444,7 @@ function battle(sim, war, side) {
       if (!c.ok) continue;
       // no captain throws a handful against a whole town
       if (!surface && c.arrive < (militia(t) + stationed(t) * 0.55) * 0.35) continue;
-      options.push({ A, t, from, c, surface, w: (c.arrive / (1 + (c.days / 22) ** 2)) * (surface ? 0.35 : 1) * (t.capital ? (Math.abs(war.score) > 20 ? 1.2 : 0.55) : 1) });
+      options.push({ A, t, from, c, surface, w: (c.arrive / (1 + (c.days / 22) ** 2)) * (surface ? 0.35 : 1) * (t.capital ? (Math.abs(war.score) > 20 ? 1.2 : 0.55) : 1) * (war.aim != null && t.id === war.aim && side === 0 ? 4 : 1) });
     }
   }
   if (!options.length) return false;
@@ -663,6 +663,12 @@ export function wage(sim) {
       if (war.active) checkSides(sim, war);
     }
     if (!war.active) continue;
+    // a war for one town ends when it falls, or when it is razed
+    if (war.aim != null) {
+      const q = sim.settlements[war.aim];
+      if (q.state !== 'alive') { endWar(sim, war, null, 'the town it was fought for is no more'); continue; }
+      if (war.att.includes(q.realm)) { endWar(sim, war, 0, 'the town it came for was taken'); continue; }
+    }
     war.quiet = fought ? 0 : (war.quiet || 0) + 1;
     war.exhaustion[0] += 3.4; war.exhaustion[1] += 3;
     for (const id of war.att) { const r = sim.realms[id]; r.exhaustion = Math.min(60, r.exhaustion + 3.6); } // the war chest is paid in finance.js

@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 2 Dec 2026, version 1.14)
+# Chronicle Atlas: enhancement roadmap (updated 3 Dec 2026, version 1.15)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -16,7 +16,8 @@ The number is set in `src/version.js`, shown in the page, and used in file names
 Tags: [A] first request (30 Nov, morning), [B] second request (30 Nov, afternoon), [C] third request (1 Dec),
 [D] fourth request (1 Dec, the economy), [E] mercenary and outlaw discussion (1 Dec),
 [F] apex monster discussion (1 Dec), [G] technology, faith and magic discussion (1 Dec),
-[H] trade discussion (1 Dec), [I] demon sovereign and calamity discussion (2 Dec).
+[H] trade discussion (1 Dec), [I] demon sovereign and calamity discussion (2 Dec),
+[J] cohesion and roads discussion (3 Dec).
 
 Stage 8 was split on 1 Dec 2026: the economy stayed stage 8 (1.8); technology, faith and magic became
 stage 9 (1.9), and the stages after it moved up by one.
@@ -39,7 +40,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 13 | Demon sovereign and calamities | 4, 5, 6, 9, 10, 11, 12 | 1.13 | Done |
 | 14 | Biographies: a card for every notable person, linked from every name | 4, 9, 11, 12, 13 | 1.14 | Done |
 | 15 | Settlers: peoples claim the land they love | 5, 7, 12 | 1.15 | Done |
-| 16 | Cohesion: detached places, secession, final balance | 5, 6, 15 | 1.16 | To do |
+| 16 | Cohesion and union: roads, hubs, rivers, link and enclave wars, sea chain, secession, final balance | 4, 5, 6, 8, 9, 10, 15 | 1.16 | Done |
 | 17 | Wonders and recovery of lost knowledge (split from stage 14) | 9, 12, 13, 14 | 1.17 | To do |
 
 Version 1.0 was the first release.
@@ -725,21 +726,140 @@ Asked for after stage 13: land stays open around realms, and wars are picked wit
 - Costs today, for reference: a claim costs 45 coin times the realm's price index; war costs yearly upkeep of
   soldiers (pay) plus 0.03 coin per soldier per war on campaign, and plunder and ransom move money back.
 
-## Stage 16 - Cohesion (v1.16)
-Asked for after stage 13: places of one realm sit alone like spots, with no land link to the core.
-- [A] Measure connection for each realm: the places reachable from the capital over land (or by its own roads and
+## Stage 16 - Cohesion and union (done, v1.16)
+Asked for after stage 13 and extended on 3 Dec 2026. Tag [J]: cohesion and roads discussion (3 Dec).
+Goal: a realm with scattered places prefers to join them into one connected realm. It builds roads and hub cities, takes the
+foreign city that stands in the way, attacks a city it has surrounded, and links overseas parts by a chain of ports.
+Not split (decided 3 Dec). It is large, so build in this order: measure, roads and hubs, rivers, wars, sea, secession, review.
+
+- [A] Measure connection for each realm: the places reachable from the capital over land (or by its own roads, rivers and
   ports). Others are detached; record how many years each has been detached.
-- [A] Fewer detached places: pioneers prefer sites linked to the realm's own land or coast; conquests that
-  would leave a lone place weigh less.
-- [A] Penalty for places detached for a few years: unrest and tax loss grow, and the chance of independence grows
-  (reuse the uprising and `splinter` code in `realms.js`). Detached places with a strong local people may
-  declare a new realm; the parent can start an `independence` war, as today.
+- [A] Fewer detached places: pioneers prefer sites linked to the realm's own land or coast; conquests that would leave a
+  lone place weigh less.
+- [A] Penalty for places detached for a few years: unrest and tax loss grow, and the chance of independence grows (reuse the
+  uprising and `splinter` code in `realms.js`). Detached places with a strong local people may declare a new realm; the parent
+  can start an `independence` war, as today.
 - [A] The political layer can mark detached places (hatched or paler); inspector shows years detached.
+- [J] A realm prioritises union of its scattered parts into one political influence, by roads and hub cities.
+- [J] If another realm's city happens to stand on the way, the ruler can declare war to take that city.
+- [J] If a realm happens to encircle a city, it is very likely to attack and take it.
+- [J] Building a land road costs money. Terrain sets cost and time: mountains are very expensive and slow, and going round
+  a range may be cheaper and faster. A tunnel through the mountains is the exception, made by dwarves; only dwarves build
+  on mountains easily. Cost follows the builder's people and their preferred ground: on loved ground a road is easy.
+- [J] Rivers are roads between inland settlements and sea settlements.
+- [J] Parts of a realm separated by ocean are a special case. Research the history of colonisation.
 - [A] Final review of every request against the finished game and final balance (moved here from stage 14).
-- Done when: the share of detached places stays low across seeds, long-detached places secede at a visible
-  rate, and the same seed still gives the same history.
+
+Items tagged [A] and [J] are requests. The details below are proposed starting points, open to change. Numbers are tuning guesses.
+
+### What the code has today (checked in the 1.15 source)
+- Rivers are data: `world.rivers` (cells from source to mouth, `flow` per cell), `world.river` (strength 1-8 per cell),
+  `world.parent` (downhill), `world.acc`, `world.dRiver`. Rivers only form where temperature is above 0.11. The 30 longest are named.
+- Waterfalls (14, `src/gen/features.js`, a drop over 0.07 along a river) and canyons exist only as map labels; they affect nothing.
+- Travel (`src/sim/logistics.js`) uses 40 km blocks (`K = 4`). A block holding a river cell gets only a 0.85 walking factor and
+  +0.2 forage. Rivers have no direction and carry no boats. Land cost per block is `GROUND` march factor times a per-people `PROFILES`
+  factor (dwarf mountains 0.5, elf and fae forest 0.5-0.6, lizardfolk marsh 0.4, orc steppe 0.7). Humans and gnomes (`foot`) have none.
+- Edge costs are stored per directed edge in cached arrays (`graph`), so a downstream edge can cost less than the upstream one.
+- Roads, trails and sea lanes (`src/render/routes.js`) are pictures. No simulation code reads them.
+- Other uses of rivers: river fish (`trade.js`), a "River crossing" label (`war.js`), settlement bonuses for humans and lizardfolk
+  (`settlements.js`), floods (`nature.js`).
+
+### Cohesion measure
+- Split each realm's places into clusters joined by travel inside its own territory (land, own roads, navigable river, own ports).
+  The cluster holding the capital is the core; other clusters are detached. Keep `s.detached` (years) and `realm.clusters`.
+- Pull toward union grows with the share of people and tax in detached clusters, and with the ruler's ambition and builder traits
+  (`temperOf`). A realm short of money or over-stretched (`realm.stretch`) delays.
+- Pioneers and conquests: weigh a site by whether it joins or strands a cluster (hook in `frontiers.js` `claims` and `war.js` targets).
+
+### Link and enclave wars
+- Link city: find the cheapest path between two clusters of one realm. If it crosses one or a few foreign places, the weakest
+  or most central of them is the link city. New cause of war `link` (add to `CAUSES`, a motive in `warCauses`, `src/sim/causes.js`).
+  Weight by the size of the detached part, ambition, boldness and how weak the owner is. A pass or a river mouth held by another
+  realm counts as a link city.
+- Enclave: a foreign place whose ring (about 80 km) is mostly held by one realm, with no route home that does not cross that
+  realm, is encircled. That realm very likely attacks it (new cause `enclave`). The owner cannot reinforce it.
+  A rich ruler may buy the place instead (cession for gold, `transferGold`).
+- Both causes read `war.js` `declarations` weights like `settleDamp`. Measure war frequency again.
+
+### Roads
+All numbers are guesses. Roads are real data from this stage: built segments shorten travel on their blocks.
+- Cost per 40 km block, relative to open plain = 1, from `GROUND` and the people's `PROFILES`:
+  forest 1.6, hills 2, marsh and jungle 2.5, mountain pass 6, high peak and ice none. Time follows the same shape (pass about 5).
+  A river crossing adds a bridge cost.
+- Builder: cost is multiplied by 0.5 on ground the people love, 1 on neutral ground, 1.5 on ground they avoid. Use `PROFILES` where
+  a people has one, otherwise the `SETTLER` loved ground (stage 15). A segment uses the better of the ruling people and the local
+  town's people (local labour). Merfolk and birdmen barely build land roads.
+- Tunnel: a straight line through a range, per km 3 for dwarves (time 2) and 12 for anyone else (time 10, only with very high
+  technology mastery). A realm may hire dwarves to dig (a deal paid with `spend`; optional).
+- Route choice: compare the pass, the way round and a tunnel by cost, time and union value; temper tips it (patient goes round,
+  rash or proud pays for the pass). Mountain ranges stay natural borders except for dwarves and those who hire them.
+- Money: through `spend` with a `roads` ledger kind, behind an `afford` check; unpaid, roads stop. Yearly upkeep; a road decays when
+  the realm is broke or at war, and an enemy can cut it. Roads speed travel for anyone (invaders used Roman roads too); the graph
+  is refreshed every few years like trade routes.
+- A tunnel is a choke point: it can be held, blocked or collapsed. A tunnel under another realm's mountain needs its consent or a
+  war over the pass (a `link` war). Tolls on passes were never built in stage 10; a dwarf realm may charge one. Great tunnels are
+  candidates for stage 17 wonders.
+
+### Hubs
+- A place on a route becomes a hub (`s.hub`): a garrison, a market and way-stations, and roads radiate from it. Hubs are where
+  road, river and sea meet (a river port, an estuary port).
+- The union benefit counts only when a road or lane runs end to end, hub to hub. Model: Roman roads linked captured cities to the
+  centre and carried post houses and way stations.
+
+### Rivers
+- Build the river layer once from `world.rivers` and the travel node of each cell (`net.node`): each step between two different
+  nodes downstream is a directed edge. It never changes, so no cache refresh.
+- Navigable above a flow threshold. It breaks at a waterfall (same rule as `features.js`) and at a canyon: goods and armies portage.
+- Downstream is much faster than walking; upstream only a little faster. Rivers may freeze in cold lands for part of the year
+  (a yearly modifier, optional in the first pass).
+- First pass: a discount inside the land graph. Later: river craft as a separate leg (land to river port, down river, estuary
+  port to sea). The mouth already joins the sea graph through `shore`.
+- Canals and locks bypass rapids or join rivers: dearer than a quay, needing technology; dwarves and gnomes get a discount.
+- River ports and mouths are link cities. A downstream realm that holds the mouth holds the inland realm's outlet.
+- Effects elsewhere: trade (bulk grain, timber; sea salt reaching inland realms), armies move along rivers with smaller craft than
+  sea ships (fewer than the 14 soldiers a ship carries), blockades and chains, river bandits through `riskOf` (stage 11).
+
+### Sea and colonisation
+Research (search excerpts only, not read in full): Greek colonies (apoikiai) were organised by a mother city but were sovereign and
+self-governing, kept cult and cultural ties and often fought each other; Phoenician, Carthaginian and Roman colonies generally
+stayed tied to their metropolis; Venice held a chain of ports and islands (Adriatic to Crete and the Aegean) that served its
+trade and the logistics of its shipping, with state galley convoys; Portugal held fortified posts at chokepoints (Goa, Malacca,
+Hormuz) under a viceroy at Goa, and lost ground through the difficulty of holding ports spread across the globe and a shortage of manpower.
+- Realms separated by ocean build a chain of ports (stepping stones within sailing reach), an overseas hub, and convoys; they
+  prefer chokepoints (stage 12 straits). Use stage 1 fleets and `hasNavy`.
+- Two modes, chosen by ruler, people and government: tied (kept inside the realm, as Phoenicians and Romans did) and sovereign
+  daughter realms (as Greek colonies were), bound by faith and opinion, free to fight each other.
+- Thin overseas places secede or are conquered (stretch and cover).
+
+### Secession
+- Low cohesion over years leads to autonomy, revolt or independence through `splinter`; a strong local people may declare a new realm.
+  The old owner may start an `independence` war or a reconquest (`s.lost`). Brakes: a cooldown and a minimum size for the new realm.
+
+### Interface
+- Layer for built roads, hubs, navigable rivers and port chains; detached places marked on the political layer; a journal matter
+  "Joining the realm" with progress; chronicle records, dictionary entries, tooltips; a realm card line for clusters and detached years.
+
+### Scope and risks
+- Large for one stage. Build in the order given at the top; each step must pass its tests before the next.
+- Faster rivers and roads change how far armies, envoys and trade reach: rerun `test/reach.mjs` and the balance test.
+- Rebuilding the travel graph and clearing `fields` costs time; refresh only every few years.
+- New wars (`link`, `enclave`) may raise war frequency, though the late-war check already fails. Measure.
+- Guard against chain secession and endless fragmentation.
+- Done when: the share of detached places stays low across seeds; long-detached places secede at a visible rate; scattered realms
+  build roads and hubs, and mountain roads are rare except for dwarves; link and enclave wars occur and encircled cities are
+  attacked far more than others; rivers carry traffic; overseas chains and both colony modes occur; people, soldiers and money are
+  conserved; the same seed still gives the same history; the final review lists every request met or noted.
+
+### Sources for the stage 16 design
+Read as search excerpts; the pages were not read in full.
+- Greek colonisation: https://en.wikipedia.com/wiki/Apoikia and https://www.ebsco.com/research-starters/history/greeks-colonize-mediterranean-and-black-sea-regions
+- Colonies in antiquity (tied and sovereign): https://www.wikipedia.com/wiki/Roman_colonies
+- Venice, Stato da Mar: https://www.cambridge.org/core/books/italian-renaissance-state/venice-and-the-terraferma/498C1203078F9EEE3572AC42721F3D40
+- Roman roads: https://www.history.com/news/8-ways-roads-helped-rome-rule-the-ancient-world and https://britannica.com/technology/Roman-road-system
+- Portuguese Estado da India: https://www.worldhistory.org/Estado_da_India/ and https://www.ebsco.com/research-starters/history/portuguese-viceroys-establish-overseas-trade-empire
 
 ## Stage 17 - Wonders and lost knowledge (v1.17)
+- [J] Great dwarf tunnels, canals and hub cities from stage 16 are candidates for wonders.
 Split from the old stage 14 on 2 Dec 2026.
 - [A] Wonders of the world and legendary creations, tracked as in use, lost or destroyed (wonders and arms already exist
   in `src/sim/legends.js`; they need a proper lifecycle and cards).
@@ -1035,6 +1155,24 @@ Open points:
 For stage 12: `sim.bands`, `s.hit`, `s.occupied` and `realm.strays` are the new state. Provoked beast rampages can reuse
 `strike`'s way of emptying a village with `destroy`; hired companies (`b.contract.kind === 'clear'`) can be given a
 beast as a target the way they are given a camp.
+
+## State after stage 16
+Built in v1.16 (`src/sim/cohesion.js`, `src/sim/roads.js`, `src/sim/logistics.js`, `src/sim/war.js`, `src/sim/causes.js`, `src/ui/union.js`). Details in `docs/design-notes.md`.
+- Measure: `cohesion.measure` labels same-owner cell patches, joins them by own roads, navigable rivers and own port chains (240 km
+  hops, navy needed), and marks places outside the capital's cluster `detached` (years). `realm.scatter` and `sim.union.by` hold the pieces.
+- Penalty: revenue -2% per year detached (cap 30%); unrest rises after year 2 (up to +2.2 a year); the existing uprising and
+  `splinter` paths carry the independence risk (no separate path was built).
+- Roads (`roads.js`): planned with Dijkstra over own or open land; cost and time by ground and builder (`PROFILES`); dwarves tunnel
+  cheaply, others need tech 0.7 and pay four times as much; paid yearly from the treasury, stall 8 years then abandoned; upkeep 1.2%
+  of cost; roads halve travel time; a foreign owner on the way cuts the road; hubs at the ends and near the middle.
+- Rivers: `riverLayer` in `logistics.js` (runs broken at rapids and falls, downstream x0.4, upstream x0.85); only a minor source of links.
+- Wars: `link` (a foreign town on the way) and `enclave` (a small piece ringed by one other realm) motives, with `war.aim`; aim wars
+  have a higher chance to start (up to 0.4), the aim town is four times as likely a target, and the war ends when it falls or is held.
+- Pioneers prefer sites that join their own ground (gap penalty in `frontiers.js`).
+- Measured (3 worlds, 250 years): 13 to 23% of places detached at a given moment, about 100 roads per world, 6 to 15 link or enclave wars per world,
+  detached places more restless; 5 worlds of 500 years: wars 413 against 381 in 1.15, independence 67 against 69, places and land the same.
+- Not built: sovereign-daughter versus tied colony modes for overseas parts, purchase of enclaves. Tunnels are rare (1 in 2 worlds).
+- Test: `node test/cohesion.mjs [seeds] [years]`.
 
 ## State after stage 15
 Built in v1.15 (`src/sim/frontiers.js`, `src/sim/war.js`, `src/ui/dictionary.js`). Details in `docs/design-notes.md`.

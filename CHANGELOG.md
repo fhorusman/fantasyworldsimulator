@@ -1,5 +1,22 @@
 # Chronicle Atlas: version history
 
+## 1.16 (3 Dec 2026) - Cohesion and union
+- Every realm is measured for how well it holds together. Places that no land, navigable river, own road or own port chain joins
+  to the capital are cut off, and the years are counted. Cut-off places lose tax (2% a year, up to 30%) and grow restless after
+  the second year, so they rise or break away more often.
+- Realms seek union. They build roads over open or own ground to join the pieces, and the end towns and one town near the middle
+  become hubs. Roads cost crowns and years by ground and builder: plains are cheap, mountains very dear, peaks closed; a people at
+  home on a ground builds there for about half; only dwarves tunnel cheaply, others need great learning and pay four times as much.
+  A road halves travel time. A foreign owner on the way cuts it.
+- Rivers are roads: navigable stretches (until a fall or rapids) are about 2.5 times faster downstream and a little faster upstream.
+- Two new causes of war: "The town in the way" (a foreign town between a realm's core and a cut-off piece) and "Enclave" (a small
+  foreign town ringed by the realm's land). Such wars aim at one town and end when it falls.
+- Pioneers prefer sites that join their own ground.
+- Map layer "Hubs & cut-off places", realm card "Holding together", place rows, journal group "Joining the realm", four new
+  dictionary entries.
+- New: `src/sim/cohesion.js`, `src/sim/roads.js`, `src/ui/union.js`, `test/cohesion.mjs`. History differs from 1.15 (new wars, roads, pioneer choice).
+- Not yet: overseas parts as sovereign daughter realms, buying an enclave.
+
 ## 1.15 (2 Dec 2026) - Settlers
 - Peoples claim the ground they love. Humans and gnomes want any open land beside their towns, claim more often and are less
   held back when their army is stretched. Elves and fae prize forest, dwarves mountains, hills and mines, lizardfolk marsh and

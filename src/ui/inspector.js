@@ -16,6 +16,7 @@ import { craftCard, mageCard, outputRow } from './arcana.js';
 import { goodsRow, tradeCard } from './trade.js';
 import { bandCard, lawCard, lawRow } from './lawless.js';
 import { beastCard, apexCard } from './apex.js';
+import { unionCard, unionRow } from './union.js';
 import { sovereignCard, heroCard, demonCard, sovereignOf, frontCard, frontOf } from './demon.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
@@ -63,6 +64,7 @@ function settlement(sim, s) {
     + outputRow(sim, s)
     + goodsRow(sim, s)
     + lawRow(sim, s)
+    + unionRow(sim, s)
     + (gone || !s.need ? '' : watchCard(sim, s))
     + (L && !gone ? `<h4>Notable places</h4><p class="tags">${L.notable.map((n) => `<span>${esc(n.name)}</span>`).join('')}</p>` : '')
     + history(sim, s.history, `settlement:${s.id}`);
@@ -150,6 +152,7 @@ function realm(sim, r, pinned) {
     + (r.alive ? craftCard(sim, r) : '')
     + (r.alive ? tradeCard(sim, r) : '')
     + (r.alive ? lawCard(sim, r) : '')
+    + (r.alive ? unionCard(sim, r) : '')
     + (r.alive ? apexCard(sim, r) : '')
     + (r.alive ? demonCard(sim, r) : '')
     + (r.alive ? treasuryCard(sim, r) : '')

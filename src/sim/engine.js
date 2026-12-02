@@ -26,6 +26,8 @@ import * as mages from './mages.js';
 import * as trade from './trade.js';
 import * as slavery from './slavery.js';
 import * as lawless from './lawless.js';
+import * as cohesion from './cohesion.js';
+import * as roads from './roads.js';
 
 export class Sim {
   constructor(world, feat) {
@@ -260,6 +262,8 @@ export class Sim {
     logistics.navies(this);
     realms.characters(this);
     tribal.gatherings(this);
+    cohesion.year(this);
+    roads.year(this);
     realms.internalPolitics(this);
     religion.faith(this);
     crafts.year(this);

@@ -300,7 +300,9 @@ export function claims(sim) {
       if (sim.danger[c] > 0.62 + daring * 0.2) return;
       const w = worth(sim, realm.race, c, realm.focus?.[MAGIC]);
       if (!w) return;
-      const v = w.score + extra + rng.range(0, 0.2), own = holder === realm.id;
+      // a site far beyond the reach of its mother town would stand alone, cut off from the realm (stage 16)
+      const gap = Math.max(0, Math.hypot(x - (src.cell % GW), y - ((src.cell / GW) | 0)) - (src.type === 'town' ? 3.4 + 2.5 * Math.log2(1 + src.pop / 700) : 6.5) - 2);
+      const v = w.score + extra + rng.range(0, 0.2) - Math.min(0.5, gap * 0.045), own = holder === realm.id;
       if (v > (own ? homeTop : top) && spacingOk(sim, c, 5) && canSettle(sim, realm, src, c)) {
         if (own) { homeTop = v; home = { c, w, holder }; } else { top = v; best = { c, w, holder }; }
       }

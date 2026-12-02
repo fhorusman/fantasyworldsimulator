@@ -25,6 +25,25 @@ All of it is read-only; nothing draws random numbers.
   Cached by event count.
 - Tests: `node test/legends.mjs` (about 3 minutes for two worlds of 300 years).
 
+## How stage 16 works (v1.16, `src/sim/cohesion.js`, `src/sim/roads.js`, `src/sim/logistics.js`)
+- **Pieces.** `label` flood-fills same-owner cells into patches; `measure` joins patches by own open roads (`roadLinks`), navigable river
+  runs with no foreign owner between (`riverLinks`) and same-realm ports within `PORT_HOP` = 240 km when the realm has a navy (merfolk always).
+  The cluster holding the capital is the core; every other place is `detached`, counted in years. Measured every year, relabelled when
+  ownership changes or every 4 years, so a check right after a tick can lag a year behind; `measure(sim)` refreshes it.
+- **Penalty.** Revenue x (1 - min(0.3, 0.02 x years)); unrest +0.22 per year beyond 2, up to +2.2 per year. Independence uses the old uprising and `splinter` code.
+- **Roads.** `planRoad` is a binary-heap Dijkstra over land nodes owned by the realm or unowned; a step costs km/40 x (cost + 0.5 time).
+  `blockWork` gives cost, time and kind for one 40 km block: ground tables, the builder's `PROFILES` multiplier, tunnels only where rock is
+  at least 45% of the block, bridge +0.3 on rivers. `UNIT` = 9 crowns a block, `WORK` = 2.4 time units a year, refused if dearer than 8 years of revenue.
+  Built blocks cost `ROAD_MUL` = 0.55 of the travel time (`graph()`); caches are flushed every 10 years when roads changed.
+- **Rivers.** `riverLayer` builds navigable runs from `world.rivers` (flow at least 120, broken at drops above 0.07 over two cells) and a directed
+  edge multiplier map: down 0.4, up 0.85. Mostly a travel bonus; rarely the only link.
+- **Wars.** `motives` (every third year) finds link towns (1 to 4 foreign nodes on the march path, foreign non-capital town) and enclaves
+  (patch of at most 700 cells whose border is 70% one realm). `startWar` keeps `war.aim`; `battle` weights the aim town x4; `wage` ends
+  the war once it is destroyed or held.
+- **Cost.** About 15% slower for 300 years of one world than 1.15.
+- **Known limits.** Tunnels are rare. Link and enclave wars are a few a century in a world, not "very likely" for every enclave (a realm
+  must also want and afford the war). Roads of dead realms stay open for travel.
+
 ## How stage 15 works (v1.15, `src/sim/frontiers.js`, `src/sim/war.js`)
 All numbers are tuning choices.
 - `SETTLER` holds, for each people, `claim` (x the base claim chance), `gentle` (scales the stretch brake: 0.65 for humans and gnomes,
@@ -325,6 +344,7 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 - `node test/apex.mjs [seeds] [years]` (reports before hunts, growth past potential, rampages nearest first, revenge, deals, provocations, the ten new kinds; about 3 minutes for three worlds of 500 years)
 - `node test/lawless.mjs [seeds] [years]` (desertion, bandits, pirates, patrols, captives, hired swords, escorts, titles, founding; about 4 minutes for three worlds of 500 years)
 - `node test/trade.mjs [seeds] [years]` (goods, trade, tariffs, grain, guilds, slavery, revolts; about 3 minutes)
+- `node test/cohesion.mjs [seeds] [years]` (pieces partition each realm, roads, river speed, unrest, link and enclave wars, determinism; about 2 minutes)
 - `node test/reach.mjs` (no event links peoples who cannot reach each other)
 - `node test/run.mjs <seeds> <years>` (stability), `node test/audit.mjs [seeds] [years] [--quiet]` (event details; causes of war, succession paths and late-war balance; about 4 minutes)
 - `node test/frontiers.cjs [phone]`, `node test/court.cjs [phone]`, `node test/journal.cjs [phone]`, `node test/people.cjs [phone]`, `node test/ui.cjs [phone]`, `node test/mouse.cjs` (browser tests, need Playwright)

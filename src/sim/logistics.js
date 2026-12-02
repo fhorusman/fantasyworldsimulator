@@ -14,7 +14,7 @@ export const BERTHS = 14; // soldiers carried per ship
 const CARRIED = 14; // days of food that march with the army
 
 // how slow, how well fed and how deadly each kind of ground is: [march factor, forage, harshness]
-const GROUND = {
+export const GROUND = {
   GRASS: [1, 0.9, 1], BASIN: [1, 1.2, 1], STEPPE: [1, 0.45, 1.1], SAVANNA: [1.1, 0.55, 1.2], HILLS: [1.5, 0.6, 1.1], FOREST: [1.7, 0.45, 1.1], ANCIENT: [2.2, 0.35, 1.3], ENCHANTED: [2.1, 0.4, 1.3],
   TAIGA: [1.8, 0.25, 1.5], JUNGLE: [2.6, 0.3, 2], DESERT: [1.8, 0.06, 2.6], BADLANDS: [1.7, 0.15, 1.8], TUNDRA: [1.8, 0.1, 2], HIGHLAND: [2, 0.3, 1.4], MOUNTAIN: [3.2, 0.15, 1.9], PEAK: [5, 0.03, 3],
   CANYON: [2.8, 0.15, 1.7], SWAMP: [2.8, 0.25, 2], MANGROVE: [2.8, 0.3, 2], ICE: [3.5, 0.02, 3], VOLCANIC: [2.6, 0.1, 2.2], CALDERA: [4, 0.02, 2.5], WASTE: [1.8, 0.05, 2], LAKE: [2.4, 0.6, 1],
@@ -25,7 +25,7 @@ const WORD = {
 };
 
 // peoples at home in a landscape cross it faster and suffer less there
-const PROFILES = {
+export const PROFILES = {
   foot: {},
   dwarf: { MOUNTAIN: 0.5, PEAK: 0.55, HIGHLAND: 0.55, CANYON: 0.55, HILLS: 0.65 },
   wood: { FOREST: 0.6, ANCIENT: 0.5, ENCHANTED: 0.5, TAIGA: 0.65, JUNGLE: 0.55 },
@@ -102,10 +102,42 @@ function buildNetwork(world) {
     }
   }
   for (const p of nodes) if (!p.sea) { if (p.shore.length) p.forage += 0.1; p.factor = {}; for (const [name, mods] of Object.entries(PROFILES)) { let f = 0; for (const g in p.ground) f += (GROUND[g]?.[0] ?? 2) * (mods[g] ?? 1) * p.ground[g]; p.factor[name] = (f / p.n) * (p.river ? 0.85 : 1); } }
-  return { node, nodes };
+  return { node, nodes, ...riverLayer(world, node, nodes) };
 }
 
-const net = (sim) => sim.net || (sim.net = Object.assign(buildNetwork(sim.world), { graphs: new Map(), fields: new Map(), harbours: new Map(), landings: new Map(), envoys: new Map(), envoyYear: -1 }));
+// navigable stretches of river: boats run downstream fast and upstream a little faster than walking; a
+// waterfall or a trickle ends a stretch (goods and armies portage). Static, so it never needs refreshing.
+export const ROAD_MUL = 0.55; // days on a built road, against open ground
+const NAV_FLOW = 120, FALL = 0.07, DOWN = 0.4, UP = 0.85;
+function riverLayer(world, node, nodes) {
+  const runs = [], riverEdge = new Map();
+  for (const r of world.rivers) {
+    const c = r.cells, n = c.length, ok = new Uint8Array(n);
+    for (let k = 0; k < n; k++) ok[k] = world.lake[c[k]] || world.ocean[c[k]] || r.flow[k] >= NAV_FLOW ? 1 : 0;
+    for (let k = 0; k < n - 2; k++) if (world.h[c[k]] > 0.2 && world.h[c[k]] - Math.max(0, world.h[c[k + 2]]) > FALL) ok[k + 1] = 0; // rapids and falls
+    let cur = [];
+    for (let k = 0; k < n; k++) {
+      if (ok[k]) cur.push(c[k]);
+      else { if (cur.length >= 3) runs.push(cur); cur = []; }
+    }
+    if (cur.length >= 3) runs.push(cur);
+  }
+  for (const run of runs) for (let k = 1; k < run.length; k++) {
+    const a = node[run[k - 1]], b = node[run[k]];
+    if (a === b || nodes[a].sea || nodes[b].sea) continue;
+    const kd = a * 65536 + b, ku = b * 65536 + a;
+    riverEdge.set(kd, Math.min(riverEdge.get(kd) ?? 9, DOWN));
+    riverEdge.set(ku, Math.min(riverEdge.get(ku) ?? 9, UP));
+  }
+  return { runs, riverEdge, roadNodes: new Map() };
+}
+
+// forget every cached way of travelling (a road opened or was lost)
+export function forgetWays(sim) {
+  const g = net(sim);
+  g.graphs.clear(); g.fields.clear(); g.landings.clear(); g.envoys.clear(); g.envoyYear = -1;
+}
+export const net = (sim) => sim.net || (sim.net = Object.assign(buildNetwork(sim.world), { graphs: new Map(), fields: new Map(), harbours: new Map(), landings: new Map(), envoys: new Map(), envoyYear: -1 }));
 
 // edge costs are worked out once per way of travelling and kept in flat arrays
 function graph(g, profile) {
@@ -121,7 +153,8 @@ function graph(g, profile) {
     for (const [j, km] of p.edges) {
       const q = g.nodes[j];
       to[k] = j;
-      step[k++] = Math.min(60000, Math.max(1, Math.round((sea ? km * (1 + q.ice * 3) : (km / MARCH) * (p.factor[profile] + q.factor[profile]) / 2) * unit)));
+      const lane = sea ? 1 : (g.riverEdge.get(p.id * 65536 + j) ?? 1) * (g.roadNodes.has(p.id) && g.roadNodes.has(j) ? ROAD_MUL : 1);
+      step[k++] = Math.min(60000, Math.max(1, Math.round((sea ? km * (1 + q.ice * 3) : (km / MARCH) * (p.factor[profile] + q.factor[profile]) / 2 * lane) * unit)));
     }
   }
   G = { start, to, step, unit };

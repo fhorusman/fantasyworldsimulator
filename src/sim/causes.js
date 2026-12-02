@@ -25,6 +25,8 @@ export const CAUSES = {
   riches: { label: 'Riches across the border', just: false, text: 'Mines of precious ore held by a neighbour close to the border.' },
   brigands: { label: 'Masked raiders', just: true, text: 'Revenge on a realm caught paying bandits or pirates to rob the attacker’s roads and ships.' },
   wrath: { label: 'Beast set loose', just: true, text: 'Revenge on a realm that goaded or provoked a great beast into ravaging the attacker’s lands, by a failed hunt or on purpose.' },
+  link: { label: 'The town in the way', just: false, text: 'A realm whose lands lie scattered goes to war for the foreign town that stands between its core and the piece cut off from it.' },
+  enclave: { label: 'Enclave', just: true, text: 'A foreign town ringed by one realm’s lands, which the ringing realm will not leave standing in its midst.' },
   secession: { label: 'Secession', just: true, text: 'A realm will not let its own lands break away, or the breakaway fights for its claim.' },
 };
 
@@ -98,6 +100,8 @@ export function warCauses(sim, A, D, { rs, places = (r) => sim.placesOf(r), acti
     const owner = D.parent === A.id, neighbour = sim.adj.get(A.id)?.has(D.id);
     if (owner || neighbour) add(owner ? 0.5 : 0.18, 'usurper', owner ? `to crush ${D.name}, raised out of its own lands by a brigand captain` : `against ${D.name}, a realm founded by ${D.foundedBy === 'pirate' ? 'pirates' : D.foundedBy === 'company' ? 'sell-swords' : 'bandits'}`, null);
   }
+  // a foreign town in the way of a scattered realm, or ringed by its lands (stage 16)
+  for (const m of sim.union?.motives.get(A.id) || []) if (m.D === D.id) add(m.w, m.kind, m.cb, null, { aim: m.place });
   // precious veins just across the border
   const ore = (veins(sim).get(D.id) || []).filter((r) => near(placesA, r, 140));
   if (ore.length && RACES[A.race].aggression > 0.2) {

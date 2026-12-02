@@ -76,6 +76,8 @@ export function describeItem(sim, item) {
       return note(`${num(s.garrison)} soldiers at ${s.name}`, `It needs about ${num(s.need)} to feel safe. ${STANDS[s.stand] || ''}.`, coverWord(cover(s)));
     }
     case 'patrol': { const s = sim.settlements[item.id]; return note(`Patrols from ${s.name}`, `Soldiers ride the roads and villages within about 95 km. Raiders strike places they cover far less often and camps near them are worn down.`, 'Patrol'); }
+    case 'detached': { const s = sim.settlements[item.id]; return note(`${s.name} is cut off`, `No land, river or port chain of its own realm joins it to the capital. For ${num(s.detached)} years it has grown restless and sent less tax, and its realm may build a road, fight for the town in the way, or lose it.`, 'Cut off'); }
+    case 'hub': { const s = sim.settlements[item.id]; return note(`${s.name}, a hub`, `A way-station and market on a road its realm built. It has paved streets and, in time of trouble, a place for the road crews and caravans.`, 'Hub'); }
     case 'building': return note(ref.name, clip(ref.desc), 'Notable place');
     case 'micro': return note(ref.name, clip(ref.desc), 'Wayside place');
     default: return null;

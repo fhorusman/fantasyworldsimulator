@@ -13,8 +13,8 @@ export const ICON_GROUPS = [
   ['wonders', 'Wonders'], ['beasts', 'Legendary beasts'], ['dens', 'Monster dens'], ['magic', 'Magical places'], ['nature', 'Peaks, waters & landforms'],
   ['landmarks', 'Local landmarks'], ['resources', 'Minerals & resources'], ['mana', 'Mana nodes'], ['mages', 'Mages'], ['bands', 'Bandits, pirates & companies'], ['events', 'Event markers'],
 ];
-export const LAYERS = [['patrols', 'Patrols'], ['labels', 'Place names'], ['realmNames', 'Realm names'], ['borders', 'Borders'], ['roads', 'Roads & trails'], ['sea', 'Ship lanes'], ['trade', 'Trade routes'], ['ley', 'Ley lines'], ['art', 'Terrain symbols'], ['rhumb', 'Compass & rhumb lines'], ['garrisons', 'Garrison counts']];
-export const LAYERS_OFF = new Set(['garrisons', 'trade', 'patrols']); // shown only when asked for
+export const LAYERS = [['union', 'Hubs & cut-off places'], ['patrols', 'Patrols'], ['labels', 'Place names'], ['realmNames', 'Realm names'], ['borders', 'Borders'], ['roads', 'Roads & trails'], ['sea', 'Ship lanes'], ['trade', 'Trade routes'], ['ley', 'Ley lines'], ['art', 'Terrain symbols'], ['rhumb', 'Compass & rhumb lines'], ['garrisons', 'Garrison counts']];
+export const LAYERS_OFF = new Set(['garrisons', 'trade', 'patrols', 'union']); // shown only when asked for
 
 // widest view (km) at which each kind of marker appears
 export const TIER_VIEW = { global: Infinity, city: 3200, town: 1600, ruin: 1200, village: 800, hamlet: 320, local: 80, micro: 12 };
@@ -394,6 +394,19 @@ export function createOverlay(canvas) {
     if (layers.garrisons) for (const n of placed) {
       const s = n.it.ref;
       if (n.it.kind === 'settlement' && s.state === 'alive' && s.garrison != null && s.need) watch(n.X, n.Y + n.it.size / 2 + 5, s);
+    }
+
+    // places cut off from their realm, and hubs: a small tag under each
+    if (layers.union) for (const n of placed) {
+      const s = n.it.ref;
+      if (n.it.kind !== 'settlement' || s.state !== 'alive' || !(s.detached >= 3 || s.hub)) continue;
+      const word = s.detached >= 3 ? 'cut off' : 'hub', X = n.X, Y = n.Y + n.it.size / 2 + 6;
+      g.font = '700 10px system-ui, sans-serif';
+      const w = g.measureText(word).width + 12;
+      claim(X - w / 2, Y - 8, X + w / 2, Y + 8);
+      g.beginPath(); g.roundRect(X - w / 2, Y - 7.5, w, 15, 4); g.fillStyle = s.detached >= 3 ? '#8a3a2a' : '#7a5a1e'; g.fill(); g.strokeStyle = '#f5e8c8'; g.lineWidth = 1; g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6de'; g.fillText(word, X, Y + 0.5);
+      notes.push({ x: X, y: Y, w, h: 15, item: { kind: s.detached >= 3 ? 'detached' : 'hub', id: s.id, ref: s, x: s.x, y: s.y, name: s.name } });
     }
 
     // soldiers on patrol: a small green tag under each base

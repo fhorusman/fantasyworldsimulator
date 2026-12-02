@@ -39,7 +39,9 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 11 | Mercenaries, pirates, bandits | 5, 8, 10 | 1.11 | Done |
 | 12 | Apex monsters | 5, 6, 8, 9, 11 | 1.12 | Done |
 | 13 | Demon sovereign and calamities | 4, 5, 6, 9, 10, 11, 12 | 1.13 | Done |
-| 14 | Biographies, wonders, final balance | 4, 9, 12, 13 | 1.14 | To do |
+| 14 | Biographies, wonders | 4, 9, 12, 13 | 1.14 | To do |
+| 15 | Settlers: peoples claim the land they love | 5, 7, 12 | 1.15 | To do |
+| 16 | Cohesion: detached places, secession, final balance | 5, 6, 15 | 1.16 | To do |
 
 Version 1.0 was the first release.
 
@@ -704,7 +706,37 @@ lasts and is heavier for willing realms; neglected incidents sometimes grow into
 - [G] From stage 9: wonders from mixed triangle corners, and recovery of lost knowledge (relics,
   holy sites, sealed spells). Great mages get biographies.
 - [I] Heroes and sovereigns get biographies; stage 13 records the data and the epic summaries.
-- Full review of every request against the finished game; final balance.
+- The full review of every request and the final balance move to the last stage (16).
+
+## Stage 15 - Settlers (v1.15)
+Asked for after stage 13: land stays open around realms, and wars are picked without weighing the cheaper choice of settling.
+- [A] Each people claims the ground it loves, weighted in `worth()` and in where pioneers look (`frontiers.js`):
+  - Human and gnome: strong preference for any open land near their towns; higher base claim chance, a gentler stretch brake.
+  - Elf and fae: forest biomes. Dwarf: mountains and hills with mines. Lizardfolk: swamp and fresh water.
+  - Merfolk: ocean near the surface (shallows and coast), not the deep.
+  - Orc and beastman: little wish to claim; they raid and take, and settle only when driven.
+- [A] Peoples move their search range and score weights to match (merfolk and birdmen keep the longer reach).
+- [A] War and settling are weighed together: open ground within pioneer reach lowers the desire for a war of
+  conquest for settler peoples; hungry or crowded realms push pioneers out first.
+- [A] A short explanation in the chronicle claim card ("claimed for its forest", "for its mines").
+- Done when: the share of unclaimed habitable land falls for the settler peoples, orcs and beastmen stay
+  mostly unchanged, wars do not drop below about 300 per 500 years, and the same seed still gives the same history.
+- Costs today, for reference: a claim costs 45 coin times the realm's price index; war costs yearly upkeep of
+  soldiers (pay) plus 0.03 coin per soldier per war on campaign, and plunder and ransom move money back.
+
+## Stage 16 - Cohesion (v1.16)
+Asked for after stage 13: places of one realm sit alone like spots, with no land link to the core.
+- [A] Measure connection for each realm: the places reachable from the capital over land (or by its own roads and
+  ports). Others are detached; record how many years each has been detached.
+- [A] Fewer detached places: pioneers prefer sites linked to the realm's own land or coast; conquests that
+  would leave a lone place weigh less.
+- [A] Penalty for places detached for a few years: unrest and tax loss grow, and the chance of independence grows
+  (reuse the uprising and `splinter` code in `realms.js`). Detached places with a strong local people may
+  declare a new realm; the parent can start an `independence` war, as today.
+- [A] The political layer can mark detached places (hatched or paler); inspector shows years detached.
+- [A] Final review of every request against the finished game and final balance (moved here from stage 14).
+- Done when: the share of detached places stays low across seeds, long-detached places secede at a visible
+  rate, and the same seed still gives the same history.
 
 ## State after stage 1
 - `src/sim/logistics.js`: travel network, march and sail times, supply and attrition, fleets.

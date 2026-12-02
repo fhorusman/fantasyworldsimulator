@@ -152,6 +152,11 @@ export function summarize(sim, from, to) {
   const beastLine = [['monster:rampage', 'rampage', ''], ['monster:abduction', 'abduction or hostage death', ''], ['monster:curse', 'curse', ' laid by beasts'], ['monster:bewitch', 'bewitched court', ''], ['monster:theft', 'relic stolen', ' by a storm bird'], ['monster:return', 'beast', ' returned from death'], ['diplomacy:protection', 'protection or hunt-request deal', ''], ['monster:provocation', 'secret provocation', ' of a beast'], ['diplomacy:reparations', 'payment', ' for a beast set loose']]
     .filter(([k]) => gb[k]).map(([k, noun, tail]) => `${plural(gb[k], noun, k === 'monster:abduction' ? 'abductions or hostage deaths' : k === 'monster:return' ? 'beasts' : k === 'diplomacy:protection' ? 'protection or hunt-request deals' : k === 'diplomacy:reparations' ? 'payments' : `${noun}s`)}${tail}`);
   if (beastLine.length) lines.push(['Great beasts', [`${beastLine.join(', ')}.`]]);
+  const dm = {};
+  for (const e of c.list) if (e.cat === 'demon') dm[e.sub] = (dm[e.sub] || 0) + 1;
+  const demonLine = [['birth', 'sovereign', ' born'], ['corruption', 'realm', ' corrupted or taken'], ['assault', 'assault', ' by its host'], ['repelled', 'assault', ' turned back'], ['freed', 'dominion', ' freed'], ['hero-called', 'hero', ' called by the gods'], ['hero-deed', 'heroic deed', ''], ['duel', 'duel', ' with the sovereign'], ['hero-fall', 'hero', ' fell to the dark'], ['fall', 'sovereign', ' slain'], ['coup', 'coup', ' against a tainted ruler']]
+    .filter(([k]) => dm[k]).map(([k, noun, tail]) => `${plural(dm[k], noun, k === 'duel' ? 'duels' : k === 'corruption' ? 'realms' : k === 'freed' ? 'dominions' : `${noun}s`)}${tail}`);
+  if (demonLine.length) lines.push(['The demon sovereign', [`${demonLine.join(', ')}.`]]);
   const monsters = [];
   if (c.raids) monsters.push(`Great beasts attacked ${plural(c.raids, 'time')}. `);
   if (c.slain.length) monsters.push('Slain: ', ...names(c.slain), '.');

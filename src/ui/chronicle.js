@@ -4,6 +4,7 @@ import { arcanaMatters } from './arcana.js';
 import { tradeMatters } from './trade.js';
 import { lawMatters } from './lawless.js';
 import { apexMatters } from './apex.js';
+import { demonMatters } from './demon.js';
 import { canBeForced, cripple, traitNames } from '../sim/rulers.js';
 import { ruledByStrength } from '../sim/tribal.js';
 import { CATS, RACES } from '../sim/defs.js';
@@ -55,6 +56,8 @@ export function scopeIds(sim, scope) {
   if (kind === 'realm') return sim.realms[id].history;
   if (kind === 'settlement') return sim.settlements[id].history;
   if (kind === 'beast') return sim.beasts[id].history;
+  if (kind === 'sovereign') { const D = sim.demon; return (D.sovereign?.id === +id ? D.sovereign.events : D.reigns.find((r) => r.id === +id)?.events) || []; }
+  if (kind === 'hero') return sim.demon.heroes[id]?.events || [];
   if (kind === 'mage') return sim.chars[id].mage?.history || [];
   if (kind === 'band') return sim.bands[id]?.history || [];
   if (kind === 'den') return sim.dens[id].history || [];
@@ -67,6 +70,8 @@ function scopeName(sim, scope) {
   if (kind === 'event') return `what followed “${sim.events[id].title}”`;
   if (kind === 'quarrel') { const [, a, b] = scope.split(':'); return `the frontier quarrel of ${sim.realms[a].name} and ${sim.realms[b].name}`; }
   if (kind === 'den') return sim.dens[id].name;
+  if (kind === 'sovereign') { const D = sim.demon, f = D.sovereign?.id === +id ? D.sovereign : D.reigns.find((r) => r.id === +id); return f ? `${f.name} ${f.by}` : 'the sovereign'; }
+  if (kind === 'hero') return sim.chars[sim.demon.heroes[id].ch].name;
   return { war: sim.wars, realm: sim.realms, beast: sim.beasts, settlement: sim.settlements }[kind][id].name;
 }
 
@@ -200,6 +205,7 @@ export function matters(sim) {
   out.push(...tradeMatters(sim));
   out.push(...lawMatters(sim));
   out.push(...apexMatters(sim));
+  out.push(...demonMatters(sim));
   for (const w of sim.wonders) {
     if (!w.building) continue;
     const v = (sim.year - w.started) / Math.max(1, w.finish - w.started);
@@ -268,6 +274,7 @@ function journal(sim, st) {
     ${group('Revolts', all.filter((m) => m.group === 'Revolts' && !st.pins.has(m.key)))}
     ${group('Outlaws and hired swords', all.filter((m) => m.group === 'Outlaws and hired swords' && !st.pins.has(m.key)))}
     ${group('Great beasts', all.filter((m) => m.group === 'Great beasts' && !st.pins.has(m.key)))}
+    ${group('The demon sovereign', all.filter((m) => m.group === 'The demon sovereign' && !st.pins.has(m.key)))}
     ${group('Frontiers', all.filter((m) => m.group === 'Frontiers' && !st.pins.has(m.key)))}
     ${group('Courts', all.filter((m) => m.group === 'Courts' && !st.pins.has(m.key)))}
     ${group('Arcana', all.filter((m) => m.group === 'Arcana' && !st.pins.has(m.key)))}

@@ -324,3 +324,8 @@ Research used: [ACOUP on marching and supply](https://acoup.blog/2022/08/12/coll
 
 ## Ideas for later
 Save/load, per-realm population charts, richer building art.
+
+## Stage 13 (1.13): demon sovereign and calamities
+- Separate RNG streams (`demonRng`, `calamityRng`) keep seeds deterministic. Sovereign birth is a fixed timer (year 100, then 100 years after each fall).
+- Corruption chance = exposure x 0.0035 x evil factor x (1 - 0.45 x faith). Aftermath depth = years/40 + 0.35 evil - 0.3 good + 0.4 if willing.
+- Calamities reuse the nature helpers (`ignite`, `strike`); a fire not contained grows through four sizes and then smokes.

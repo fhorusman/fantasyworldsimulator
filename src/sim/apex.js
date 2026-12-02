@@ -316,7 +316,7 @@ export function startRampage(sim, b, { kind, by = null, requester = null, plot =
   b.rampage = { kind, by, requester, plot, queue: targets.slice(0, n).map((s) => s.id), start: sim.year, struck: 0, victims: {}, event: null };
   b.sleepUntil = 0; b.hunger = 0;
   tally(sim, 'rampages');
-  const why = { hunt: 'A failed hunt has roused it', plot: 'It has been goaded', hunger: 'Starving, it leaves its lair', intruders: 'Its forest has been violated' }[kind];
+  const why = { hunt: 'A failed hunt has roused it', plot: 'It has been goaded', hunger: 'Starving, it leaves its lair', intruders: 'Its forest has been violated', demon: 'The demon sovereign has called it' }[kind];
   const id = sim.log({ cat: 'monster', sub: 'rampage', title: `${b.name} goes on a rampage`, text: text || `${why}. ${b.name} turns on every settlement around its lair, nearest first, and does not ask whose they are.`, x: b.x, y: b.y, importance: 4, causes: [b.lastEvent],
     fields: [['Beast', b.name], ['Might', fmt(b.power)], ['Cause', why], ['Places in its path', String(b.rampage.queue.length)]] });
   b.history.push(id); b.lastEvent = id; b.rampage.start_event = id;

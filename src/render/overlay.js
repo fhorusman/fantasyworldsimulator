@@ -90,6 +90,7 @@ export function createOverlay(canvas) {
       dynItems.push({ kind: 'band', id: b.id, ref: b, x: b.x, y: b.y, group: 'bands', maxV: b.rank >= 1 || b.holds != null ? TIER_VIEW.city : TIER_VIEW.village, prio: 40 + b.rank * 10, size: 24, spec: { t: 'badge', sym: { bandit: 'mask', pirate: 'skull', company: 'swords' }[b.kind], ring: tint, tint }, name: b.name });
     }
     for (const b of sim.beasts) if (b.alive) dynItems.push({ kind: 'beast', id: b.id, ref: b, x: b.x, y: b.y, group: 'beasts', maxV: Infinity, prio: 92, size: 36, spec: { t: 'badge', sym: b.kind, ring: '#8a1f14', tint: { dragon: '#b32a1a', frostwyrm: '#3f86b8', kraken: '#5a3a8a', behemoth: '#6a4a2a', tyrant: '#b07a2a', hydra: '#3f7a4a', wolf: '#5a6a7a', lion: '#b08a2a', phoenix: '#d2601a', roc: '#7a5a3a', sphinx: '#b89a5a', fox: '#c0702a', warden: '#2f6a3a', stormbird: '#4a5a9a', nian: '#a02a3a', horror: '#3a5a6a' }[b.kind] }, name: b.name });
+    if (sim.demon?.sovereign) { const S = sim.demon.sovereign; dynItems.push({ kind: 'sovereign', id: S.id, ref: S, x: S.x, y: S.y, group: 'beasts', maxV: Infinity, prio: 99, size: 40, spec: { t: 'badge', sym: 'skull', ring: '#6b1030', tint: '#6b1030' }, name: `${S.name} ${S.by}` }); }
     for (const d of sim.dens) if (d.alive) dynItems.push({ kind: 'den', id: d.id, ref: d, x: d.x, y: d.y, group: 'dens', maxV: TIER_VIEW.village, prio: 28, size: 22, spec: { t: 'badge', sym: 'den', ring: '#7a2a1a' }, name: `${d.species.name} (${d.name})` });
     for (const r of feat.resources) {
       if (r.amount <= 0) continue;
@@ -417,7 +418,7 @@ export function createOverlay(canvas) {
         let size = 11, weight = '400', fam = SERIF;
         if (it.kind === 'settlement') {
           if (s.capital) { size = 13.5; weight = '700'; } else if (s.tier === 3) { size = 13; weight = '700'; } else if (s.tier === 2) size = 12; else if (s.state === 'ruin') { size = 10.5; weight = 'italic 400'; }
-        } else if (it.kind === 'beast') { size = 12; weight = 'italic 700'; }
+        } else if (it.kind === 'beast' || it.kind === 'sovereign') { size = 12; weight = 'italic 700'; }
         else if (it.kind === 'poi') { if (V > (s.local ? 30 : 900) && !s.major && !it.chosen) continue; size = 11; weight = 'italic 400'; }
         else if (it.kind === 'resource' || it.kind === 'den') { if (V > 130 && !it.chosen) continue; size = 10.5; weight = 'italic 400'; }
         else if (it.kind === 'wonder') { if (V > 900 && !it.chosen) continue; weight = 'italic 700'; }
@@ -431,7 +432,7 @@ export function createOverlay(canvas) {
         for (const [x, y] of it.chosen ? [spots.find(clear) || spots[1]] : spots) {
           if (!it.chosen && !clear([x, y])) continue;
           claim(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
-          text(label, x, y, `${weight} ${size}px ${fam}`, it.kind === 'beast' ? (night ? '#ffb4a0' : '#7a150a') : ink, halo, 3.4);
+          text(label, x, y, `${weight} ${size}px ${fam}`, it.kind === 'beast' || it.kind === 'sovereign' ? (night ? '#ffb4a0' : '#7a150a') : ink, halo, 3.4);
           notes.push({ x, y, w, h: h + 2, item: it });
           break;
         }

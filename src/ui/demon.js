@@ -1,0 +1,110 @@
+// What the cards and the journal say about the demon sovereign, its dominions, the heroes who answer it,
+// and the realms still carrying the stain of having served it.
+import { CATS } from '../sim/defs.js';
+import { fullName } from '../sim/realms.js';
+import { REBIRTH } from '../sim/demon.js';
+import { esc, num, link, rows, img, meter } from './html.js';
+
+const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.demon.color });
+const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand' };
+
+export const sovereignOf = (sim, id) => {
+  const D = sim.demon;
+  if (D?.sovereign && D.sovereign.id === +id) return { s: D.sovereign, alive: true };
+  const r = D?.reigns.find((x) => x.id === +id);
+  return r ? { s: r, alive: false } : null;
+};
+
+export function sovereignCard(sim, id) {
+  const f = sovereignOf(sim, id);
+  if (!f) return '';
+  const { s, alive } = f;
+  const doms = alive ? s.dominions.map((i) => sim.realms[i]) : [];
+  const gens = alive ? s.generals.map((i) => sim.chars[i]).filter((c) => c.alive) : [];
+  const hero = sim.demon.heroes.find((h) => h.status === 'rising' && h.sovereign === s.id);
+  return `<header class="card-head">${img({ t: 'badge', sym: 'skull', ring: '#6b1030', tint: '#6b1030' }, 54)}<div><h3>${esc(s.name)} ${esc(s.by)}</h3><p>${esc(s.title)}${alive ? '' : ` · slain in year ${s.died}`}</p></div></header>`
+    + rows([
+      ['Born', `Year ${s.born} <small>${esc(sim.placeName(s.cell ?? 0))}</small>`],
+      ['Reign', alive ? `${sim.year - s.born} years and counting` : `${s.died - s.born} years`],
+      ['Might', alive ? num(s.power) : num(s.power)],
+      ['Host', alive ? `${num(s.host)} <small>refilled from monsters and the people of its dominions</small>` : ''],
+      ['Fame', num(s.fame)],
+      ['Dominions', alive ? (doms.length ? listOf(doms.map((r) => link('realm', r.id, r.name))) : 'None yet') : `${s.dominions ?? 0} at the end`],
+      ['Generals', alive ? (gens.length ? esc(listOf(gens.slice(0, 6).map((c) => fullName(c)))) : '') : ''],
+      ['Realms taken', num(s.taken)],
+      ['People eaten', num(s.eaten)], ['People enslaved', num(s.enslaved)], ['Killed in assaults', num(s.killed)],
+      ['Answered by', hero ? link('hero', hero.id, fullName(sim.chars[hero.ch])) : alive ? 'No hero yet: heroes come as its fame grows' : ''],
+      ['Slain by', !alive && s.slayer != null ? link('hero', s.slayer, fullName(sim.chars[sim.demon.heroes[s.slayer].ch])) : ''],
+      ['Next born', !alive ? `Year ${s.died + REBIRTH}` : ''],
+    ]);
+}
+
+export function heroCard(sim, id) {
+  const h = sim.demon.heroes[id];
+  if (!h) return '';
+  const c = sim.chars[h.ch], home = sim.settlements[h.home], god = sim.gods[h.god], S = sim.demon.sovereign;
+  return `<header class="card-head">${img({ t: 'badge', sym: 'star', ring: '#a87a00', tint: '#a87a00' }, 54)}<div><h3>${esc(fullName(c))}</h3><p>${esc(h.status === 'rising' ? 'Hero of the gods' : h.status === 'fallen' ? 'Fallen hero' : 'Hero')} · called in year ${h.called}</p></div></header>`
+    + rows([
+      ['Home', `${link('settlement', home.id, home.name)}, ${link('realm', h.realm, sim.realms[h.realm].name)}`],
+      ['Blessed by', `${esc(god.name)} <small>${esc(god.title)}</small>`],
+      ['Might', h.status === 'rising' ? `${num(h.might)}${S ? ` <small>of ${num(S.power)}, the sovereign’s</small>` : ''}` : num(h.might)],
+      ['Allies', h.allies.length ? listOf(h.allies.map((i) => link('realm', i, sim.realms[i].name))) : ''],
+      ['Deeds', num(h.feats.length)],
+      ['Outcome', h.status === 'rising' ? 'Still on the road' : esc(END[h.end] || h.end)],
+    ])
+    + (h.feats.length ? `<h4>Deeds</h4><ul class="plain">${h.feats.map((f) => `<li>${link('event', f.event, esc(f.text))}</li>`).join('')}</ul>` : '')
+    + (h.epic ? `<h4>The epic</h4><p>${esc(h.epic)}</p>` : '');
+}
+
+// the realm card: dominion, exposure, stigma
+export function demonCard(sim, r) {
+  const D = sim.demon, dom = r.dominion, ruler = sim.ruler(r);
+  const exp = ruler?.exposure || 0, st = r.stigma;
+  if (!dom && !st && exp < 1.5 && !r.fading && !r.renegade) return '';
+  const S = D?.sovereign;
+  return `<h4>The demon sovereign</h4>${rows([
+    ['Under the sovereign', dom ? `${S ? link('sovereign', S.id, `${S.name} ${S.by}`) : 'the dead sovereign'} since year ${dom.year} <small>${dom.willing ? 'joined willingly' : 'taken by force'}</small>` : ''],
+    ['General', dom ? esc(fullName(sim.chars[dom.general])) : ''],
+    ['Eaten and enslaved', dom ? `${num(dom.eaten)} eaten, ${num(dom.slaves)} in bondage` : ''],
+    ['The hold is fading', r.fading ? `Ends in year ${r.fading.until}` : ''],
+    ['Kept faith with the dead', r.renegade ? `Since year ${r.renegade.year}: the ruler never let the oath go` : ''],
+    ['Stigma', st ? `${st.heavy ? 'Heavy' : 'Light'}: ${Math.round(st.value * 100)}% <small>since year ${st.year}. ${st.heavy ? 'It joined of its own will.' : 'It was taken against its will.'}</small>` : ''],
+  ])}${!dom && exp >= 1.5 ? meter('Ruler’s exposure to the dark', Math.min(1, exp / 25)) : ''}`;
+}
+
+// ongoing matters for the journal
+export function demonMatters(sim) {
+  const out = [], D = sim.demon;
+  if (!D) return out;
+  const S = D.sovereign;
+  if (S) {
+    out.push({ key: `sovereign:${S.id}`, group: 'The demon sovereign', scope: `sovereign:${S.id}`, title: `${S.title} ${S.name}`, icon: SEAL('skull'), status: `${S.dominions.length} dominion${S.dominions.length === 1 ? '' : 's'} · host ${num(S.host)}`, ids: S.events, show: S.events[S.events.length - 1],
+      body: `<p>${link('sovereign', S.id, `${S.name} ${S.by}`)} has ruled the dark for ${sim.year - S.born} years and wants the whole world under its hand. It corrupts rulers, takes realms and feeds on their people, and only a blessed hero can kill it.</p>` });
+    for (const id of S.dominions) {
+      const r = sim.realms[id], d = r.dominion;
+      if (!d) continue;
+      out.push({ key: `dominion:${id}`, group: 'The demon sovereign', scope: `realm:${id}`, title: `${r.name} under the dark`, icon: SEAL('mask'), status: `Since year ${d.year} · ${d.willing ? 'joined willingly' : 'taken by force'}`, ids: r.history, show: d.event,
+        body: `<p>${link('realm', id, r.name)} answers to ${link('sovereign', S.id, S.name)}. Each year its people are eaten by the host or driven into bondage.</p>` });
+    }
+  } else if (sim.year < D.nextBirth && D.reigns.length) {
+    const last = D.reigns[D.reigns.length - 1];
+    out.push({ key: 'sovereign-wait', group: 'The demon sovereign', scope: `sovereign:${last.id}`, title: 'The quiet after the dark', icon: SEAL('dove'), status: `Next born in year ${D.nextBirth}`, ids: last.events, show: last.events[last.events.length - 1], body: `<p>${esc(last.name)} ${esc(last.by)} is dead. Another will be born in year ${D.nextBirth}.</p>` });
+  }
+  for (const h of D.heroes) {
+    if (h.status !== 'rising') continue;
+    const c = sim.chars[h.ch];
+    out.push({ key: `hero:${h.id}`, group: 'The demon sovereign', scope: `hero:${h.id}`, title: `The road of ${fullName(c)}`, icon: SEAL('star'), status: `${h.feats.length} deed${h.feats.length === 1 ? '' : 's'} · might ${num(h.might)}`, ids: h.events, show: h.events[h.events.length - 1],
+      body: `<p>${link('hero', h.id, fullName(c))} of ${link('realm', h.realm, sim.realms[h.realm].name)} walks out against the sovereign, with the blessing of ${esc(sim.gods[h.god].name)}.</p>` });
+  }
+  for (const f of sim.calamity?.fires || []) {
+    if (f.out) continue;
+    out.push({ key: `fire:${f.id}`, group: 'Threats', scope: `realm:${f.realm}`, title: `Fire near ${sim.placeName(f.cell)}`, icon: eventSpec('flame'), status: `Burning since year ${f.start} · ${num(f.burned * 100)} km² lost`, ids: f.events, show: f.events[f.events.length - 1], body: `<p>A forest fire burns in the lands of ${link('realm', f.realm, sim.realms[f.realm].name)}.</p>` });
+  }
+  for (const m of sim.calamity?.smoke || []) {
+    if (m.done) continue;
+    out.push({ key: `smoke:${m.fire}`, group: 'Threats', scope: `event:${m.event}`, title: `Smoke over ${m.name}`, icon: eventSpec('sun'), status: `Clears in year ${m.until + 1} · ${num(m.dead)} dead so far`, ids: [m.event], show: m.event, body: '<p>The smoke of a forest fire nobody fought lies on the land and kills the old and the young.</p>' });
+  }
+  return out;
+}
+const eventSpec = (sym) => ({ t: 'seal', sym, color: CATS.disaster.color });

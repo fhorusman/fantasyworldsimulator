@@ -21,7 +21,7 @@ export function climateAt(sim, x, y) {
   return { harvest: clamp(harvest, -0.55, 0.1), event };
 }
 
-function randomLand(sim, test = () => true) {
+export function randomLand(sim, test = () => true) {
   for (let t = 0; t < 300; t++) {
     const i = sim.rng.int(0, N - 1);
     if (!isWaterBiome(sim.world.biome[i]) && test(i)) return i;
@@ -29,10 +29,10 @@ function randomLand(sim, test = () => true) {
   return null;
 }
 
-function realmsOf(list) { return [...new Set(list.map((s) => s.realm))]; }
+export function realmsOf(list) { return [...new Set(list.map((s) => s.realm))]; }
 
 // apply losses to a list of {s, frac}; returns tallies
-function strike(sim, hits, cause, { obliterate = false } = {}) {
+export function strike(sim, hits, cause, { obliterate = false } = {}) {
   let victims = 0;
   const ruined = [];
   for (const h of hits) {
@@ -58,7 +58,7 @@ function strike(sim, hits, cause, { obliterate = false } = {}) {
   };
 }
 
-function disasterEvent(sim, { sub, title, text, x, y, hits, tally, scale, causes = [], importance, extra = [] }) {
+export function disasterEvent(sim, { sub, title, text, x, y, hits, tally, scale, causes = [], importance, extra = [] }) {
   const lost = tally.ruined.map((h) => h.s.name);
   const id = sim.log({
     cat: 'disaster', sub, title,

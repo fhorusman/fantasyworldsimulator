@@ -443,13 +443,24 @@ export function createTerrain() {
         }
       }
     }
+    // places the sovereign's host has taken in a war still under way are painted in its colour
+    const held = new Set(), W = sim.demon?.sovereign?.war;
+    if (W) for (const id of W.held) {
+      const s = sim.settlements[id]; if (!s) continue;
+      const cx = s.cell % GW, cy = (s.cell / GW) | 0, R = 4;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= GW || y >= GH || dx * dx + dy * dy > R * R) continue;
+        if (sim.owner[y * GW + x] === W.realm) held.add(y * GW + x);
+      }
+    }
     for (let i = 0; i < N; i++) {
       const k = i * 4;
       a[k] = world.biome[i];
       a[k + 1] = Math.min(255, sim.blight[i] * 255);
       a[k + 2] = Math.min(255, sim.scorch[i] * 255);
       a[k + 3] = Math.min(255, sim.flood[i] * 255);
-      const o = sim.owner[i] + 1;
+      const o = held.has(i) ? 1023 : sim.owner[i] + 1;
       b[k] = o & 255; b[k + 1] = o >> 8;
       b[k + 2] = Math.min(255, world.shoreDist[i] * 2);
       // the last channel carries whichever scalar field is being mapped
@@ -464,6 +475,7 @@ export function createTerrain() {
       colors.forEach((c, row) => { const [cr, cg, cb] = rgb(c); p.set([cr * 255, cg * 255, cb * 255, 255], (row * 1024 + slot) * 4); });
       p.set([...craftColor(r).map((v) => v * 255), 255], (3 * 1024 + slot) * 4);
     }
+    for (let row = 0; row < 4; row++) p.set([74, 13, 42, 255], (row * 1024 + 1023) * 4);
     const neutral = [200, 190, 160, 255];
     for (let row = 0; row < 4; row++) p.set(neutral, row * 1024 * 4);
     pal.needsUpdate = true;

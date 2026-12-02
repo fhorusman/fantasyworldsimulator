@@ -1,5 +1,9 @@
 # Chronicle Atlas: version history
 
+## 1.13.3 (2 Dec 2026) - Held places in the sovereign's colour
+- Places the sovereign's host has taken during a war still under way are painted dark plum on the political map, before
+  the whole realm falls.
+
 ## 1.13.2 (2 Dec 2026) - The sovereign goes to war
 - The sovereign now wages real wars. It picks a realm that has not bent the knee, calls a host of monsters from the dens
   and lairs near its seat, and fights it battle after battle over the years. Each battle is in the chronicle with the

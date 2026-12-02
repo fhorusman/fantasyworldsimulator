@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.13.4 (2 Dec 2026) - The host is made of monsters
+- The sovereign's host now fills each year toward the strength of the dens and great beasts within 650 km of its seat and
+  dominions (creatures times fighting weight; beasts count half their might). The creatures it musters leave their dens, so
+  clearing dens or slaying beasts nearby starves it. Battles kill monsters for good. People eaten in dominions fatten the
+  nearest dens. The sovereign's card shows the host against what is in reach.
+
 ## 1.13.3 (2 Dec 2026) - Held places in the sovereign's colour
 - Places the sovereign's host has taken during a war still under way are painted dark plum on the political map, before
   the whole realm falls.

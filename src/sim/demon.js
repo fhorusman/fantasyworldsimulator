@@ -149,17 +149,41 @@ function corrupt(sim, D, S, realm, c, { willing, how, by = null }) {
 // ---- war on the world ------------------------------------------------------------------------------
 // The sovereign's war: its host is made of monsters called from the dens and lairs near its seat and its dominions.
 // A war against one realm runs for years, a battle at a time, until the realm falls under the sovereign or the host is spent.
+// What the sovereign can call on: the dens and great beasts within reach of its seat and its dominions.
+// A den is worth its creatures times their fighting weight; a great beast is worth half its might.
+const REACH = 650, MUSTER = 0.9;
+function monstersIn(sim, pts) {
+  const near = (o) => pts.some((p) => Math.hypot(o.x - p.x, o.y - p.y) < REACH);
+  const dens = sim.dens.filter((d) => d.alive && d.pop > d.cap * 0.15 && near(d));
+  const beasts = sim.beasts.filter((b) => b.alive && !b.rampage && near(b));
+  const capacity = dens.reduce((t, d) => t + d.pop * d.species.pow * MUSTER, 0) + beasts.reduce((t, b) => t + b.power * 0.5, 0);
+  return { dens, beasts, capacity };
+}
+// every year the host fills toward what is in reach; the creatures it takes leave their dens
+function muster(sim, S) {
+  const m = monstersIn(sim, presence(sim, S));
+  S.reach = m.capacity;
+  const want = Math.min(S.power * 1.3, m.capacity);
+  const need = (want - S.host) * 0.25;
+  if (need > 0) {
+    const pool = m.dens.reduce((t, d) => t + Math.max(0, d.pop - d.cap * 0.15) * d.species.pow * MUSTER, 0);
+    const take = Math.min(need, pool);
+    if (take > 0) for (const d of m.dens) { const free = Math.max(0, d.pop - d.cap * 0.15); d.pop -= free * (take / pool); }
+    // great beasts in reach join without dying: they lend a fraction of their might
+    const lent = Math.min(need - take, m.beasts.reduce((t, b) => t + b.power * 0.5, 0) * 0.14);
+    S.host += take + lent;
+    S.mustered = (S.mustered || 0) + take;
+  }
+  return m;
+}
 function hordeOf(sim, S, pts) {
-  const near = sim.dens.filter((d) => d.alive && d.pop > 20 && pts.some((p) => Math.hypot(d.x - p.x, d.y - p.y) < 650))
-    .sort((a, b) => b.pop - a.pop).slice(0, 6);
-  const beasts = sim.beasts.filter((b) => b.alive && !b.rampage && pts.some((p) => Math.hypot(b.x - p.x, b.y - p.y) < 650)).slice(0, 2);
-  const kinds = [...new Set(near.map((d) => d.species.name.toLowerCase()))].slice(0, 3);
+  const m = monstersIn(sim, pts);
+  const dens = m.dens.sort((a, b) => b.pop * b.species.pow - a.pop * a.species.pow).slice(0, 6);
+  const beasts = m.beasts.slice(0, 2);
+  const kinds = [...new Set(dens.map((d) => d.species.name.toLowerCase()))].slice(0, 3);
   const words = [...kinds, ...beasts.map((b) => b.name)];
   const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0] || 'nameless horrors';
-  return { dens: near, beasts, list };
-}
-function tollOnDens(horde, share) {
-  for (const d of horde.dens) d.pop = Math.max(8, d.pop * (1 - share));
+  return { dens, beasts, list };
 }
 function breakRealm(sim, D, S, r, ruler, ratio, submit) {
   const rng = sim.demonRng;
@@ -233,7 +257,7 @@ function campaign(sim, D, S) {
     const dead = Math.round(T.pop * clamp(0.15 + 0.2 * ratio, 0.2, 0.7));
     T.pop -= dead; T.unrest = Math.min(100, T.unrest + 30); T.damage = Math.min(0.5, (T.damage || 0) + 0.3);
     const lost = Math.round(def * 0.6);
-    bleed(sim, r, lost); S.host = Math.max(S.power * 0.12, S.host - def * 0.3); tollOnDens(horde, 0.04);
+    bleed(sim, r, lost); S.host = Math.max(S.power * 0.12, S.host - def * 0.3);
     W.won++; W.killed += dead + lost; S.killed += dead + lost; S.struck++; S.fame += 1.2; W.held.push(T.id);
     const heldAll = W.held.length >= Math.max(1, Math.ceil(places.length * 0.5)) || T.capital;
     const id = sim.log({ ...head, sub: 'battle', title: `${horde.list.split(',')[0].replace(/^./, (c) => c.toUpperCase())} take ${T.name} from ${r.name}`,
@@ -247,14 +271,14 @@ function campaign(sim, D, S) {
     const dead = Math.round(T.pop * clamp(rng.range(0.1, 0.25) * ratio, 0.05, 0.4));
     T.pop -= dead; T.unrest = Math.min(100, T.unrest + 15); T.damage = Math.min(0.45, (T.damage || 0) + 0.2);
     const lost = Math.round(def * 0.3);
-    bleed(sim, r, lost); S.host = Math.max(S.power * 0.1, S.host - def * 0.4); tollOnDens(horde, 0.06);
+    bleed(sim, r, lost); S.host = Math.max(S.power * 0.1, S.host - def * 0.4);
     W.drawn++; W.killed += dead + lost; S.killed += dead + lost; S.fame += 0.4; r.stability = Math.max(5, r.stability - 5);
     const id = sim.log({ ...head, sub: 'battle', title: `Battle of ${T.name}: ${r.name} holds, barely`,
       text: `The monsters of ${S.name} were thrown back from ${T.name} at great cost to both sides. The defenders still hold the walls, but the host is still in the field.`,
       fields: [...fields, ['Killed', `${fmt(dead + lost)}`]] });
     S.events.push(id); sim.remember(r, 'demon', id);
   } else {
-    S.host = Math.max(S.power * 0.1, S.host - def * 0.5); tollOnDens(horde, 0.08);
+    S.host = Math.max(S.power * 0.1, S.host - def * 0.5);
     r.stability = Math.min(100, r.stability + 2); r.legitimacy = Math.min(100, (r.legitimacy || 50) + 2);
     W.lost++;
     const id = sim.log({ ...head, sub: 'battle', title: `${r.name} beats back the host of ${S.name} at ${T.name}`,
@@ -280,7 +304,8 @@ function commandMonsters(sim, D, S) {
 function sovereignYear(sim, D, S) {
   const rng = sim.demonRng;
   S.power = clamp(S.power * 1.004 + 15, 3000, 45000);
-  S.host = Math.min(S.power * 1.2, S.host + 0.11 * (S.power - S.host) + 120);
+  muster(sim, S);
+  S.host += 25; // what is born of the dark itself
   S.fame += 0.02;
   exposure(sim, D, S);
   if (S.war ? S.host > S.power * 0.15 : S.host > S.power * 0.35 && rng.chance(0.55)) campaign(sim, D, S);
@@ -315,7 +340,10 @@ function dominions(sim, D, S) {
     dom.slaves += slave - died; dom.died += died; dom.eaten += eat; dom.drained += eat + slave;
     S.eaten += eat; S.enslaved += slave;
     tally(sim, 'eaten', eat); tally(sim, 'enslaved', slave); tally(sim, 'slaveDied', died);
-    S.host = Math.min(S.power * 1.3, S.host + 0.6 * eat * 0.1 + 0.03 * soldiersOf(sim, realm));
+    // the eaten fatten the dens nearest the realm, and its soldiers march with the host
+    const cap0 = sim.capital(realm);
+    if (cap0) for (const d of sim.dens.filter((o) => o.alive).sort((a, b) => dist(a, cap0) - dist(b, cap0)).slice(0, 3)) d.pop = Math.min(d.cap * 1.5, d.pop + eat * 0.004);
+    S.host = Math.min(S.power * 1.3, S.host + 0.03 * soldiersOf(sim, realm));
     S.power += eat * 0.004;
     realm.stability = Math.max(8, realm.stability - 2);
     const pressure = 0.01 + (realm.stability < 25 ? 0.025 : 0) + (dom.willing ? -0.006 : 0.004);

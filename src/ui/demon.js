@@ -28,7 +28,7 @@ export function sovereignCard(sim, id) {
       ['Born', `Year ${s.born} <small>${esc(sim.placeName(s.cell ?? 0))}</small>`],
       ['Reign', alive ? `${sim.year - s.born} years and counting` : `${s.died - s.born} years`],
       ['Might', alive ? num(s.power) : num(s.power)],
-      ['Host', alive ? `${num(s.host)} <small>refilled from monsters and the people of its dominions</small>` : ''],
+      ['Host', alive ? `${num(s.host)} <small>of ${num(s.reach || 0)} that the dens and beasts in its reach could field</small>` : ''],
       ['Fame', num(s.fame)],
       ['Dominions', alive ? (doms.length ? listOf(doms.map((r) => link('realm', r.id, r.name))) : 'None yet') : `${s.dominions ?? 0} at the end`],
       ['Generals', alive ? (gens.length ? esc(listOf(gens.slice(0, 6).map((c) => fullName(c)))) : '') : ''],

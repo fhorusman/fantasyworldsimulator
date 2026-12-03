@@ -84,6 +84,9 @@ th, td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(
 th { color: var(--muted); font-weight: 600; }
 ul.plain { list-style: none; padding: 0; margin: 6px 0; }
 ul.plain li { padding: 3px 0; }
+ol.road { padding-left: 24px; margin: 6px 0; }
+ol.road > li { padding: 3px 0; }
+ol.road ul.plain { margin: 2px 0; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .tags span { background: var(--panel-2); border-radius: 5px; padding: 2px 8px; font-size: 13px; }
 

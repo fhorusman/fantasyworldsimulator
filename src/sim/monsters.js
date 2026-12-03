@@ -369,7 +369,7 @@ export function huntBy(sim, b, realm, opts = {}) {
   if (!start) return null;
   const road = campaign(sim, realm, start, lair, Math.round(Math.min(army * 0.22, b.power * 1.6)));
   if (!road.ok) return null;
-  const champ = heroFor(sim, realm);
+  const champ = opts.champ || heroFor(sim, realm);
   const party = road.arrive;
   const ruler = sim.ruler(realm);
   const base = sim.capital(realm);
@@ -380,7 +380,7 @@ export function huntBy(sim, b, realm, opts = {}) {
   if (def.riddle && (champ.wisdom > 0.62 || (ruler?.traits && ruler.traits.some((k) => k === 'wise' || k === 'shrewd')))) riddle = rng.chance(clamp(0.2 + champ.wisdom * 0.7 + (ruler?.traits?.includes('wise') ? 0.12 : 0), 0.1, 0.9));
   const way = riddle == null ? slayingWay(sim, realm, lair) : null;
   const armor = b.kind === 'lion' && !way && !artifact ? 0.3 : 1;
-  const p = huntOdds(party * RACES[realm.race].q * (1 + champ.martial * 0.8) * armor + (artifact ? artifact.power * 9 : 0), b.power, (way?.edge || 0) + (opts.rescue ? 0.08 : 0));
+  const p = huntOdds(party * RACES[realm.race].q * (1 + champ.martial * 0.8) * armor + (artifact ? artifact.power * 9 : 0), b.power, (way?.edge || 0) + (opts.rescue ? 0.08 : 0) + (opts.edge || 0));
   if (way?.mage) way.mage.mage.fought = sim.year;
   const known = !!apex.knowsOf(sim, realm, b);
   if (!known) apex.tally(sim, 'blind');

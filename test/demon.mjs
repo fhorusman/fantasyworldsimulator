@@ -12,7 +12,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 const T = {}, C = {}; let sovereigns = [], heroes = [], simultaneous = 0, firstBirthOk = true, gapOk = true, drift = 0;
 let dominionYears = 0, evilCorrupt = 0, goodCorrupt = 0, evilExposed = 0, goodExposed = 0;
 const greats = [], fires = [], depthsSeen = {}; let stigmaMax = 0, stigmaLate = 0, willingStigma = [], forcedStigma = [];
-let mixed = 0, allied = 0, mages = 0, repeatYears = 0, multiFront = 0, maxFronts = 0, hostBad = 0; const recover = []; const kinds = {};
+let most = 0, mixed = 0, allied = 0, mages = 0, repeatYears = 0, multiFront = 0, maxFronts = 0, hostBad = 0; const recover = []; const kinds = {};
 for (const seed of seeds) {
   const w = generateTerrain(seed); const f = generateFeatures(w);
   const sim = createSim(w, f);
@@ -24,6 +24,7 @@ for (const seed of seeds) {
     if (D.sovereign && sim.year < REBIRTH) firstBirthOk = false;
     if (D.sovereign && D.sovereign.born !== sim.year && D.sovereign.born < REBIRTH) firstBirthOk = false;
     for (const r of sim.aliveRealms()) if (r.dominion) dominionYears++;
+    most = Math.max(most, D.heroes.filter((h) => h.status === 'rising').length);
     if (D.sovereign) { const n = sim.chars.length; void n; }
   }
   const D = sim.demon;
@@ -46,7 +47,7 @@ for (const seed of seeds) {
   const eaten = sim.realms.filter((r) => r.dominion).reduce((t, r) => t + r.dominion.drained - r.dominion.eaten - r.dominion.died - r.dominion.returned - r.dominion.slaves, 0);
   if (Math.abs(eaten) > 1) { console.log('conservation gap', seed, eaten); fails++; }
   // no more than one sovereign alive and living-hero rules
-  if (D.heroes.filter((h) => h.status === 'rising').length > 1) { console.log('two heroes rising'); fails++; }
+  if (D.heroes.filter((h) => h.status === 'rising').length > 5) { console.log('more than five heroes rising'); fails++; }
   for (const e of sim.events) if (e.cat === 'demon') kinds[e.sub] = (kinds[e.sub] || 0) + 1;
   const bySame = {};
   for (const e of sim.events) if (e.cat === 'demon' && e.sub === 'battle') {
@@ -77,6 +78,13 @@ check((T.corrupted || 0) + (T.conquered || 0) > 0, `realms fall under a sovereig
 check((T.corrupted || 0) > 0, `rulers are corrupted by exposure (${T.corrupted || 0})`);
 check((T.eaten || 0) > 0 && (T.enslaved || 0) > 0, `dominions feed the host and the slave pens (eaten ${Math.round(T.eaten || 0)}, enslaved ${Math.round(T.enslaved || 0)})`);
 check(heroes.length > 0 && heroes.every((h) => h.called >= REBIRTH), `heroes appear only after a sovereign has fame (${heroes.length})`);
+check(most >= 2 && most <= 5, `several heroes walk at once, never more than five (most ${most})`);
+check(new Set(heroes.map((h) => h.nature)).size >= 6 && new Set(heroes.map((h) => h.belief)).size >= 4, 'heroes differ in nature and belief');
+check(heroes.every((h) => h.road.length && h.road.slice(1).every((s) => s.path?.length >= 2)), 'every hero has a road of places joined by paths');
+check(heroes.every((h) => h.road.reduce((n, s) => n + s.feats.length, 0) === h.feats.length), 'every feat is filed at a stop on the road');
+const rate = (k, e) => { const a = heroes.filter((h) => h.nature === k); return a.reduce((n, h) => n + h.road.reduce((m, s) => m + s.feats.filter((i) => h.feats[i].text.includes(e)).length, 0), 0) / Math.max(1, a.reduce((n, h) => n + h.feats.length, 0)); };
+check(rate('cautious', 'trained') > rate('junkie', 'trained') && rate('liberator', 'general') >= rate('romancer', 'general'), 'nature steers the errands');
+console.log('by nature', JSON.stringify(Object.fromEntries([...new Set(heroes.map((h) => h.nature))].map((k) => { const a = heroes.filter((h) => h.nature === k); return [k, `${a.length} heroes, ${a.filter((h) => h.status === 'victor').length} won, ${(a.reduce((n, h) => n + h.road.length - 1, 0) / a.length).toFixed(1)} legs`]; }))));
 check(heroes.filter((h) => h.status !== 'rising').every((h) => h.epic && h.epic.length > 60), 'every finished hero has an epic summary');
 check(heroes.some((h) => h.end === 'victory' || h.end === 'victory-death') && heroes.some((h) => h.end === 'defeat'), 'heroes both win and lose');
 check(Object.keys(depthsSeen).length >= 0, 'depth outcomes counted');

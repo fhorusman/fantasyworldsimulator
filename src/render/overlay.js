@@ -356,6 +356,32 @@ export function createOverlay(canvas) {
       g.lineCap = 'butt'; g.lineJoin = 'miter';
     }
 
+    // a hero's road: solid on land, dashed over water, with a numbered stop wherever the hero stayed
+    if (sel && opts.road) {
+      const ink = night ? '#ffd35a' : '#8a5a00';
+      const { stops, feats } = opts.road;
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (let i = 1; i < stops.length; i++) {
+        const pts = stops[i].path.map(([x, y]) => [sx(x), sy(y)]);
+        const trace = () => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); };
+        trace(); g.strokeStyle = halo; g.lineWidth = 6; g.stroke();
+        trace(); g.setLineDash(stops[i].sea ? [3, 7] : []); g.strokeStyle = ink; g.lineWidth = 2.6; g.stroke(); g.setLineDash([]);
+        trace2('line-hero', pts, 8);
+      }
+      // a place visited more than once shows all its numbers together
+      const at = new Map();
+      stops.forEach((s, i) => { const k = `${s.x},${s.y}`; if (!at.has(k)) at.set(k, { s, nums: [], done: [] }); const o = at.get(k); o.nums.push(i + 1); o.done.push(...s.feats.map((n) => feats[n].text)); });
+      g.font = `700 11px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (const { s, nums, done } of at.values()) {
+        const X = sx(s.x), Y = sy(s.y), label = nums.length > 3 ? `${nums.slice(0, 2).join('·')}…${nums[nums.length - 1]}` : nums.join('·');
+        const w = Math.max(18, g.measureText(label).width + 10);
+        g.beginPath(); g.roundRect(X - w / 2, Y - 9, w, 18, 9); g.fillStyle = ink; g.fill(); g.strokeStyle = halo; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = night ? '#241800' : '#fff8e6'; g.fillText(label, X, Y + 0.5);
+        notes.push({ x: X, y: Y, w, h: 18, kind: 'herostop', name: s.name, feats: done });
+      }
+      g.lineCap = 'butt'; g.lineJoin = 'miter';
+    }
+
     // selection halo
     if (sel && opts.selectedPos) {
       const X = sx(opts.selectedPos[0]), Y = sy(opts.selectedPos[1]);

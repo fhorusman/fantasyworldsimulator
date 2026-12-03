@@ -3,6 +3,7 @@
 //   what: what it is        game: what it means for the world's logic
 //   icon: a marker drawn beside the entry    line: a line style drawn beside it
 //   syms: painted symbols it explains         match: other labels on screen that mean the same
+import { NATURES, BELIEFS } from '../sim/heroes.js';
 import { CATS, RACES } from '../sim/defs.js';
 import { LIFESPAN, BODY, DIET, BROOD, natureLine } from '../sim/peoples.js';
 import { TRAITS, CREEDS, MOODS } from '../sim/traits.js';
@@ -98,6 +99,7 @@ export const SECTIONS = [
     E('line-ley', 'Ley line (purple dots)', 'A river of magic running under the world.', 'Magical places lie along ley lines. Battlefields near strong ley energy are more likely to stir the dead.', { line: 'ley', match: ['ley lines', 'ley energy'] }),
     E('line-river', 'River (blue line)', 'Fresh water flowing from the highlands to the sea.', 'Settlements near rivers are favoured, especially by humans and lizardfolk; floods strike beside them.', { line: 'river' }),
     E('line-route', 'Red dashed arrow', 'The way an army, fleet or embassy travelled for the record you are reading. The dot marks where it set out.', 'The longer and rougher this road, the more supplies were needed.', { line: 'route' }),
+    E('line-hero', 'Gold line with numbered stops', 'The road of the hero whose card is open. Solid on land, dotted over water; winged peoples fly straight. The numbers give the order of the places visited.', 'Point at a number (or press and hold) to read what the hero did there.', { line: 'hero' }),
     E('line-link', 'Thin red dashes to red dots', 'Joins the selected record to the other places it involved.', '', { line: 'link' }),
     E('line-range', 'Red dashed circle', 'The hunting range of a selected legendary beast.', 'Settlements inside it can be raided.', { line: 'range' }),
     E('line-rhumb', 'Faint rays across the sea', 'Rhumb lines, the compass bearings drawn on old sea charts.', 'Decoration only.', { line: 'rhumb', match: ['compass & rhumb lines'] }),
@@ -199,7 +201,7 @@ export const SECTIONS = [
   ] },
 
   { id: 'peoples', title: 'Peoples and age groups', entries: [
-    E('nature', 'Nature of a people', 'Each people has a lifespan, a body, a diet and a rate of bearing young.', 'These set how fast it grows, how it fights and raids, and what land feeds it. Shown on realm cards and in the tooltip of each people.', { match: ['nature'] }),
+    E('nature', 'Nature of a people', 'Each people has a lifespan, a body, a diet and a rate of bearing young.', 'These set how fast it grows, how it fights and raids, and what land feeds it. Shown on realm cards and in the tooltip of each people.'),
     ...Object.entries(RACES).map(([k, r]) => E(`people-${k}`, r.name, `${natureLine(k)}. At home in ${r.likes}.`, `Believes: “${r.creed}”`)),
     ...Object.entries(LIFESPAN).map(([k, v]) => E(`life-${k}`, v.label, v.text, v.game)),
     ...Object.entries(BODY).map(([k, v]) => E(`body-${k}`, v.label, v.text, v.game)),
@@ -385,7 +387,10 @@ export const SECTIONS = [
     E('demon-corruption', 'Corruption', 'A ruler sworn to the sovereign, by years of exposure or by defeat.', 'The ruler becomes a general (trait Corrupted) and the realm comes under the sovereign: it leaves its alliances and trade, makes no wars of its own, and each year part of its people are eaten or enslaved. An evil ruler is far easier to turn than a good one.', { match: ['corrupted', 'corruption of'] }),
     E('demon-general', 'General', 'A corrupted person who serves the sovereign.', 'A general is usually the ruler of a dominion. Others are outlaw captains or fallen heroes. Anyone can kill a general, though only a blessed hero can kill the sovereign. When a general dies the dominion is freed.', { match: ['general of the host', 'generals'] }),
     E('demon-dominion', 'Dominion', 'A realm under the sovereign. On the political map it is painted dark plum, the sovereign’s colour.', 'Every year about one person in a hundred is eaten by the monsters of the host and almost as many are driven into bondage. Production and stability fall and the realm’s soldiers join the host. A dominion is freed when its general falls, when its people revolt, or when the sovereign dies.', { match: ['dominion', 'dominions', 'under the dark'] }),
-    E('demon-hero', 'Hero', 'A person marked by a god to answer the sovereign.', 'A hero rises when the sovereign becomes famous, and another rises when one dies or falls, for as long as it lives. They grow fast toward its might. Their road (saving villages, breaking its host, slaying generals, finding allies) is chronicled, and ends with a challenge. A hero wins more often than not, but can be beaten, and in rare cases falls to corruption and loses the blessing.', { icon: seal('star', CATS.demon.color), syms: ['star'], match: ['hero of the gods', 'the road of'] }),
+    E('demon-hero', 'Hero', 'A person marked by a god to answer the sovereign.', 'The first hero rises when the sovereign becomes famous. More join as it grows feared and takes realms, up to five at once. Each has a nature and a belief that choose where they go: freeing dominions, hunting beasts, helping towns, winning friends, training, or gathering backers. The more heroes walk, the more thinly the gods’ strength is shared. Each ends with a challenge, a death, a fall, or the sovereign’s end by another hand.', { icon: seal('star', CATS.demon.color), syms: ['star'], match: ['hero of the gods', 'the road of'] }),
+    E('hero-road', 'The hero’s road', 'The places a hero has visited, in order, with the feats done at each.', 'Open a hero’s card to see it listed and drawn on the map.', { match: ['the road'] }),
+    E('hero-nature', 'Nature of a hero', 'The hero’s temperament.', Object.values(NATURES).map((n) => `${n.label}: ${n.what}`).join(' ')),
+    E('hero-belief', 'What a hero believes in', 'The cause the hero serves.', Object.values(BELIEFS).map((n) => `${n.label}: ${n.what}`).join(' '), { match: ['believes in'] }),
     E('demon-epic', 'Epic', 'The summary of a hero’s journey, written when it ends.', 'Told for every hero, whether they win, lose, fall or fade.', { match: ['the song of'] }),
     E('demon-aftermath', 'After the sovereign falls', 'What becomes of those who served it.', 'By depth of corruption (years under it, evil traits, joining willingly): shallow, the hold breaks at once; medium, it fades over about ten years and some rulers are overthrown; deep, the ruler keeps faith with the dead sovereign and generals become renegades and cult leaders. Anyone can kill them.', { match: ['depth of corruption', 'fading', 'keeps faith'] }),
     E('demon-stigma', 'Stigma', 'The stain on a realm that served the sovereign.', 'Neighbours like it less for generations; the ruler may be called “the Tainted”. A realm that joined of its own will carries it much longer than one taken by force, and neighbours who suffered gain a grievance against it.', { match: ['stigma', 'the tainted'] }),

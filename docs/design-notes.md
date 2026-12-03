@@ -4,6 +4,17 @@ Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 
 The stage plan and all requested enhancements are in `ROADMAP.md`. Stages 1 to 12 are done; stage 13 (demon king and global disasters) is next. For stages 6 and 7, see "State after stage 6" and "State after stage 7" in the roadmap.
 
+## How stage 18 works (v1.18, `src/sim/heroes.js`)
+All numbers are tuning choices. `demon.year` calls `heroes.year` after the dominions; it draws from `sim.demonRng`.
+- `wanted(S)` = 1 + (fame - 14) / 30 + dominions / 3, at most 5; a new hero at most every 3 to 8 years.
+- `NATURES` and `BELIEFS` hold errand weights, `dare` (share of the sovereign's might at which the throne is challenged),
+  `patience`, growth and pull of the dark. Growth is divided by 1 + 0.12 for each other living hero.
+- A hero attempts one errand in three years of four. One challenge per sovereign per year.
+- Beast hunts use `huntBy` with the hero as champion and a 0.25 edge.
+- `h.road`: stops `{year, settlement, name, x, y, path, sea, feats}`; paths come from `travel`. Drawn in `overlay.js` on the
+  ink canvas (not a three.js line), like army routes.
+- Test: `node test/demon.mjs`.
+
 ## Version numbers
 Stage N is released as 1.N, a fix between stages as 1.N.1 (1.0 first release, 1.1 distance, 1.2 reading the world, 1.3 names and crowns, 1.4 rulers, 1.5 frontiers and garrisons, 1.6 war and succession, 1.7 peoples, 1.8 economy, 1.8.1 fixes, 1.9 technology, faith and magic, 1.10 goods, trade, guilds and slavery, 1.11 mercenaries, pirates and bandits, 1.12 apex monsters). Set in `src/version.js`; history in `CHANGELOG.md`.
 

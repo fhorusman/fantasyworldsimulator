@@ -7,7 +7,7 @@ import { CREEDS } from '../sim/traits.js';
 import { esc, num, cap, img, link, rows } from './html.js';
 import { sexIcon, whoIs } from './people.js';
 import { characterTags } from './court.js';
-import { END } from './demon.js';
+import { END, roadList } from './demon.js';
 
 const BADGE = { hero: ['star', '#a87a00'], demon: ['mask', '#5a1a6a'], mage: ['wand', '#7c3aa8'], outlaw: ['camp', '#7a2a1a'], ruler: ['crown', '#a8271c'] };
 
@@ -99,7 +99,7 @@ export function personCard(sim, c, historyHtml = '') {
     ])
     + works(sim, c)
     + (c.deeds?.length ? `<h4>Deeds</h4><ul class="plain">${c.deeds.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : '')
-    + (h?.feats?.length ? `<h4>Feats</h4><ul class="plain">${h.feats.map((f) => `<li>${link('event', f.event, f.text)}</li>`).join('')}</ul>` : '')
+    + (h ? roadList(h) : '')
     + (h?.epic ? `<h4>The epic</h4><p>${esc(h.epic)}</p>` : '')
     + historyHtml;
 }

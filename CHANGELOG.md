@@ -1,5 +1,17 @@
 # Chronicle Atlas: version history
 
+## 1.18 (4 Dec 2026) - Many heroes and their roads
+- Up to five heroes live at once: one when the sovereign grows feared, more as its fame and dominions grow. The gods' strength
+  is thinner when shared.
+- Each hero has a nature (liberator, battle junkie, romancer, honour-bound, chaotic, ruthless, idealist, cautious, reluctant,
+  avenger) and a belief (god, justice, glory, coin, freedom, own people) that choose where they go and when they dare the throne.
+- Errands: free dominions, break columns, hunt great beasts, help or charm towns, train, strip towns for supplies, ask realms
+  for backing (easier with fame).
+- Each hero's road is recorded. The hero card lists it stop by stop with the feats; the map draws it with numbered stops that
+  explain themselves on hover or press.
+- New: `src/sim/heroes.js`. History differs from 1.17. Not yet built: allies as people, romance, hero relations, retreat,
+  tragedy cards, endings, the seven sins.
+
 ## 1.17 (3 Dec 2026) - Wonders and lost knowledge
 - A goddess of love and fertility joins the pantheon of every world.
 - Great wonders, one of each in the world at a time: Great Temple of Love (growth +60%, room for 25% more people), Great Library

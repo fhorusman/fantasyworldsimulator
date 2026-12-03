@@ -3,12 +3,13 @@
 import { CATS } from '../sim/defs.js';
 import { fullName } from '../sim/realms.js';
 import { REBIRTH } from '../sim/demon.js';
+import { NATURES, BELIEFS } from '../sim/heroes.js';
 import { nameOf, powOf, strength } from '../sim/legion.js';
 import { esc, num, link, rows, img, meter, table } from './html.js';
 
 const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.demon.color });
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand' };
+export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast' };
 
 export const sovereignOf = (sim, id) => {
   const D = sim.demon;
@@ -23,7 +24,7 @@ export function sovereignCard(sim, id) {
   const { s, alive } = f;
   const doms = alive ? s.dominions.map((i) => sim.realms[i]) : [];
   const gens = alive ? s.generals.map((i) => sim.chars[i]).filter((c) => c.alive) : [];
-  const hero = sim.demon.heroes.find((h) => h.status === 'rising' && h.sovereign === s.id);
+  const walking = sim.demon.heroes.filter((h) => h.status === 'rising' && h.sovereign === s.id);
   return `<header class="card-head">${img({ t: 'badge', sym: 'skull', ring: '#6b1030', tint: '#6b1030' }, 54)}<div><h3>${esc(s.name)} ${esc(s.by)}</h3><p>${esc(s.title)}${alive ? '' : ` · slain in year ${s.died}`}</p></div></header>`
     + rows([
       ['Born', `Year ${s.born} <small>${esc(sim.placeName(s.cell ?? 0))}</small>`],
@@ -37,7 +38,7 @@ export function sovereignCard(sim, id) {
       ['In reserve', alive && s.reserve ? esc(compLine(s.reserve)) : ''],
       ['Realms taken', num(s.taken)],
       ['People eaten', num(s.eaten)], ['People enslaved', num(s.enslaved)], ['Killed in its wars', num(s.killed)],
-      ['Answered by', hero ? link('hero', hero.id, fullName(sim.chars[hero.ch])) : alive ? 'No hero yet: heroes come as its fame grows' : ''],
+      ['Answered by', walking.length ? listOf(walking.map((h) => link('hero', h.id, fullName(sim.chars[h.ch])))) : alive ? 'No hero yet: heroes come as its fame grows' : ''],
       ['Slain by', !alive && s.slayer != null ? link('hero', s.slayer, fullName(sim.chars[sim.demon.heroes[s.slayer].ch])) : ''],
       ['Next born', !alive ? `Year ${s.died + REBIRTH}` : ''],
     ]);
@@ -51,13 +52,24 @@ export function heroCard(sim, id) {
     + rows([
       ['Home', `${link('settlement', home.id, home.name)}, ${link('realm', h.realm, sim.realms[h.realm].name)}`],
       ['Blessed by', `${esc(god.name)} <small>${esc(god.title)}</small>`],
+      ['Nature', `${esc(NATURES[h.nature].label)} <small>${esc(NATURES[h.nature].what)}</small>`],
+      ['Believes in', `${esc(BELIEFS[h.belief].label)} <small>${esc(BELIEFS[h.belief].what)}</small>`],
+      ['Now at', h.status === 'rising' ? stopName(h.road[h.road.length - 1]) : ''],
+      ['Fame', num(h.renown)],
       ['Might', h.status === 'rising' ? `${num(h.might)}${S ? ` <small>of ${num(S.power)}, the sovereign’s</small>` : ''}` : num(h.might)],
       ['Allies', h.allies.length ? listOf(h.allies.map((i) => link('realm', i, sim.realms[i].name))) : ''],
       ['Deeds', num(h.feats.length)],
       ['Outcome', h.status === 'rising' ? 'Still on the road' : esc(END[h.end] || h.end)],
     ])
-    + (h.feats.length ? `<h4>Deeds</h4><ul class="plain">${h.feats.map((f) => `<li>${link('event', f.event, esc(f.text))}</li>`).join('')}</ul>` : '')
+    + roadList(h)
     + (h.epic ? `<h4>The epic</h4><p>${esc(h.epic)}</p>` : '');
+}
+
+const stopName = (s) => (s.settlement != null ? link('settlement', s.settlement, s.name) : esc(s.name));
+
+// the road, stop by stop, numbered as on the map, with what was done at each
+export function roadList(h) {
+  return `<h4>The road</h4><ol class="road">${h.road.map((s, i) => `<li>${stopName(s)} <small>${i ? `year ${s.year}${s.sea ? ', by water' : ''}` : `home, year ${s.year}`}</small>${s.feats.length ? `<ul class="plain">${s.feats.map((k) => `<li>${link('event', h.feats[k].event, h.feats[k].text)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>`;
 }
 
 // the realm card: dominion, exposure, stigma
@@ -98,7 +110,7 @@ export function demonMatters(sim) {
     if (h.status !== 'rising') continue;
     const c = sim.chars[h.ch];
     out.push({ key: `hero:${h.id}`, group: 'The demon sovereign', scope: `hero:${h.id}`, title: `The road of ${fullName(c)}`, icon: SEAL('star'), status: `${h.feats.length} deed${h.feats.length === 1 ? '' : 's'} · might ${num(h.might)}`, ids: h.events, show: h.events[h.events.length - 1],
-      body: `<p>${link('hero', h.id, fullName(c))} of ${link('realm', h.realm, sim.realms[h.realm].name)} walks out against the sovereign, with the blessing of ${esc(sim.gods[h.god].name)}.</p>` });
+      body: `<p>${link('hero', h.id, fullName(c))} of ${link('realm', h.realm, sim.realms[h.realm].name)} walks out against the sovereign, with the blessing of ${esc(sim.gods[h.god].name)}. Nature: ${esc(NATURES[h.nature].label.toLowerCase())}. Now at ${stopName(h.road[h.road.length - 1])}.</p>` });
   }
   for (const f of sim.calamity?.fires || []) {
     if (f.out) continue;

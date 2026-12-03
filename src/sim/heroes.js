@@ -1,0 +1,363 @@
+// Heroes who answer the demon sovereign. Up to five live at once. Each has a nature and a belief that choose
+// where they go and what they do there, and each leaves a road: the places visited, in order, with the feats done
+// at each. All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { clamp } from '../core/rng.js';
+import { RACES } from './defs.js';
+import { soldiersOf } from './war.js';
+import { newCharacter, fullName, kill } from './realms.js';
+import { travel } from './logistics.js';
+import { huntBy } from './monsters.js';
+import * as legion from './legion.js';
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+export const MAX_HEROES = 5;
+const HERO_BYNAMES = ['the Dawn-Marked', 'the Unbroken', 'Oathkeeper', 'Bright-Handed', 'the Lantern', 'Sunward', 'the Chosen of the Gods', 'Stormborn', 'the Last Hope', 'Pathfinder'];
+const ROAD_KM = 900; // how far a hero looks for the next place
+
+// `w`: how strongly each kind of errand pulls. `dare`: the share of the sovereign's might at which the hero goes for
+// the throne. `patience`: years on the road before going anyway. `grow`: pace of growth. `fall`: pull of the dark.
+export const NATURES = {
+  liberator: { label: 'Liberator', often: 1.2, w: { free: 5, aid: 2, column: 1, ally: 1, train: 0.4 }, dare: 0.88, patience: 32, grow: 1, fall: 0.8, tale: 'This one cannot pass a chained town without stopping.', what: 'Goes for the dominions first and frees them one by one.' },
+  junkie: { label: 'Battle junkie', often: 1, w: { beast: 5, free: 2.5, column: 3, train: 0.5 }, dare: 0.82, patience: 28, grow: 1.12, fall: 1, tale: 'This one is only happy against something that can win.', what: 'Hunts great beasts, generals and monster columns, and dares the throne early.' },
+  romancer: { label: 'Romancer', often: 1, w: { charm: 5, ally: 2.5, aid: 1.5, column: 0.5, free: 0.5 }, dare: 0.86, patience: 34, grow: 0.92, fall: 1, tale: 'Every town on the way will remember a smile.', what: 'Wanders from city to city making friends, and finds backers easily.' },
+  honour: { label: 'Honour-bound', often: 1, w: { aid: 3, free: 2, column: 2, ally: 1, train: 1 }, dare: 0.82, patience: 28, grow: 1, fall: 0.4, tale: 'A promise once given will be kept at any price.', what: 'Keeps faith with those who ask for help; the dark finds little hold.' },
+  chaotic: { label: 'Chaotic', often: 0.8, w: { aid: 1, free: 1, column: 1, beast: 1, ally: 1, charm: 1, train: 1, seize: 1 }, dare: 0.8, patience: 30, grow: 1.02, fall: 1.4, tale: 'Nobody, the hero included, knows where the road goes next.', what: 'Does anything at all, and may challenge the throne on a whim.' },
+  ruthless: { label: 'Ruthless', often: 0.8, w: { seize: 3, column: 2.5, free: 2, train: 1.5 }, dare: 0.86, patience: 28, grow: 1.1, fall: 2.4, tale: 'Whatever victory costs, someone else will pay it.', what: 'Takes what is needed from towns, grows fast, and is the likeliest to fall.' },
+  idealist: { label: 'Idealist', often: 1, w: { aid: 5, ally: 2, free: 2, column: 0.5 }, dare: 0.84, patience: 30, grow: 0.95, fall: 0.7, tale: 'This one means to save every last soul.', what: 'Stops for anyone in need and talks realms into helping.' },
+  cautious: { label: 'Cautious', often: 1, w: { train: 4, ally: 3, aid: 1, column: 0.8, free: 0.6 }, dare: 0.98, patience: 42, grow: 1.05, fall: 0.8, tale: 'No blow will be struck before it is certain to land.', what: 'Trains and gathers backing, and waits until nearly the equal of the sovereign.' },
+  reluctant: { label: 'Reluctant', often: 0.7, w: { home: 4, aid: 2, train: 1, column: 1 }, dare: 0.95, patience: 40, grow: 0.95, fall: 0.8, tale: 'The sign was not asked for and is not welcome.', what: 'Stays near home and is slow to set out.' },
+  avenger: { label: 'Avenger', often: 0.8, w: { column: 4, free: 3, train: 1.5 }, dare: 0.78, patience: 24, grow: 1.1, fall: 1.6, tale: 'Something was taken that will be paid for in blood.', what: 'Heads straight at the host and its generals, often too soon.' },
+};
+
+export const BELIEFS = {
+  god: { label: 'The blessing god', w: { train: 1.4, aid: 1.2 }, tale: 'Prayer comes before every road.', what: 'Trains at holy work and tends the faithful.', fall: 0.7 },
+  justice: { label: 'Justice', w: { free: 1.6, column: 1.1 }, tale: 'The wicked will be answered.', what: 'Seeks out dominions and their generals.', fall: 0.8 },
+  glory: { label: 'Glory', w: { beast: 1.8, column: 1.4, charm: 1.2 }, tale: 'Songs are the only wage worth having.', what: 'Seeks famous foes.', fall: 1.1 },
+  coin: { label: 'Coin', w: { ally: 1.5, seize: 1.5, aid: 0.7 }, tale: 'Even destiny should pay.', what: 'Courts rich backers and helps less for nothing.', fall: 1.3 },
+  freedom: { label: 'Freedom', w: { free: 1.7, aid: 1.2, seize: 0.5 }, tale: 'No crown, dark or bright, should own a soul.', what: 'Breaks chains first.', fall: 0.9 },
+  kin: { label: 'Their own people', w: { home: 1.6, aid: 1.4, ally: 0.8 }, tale: 'The hearths of home come first.', what: 'Looks after the home realm.', fall: 0.9 },
+};
+
+// ---- the road ----------------------------------------------------------------------------------------
+function stopAt(year, p, leg = null) {
+  return { year, settlement: p.id ?? null, name: p.name, x: Math.round(p.x), y: Math.round(p.y), path: leg ? leg.path : null, sea: leg ? leg.sea : false, feats: [] };
+}
+
+// the way from where the hero stands to a place, or null when there is none
+function way(sim, h, p) {
+  const from = h.at != null ? sim.settlements[h.at] : h.here;
+  const t = travel(sim, sim.realms[h.realm], from, p, { sail: true });
+  if (!t) return null;
+  const step = Math.max(1, Math.ceil(t.path.length / 40));
+  const path = t.path.filter((_, i) => i % step === 0 || i === t.path.length - 1).map(([x, y]) => [Math.round(x), Math.round(y)]);
+  return { path, sea: t.mode === 'sea' || t.mode === 'swim' };
+}
+
+function arrive(sim, h, p, leg = undefined) {
+  const last = h.road[h.road.length - 1];
+  if (Math.hypot(last.x - p.x, last.y - p.y) < 8) return;
+  const w = leg !== undefined ? leg : way(sim, h, p);
+  h.road.push(stopAt(sim.year, p, w || { path: [[last.x, last.y], [Math.round(p.x), Math.round(p.y)]], sea: false }));
+  if (p.id != null) { h.at = p.id; h.here = null; h.visits[p.id] = (h.visits[p.id] || 0) + 1; } else { h.at = null; h.here = { cell: p.cell, x: p.x, y: p.y }; }
+}
+
+// pick a destination near the hero, preferring the near and the not yet visited, and go there
+function goTo(sim, h, list, weight = () => 1) {
+  const rng = sim.demonRng, me = h.road[h.road.length - 1];
+  const pool = list.filter((p) => dist(p, me) < ROAD_KM);
+  for (let k = 0; k < 3 && pool.length; k++) {
+    const p = rng.weighted(pool, (q) => weight(q) / ((dist(q, me) + 120) * (1 + 2 * (h.visits[q.id] || 0))));
+    const leg = dist(p, me) < 8 ? null : way(sim, h, p);
+    if (leg || dist(p, me) < 8) { arrive(sim, h, p, leg); return p; }
+    pool.splice(pool.indexOf(p), 1);
+  }
+  return null;
+}
+
+const towns = (sim, pred) => sim.aliveRealms().filter((r) => !r.dominion && r.race !== 'undead' && r.race !== 'merfolk' && pred(r)).flatMap((r) => sim.placesOf(r));
+
+function feat(sim, h, c, line, at, title, text) {
+  const id = sim.log({ cat: 'demon', sub: 'hero-deed', title, text, settlements: at?.id != null ? [at.id] : [], realms: at?.realm != null ? [at.realm] : [], x: at?.x, y: at?.y, importance: 3, causes: [h.events[0]] });
+  h.events.push(id); h.feats.push({ year: sim.year, text: line, event: id, settlement: at?.id ?? null });
+  h.road[h.road.length - 1].feats.push(h.feats.length - 1);
+}
+
+function duel(sim, h, id) {
+  h.events.push(id);
+  h.feats.push({ year: sim.year, text: `In year ${sim.year}, ${sim.events[id].title}.`, event: id, settlement: null, duel: true });
+  h.road[h.road.length - 1].feats.push(h.feats.length - 1);
+}
+
+// ---- errands: each returns true when the hero did it this year -----------------------------------------
+const AID = [
+  (s) => `drove a band of raiders from ${s.name} with a borrowed spear`, (s) => `carried the sick of ${s.name} through the winter snows`,
+  (s) => `stood alone at the gate of ${s.name} until help came`, (s) => `led the people of ${s.name} out of a burning house of stone`,
+];
+const CHARM = [
+  (s) => `danced through the festival of ${s.name} and left with a dozen new friends`, (s) => `won the heart of half of ${s.name} and the temper of the other half`,
+  (s) => `lingered in ${s.name} over songs, letters and promises`,
+];
+
+function aidAt(sim, h, c, s, api, lines, renown, verb) {
+  const line = sim.demonRng.pick(lines)(s);
+  feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} ${line}.`, s, `${fullName(c)} ${verb} ${s.name}`, `${fullName(c)} ${line}. The tale reaches the next valley by evening.`);
+  s.unrest = Math.max(0, s.unrest - 15); sim.realms[s.realm].stability = Math.min(100, sim.realms[s.realm].stability + 1);
+  h.renown += renown; api.tally(sim, 'deeds');
+}
+
+const ERRANDS = {
+  aid(sim, D, S, h, c, api) {
+    const s = goTo(sim, h, towns(sim, () => true), (p) => (1 + p.unrest / 20) * (p.realm === h.realm ? (h.belief === 'kin' ? 6 : 2) : 1));
+    if (s) aidAt(sim, h, c, s, api, AID, 1.5, 'saves');
+    return !!s;
+  },
+  home(sim, D, S, h, c, api) {
+    const s = goTo(sim, h, sim.placesOf(sim.realms[h.realm]), (p) => (p.id === h.home ? 6 : 1));
+    if (s) aidAt(sim, h, c, s, api, AID, 1, 'guards');
+    return !!s;
+  },
+  charm(sim, D, S, h, c, api) {
+    const s = goTo(sim, h, towns(sim, () => true), (p) => Math.sqrt(p.pop) / 30);
+    if (s) aidAt(sim, h, c, s, api, CHARM, 2.2, 'charms');
+    return !!s;
+  },
+  train(sim, D, S, h, c, api) {
+    const s = goTo(sim, h, towns(sim, () => true), (p) => (p.works || 0) + 1);
+    if (!s) return false;
+    h.might += S.power * 0.035;
+    feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} trained hard at ${s.name}.`, s, `${fullName(c)} trains at ${s.name}`, `${fullName(c)} spent the year at ${s.name} under harsh masters, and came away stronger.`);
+    api.tally(sim, 'trained');
+    return true;
+  },
+  seize(sim, D, S, h, c, api) {
+    const s = goTo(sim, h, towns(sim, () => true), (p) => Math.sqrt(p.pop) / 30);
+    if (!s) return false;
+    s.unrest = Math.min(100, s.unrest + 14); h.might += S.power * 0.03; h.renown = Math.max(0, h.renown - 0.5); h.doubts++;
+    feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} stripped the stores and armouries of ${s.name} for the war.`, s, `${fullName(c)} strips ${s.name}`, `${fullName(c)} took grain, iron and horses from ${s.name} and paid nothing. The war needs them, the hero said.`);
+    api.tally(sim, 'seized');
+    return true;
+  },
+  ally(sim, D, S, h, c, api) {
+    if (h.allies.length >= 6) return false;
+    const asked = sim.aliveRealms().filter((r) => !r.dominion && r.id !== h.realm && !h.allies.includes(r.id) && r.demonKnown && r.race !== 'undead' && r.stability > 25 && sim.capital(r));
+    const s = goTo(sim, h, asked.map((r) => sim.capital(r)));
+    if (!s) return false;
+    const a = sim.realms[s.realm];
+    // the better the tale that goes before the hero, the easier the answer
+    if (sim.demonRng.chance(clamp(0.18 + h.renown * 0.018 + (h.nature === 'romancer' ? 0.2 : 0), 0.15, 0.9))) {
+      h.allies.push(a.id); h.support = Math.min(0.5, h.support + 0.08);
+      feat(sim, h, c, `In year ${sim.year}, ${a.name} sent soldiers and gold to ${fullName(c)}.`, s, `${a.name} backs ${fullName(c)}`, `${a.name} heard the tale of ${fullName(c)} and opened its purse and its ranks to the hero's cause.`);
+      api.tally(sim, 'allies');
+    } else {
+      feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} asked ${a.name} for help and was turned away.`, s, `${a.name} turns ${fullName(c)} away`, `${fullName(c)} came to ${s.name} to ask for soldiers. The court of ${a.name} had not heard enough to risk them.`);
+      api.tally(sim, 'refused');
+    }
+    return true;
+  },
+  free(sim, D, S, h, c, api) {
+    const gens = S.dominions.map((id) => sim.realms[id]).filter((r) => r?.alive && r.dominion && sim.capital(r));
+    if (!gens.length || h.might < S.power * 0.22) return false;
+    const s = goTo(sim, h, gens.map((r) => sim.capital(r)));
+    if (!s) return false;
+    const dr = sim.realms[s.realm], g = sim.chars[dr.dominion.general];
+    if (!g?.alive) return false;
+    if (h.might * (1 + h.support * 0.5) >= S.power * (0.1 + 0.25 * (g.martial || 0.5))) {
+      kill(sim, g, `slain by ${fullName(c)}`);
+      legion.hurt(S, S.power * 0.05);
+      feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} slew ${fullName(g)}, general of ${dr.name}, and freed the realm.`, s, `${fullName(c)} slays ${fullName(g)}`, `${fullName(c)} entered ${dr.name} and cut down its general ${fullName(g)}. The people there rose behind the blade.`);
+      h.renown += 5; api.tally(sim, 'generalsSlain');
+      api.liberate(sim, D, S, dr, `${fullName(c)} slew its general`, 'general');
+    } else {
+      feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} met ${fullName(g)} at ${s.name} and was driven back.`, s, `${fullName(c)} is driven back from ${dr.name}`, `${fullName(c)} faced ${fullName(g)} in ${dr.name} and was not yet strong enough. The hero escaped with the sign of the gods still unbroken.`);
+      h.might *= 0.97;
+    }
+    return true;
+  },
+  column(sim, D, S, h, c, api) {
+    if (h.might < S.power * 0.2) return false;
+    const struck = new Set((S.fronts || []).map((f) => f.realm));
+    const s = goTo(sim, h, towns(sim, (r) => (struck.size ? struck.has(r.id) : r.demonKnown)));
+    if (!s) return false;
+    legion.hurt(S, S.power * 0.022);
+    feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} broke a column of the sovereign's monsters near ${s.name}.`, s, `${fullName(c)} breaks a column of monsters`, `${fullName(c)} caught a column of the sovereign's monsters near ${s.name} and broke it.`);
+    h.renown += 2; api.tally(sim, 'deeds');
+    return true;
+  },
+  beast(sim, D, S, h, c, api) {
+    const me = h.road[h.road.length - 1], realm = sim.realms[h.realm];
+    const prey = sim.beasts.filter((b) => b.alive && !b.sea && dist(b, me) < ROAD_KM && soldiersOf(sim, realm) >= b.power * 0.22 && h.might >= b.power * 0.8).sort((p, q) => dist(p, me) - dist(q, me))[0];
+    if (!prey) return false;
+    const lair = { cell: prey.cell, x: prey.x, y: prey.y, name: `the lair of ${prey.name}` };
+    const leg = way(sim, h, lair);
+    const result = huntBy(sim, prey, realm, { champ: c, unprovoked: true, edge: 0.25 });
+    if (!result) return false;
+    arrive(sim, h, lair, leg);
+    const id = result === 'won' ? prey.slainEvent : prey.history[prey.history.length - 1];
+    h.events.push(id); h.feats.push({ year: sim.year, text: `In year ${sim.year}, ${fullName(c)} ${result === 'won' ? `slew ${prey.name}` : `fell hunting ${prey.name}`}.`, event: id, settlement: null });
+    h.road[h.road.length - 1].feats.push(h.feats.length - 1);
+    if (result === 'won') { h.renown += 8; h.might += prey.power * 0.15; api.tally(sim, 'heroBeasts'); } else api.tally(sim, 'heroBeastDeaths');
+    return true;
+  },
+};
+
+// ---- a year of a hero's life ---------------------------------------------------------------------------
+function heroYear(sim, D, S, h, api, company) {
+  const rng = sim.demonRng, c = sim.chars[h.ch], realm = sim.realms[h.realm];
+  if (!c.alive || sim.age(c) >= c.deathAge) { if (c.alive) kill(sim, c, 'old age'); endHero(sim, D, S, h, 'faded'); return; }
+  if (!S || S.id !== h.sovereign) { endHero(sim, D, S, h, 'peace'); return; }
+  const nature = NATURES[h.nature], belief = BELIEFS[h.belief];
+  // the gods' strength is shared out when several heroes walk at once
+  h.might += (S.power * 1.04 - h.might) * 0.2 * nature.grow / (1 + 0.12 * (company - 1)) + 25;
+  h.renown += 0.4;
+  // the rare fall
+  if (rng.chance(0.0035 * nature.fall * belief.fall + (realm.dominion ? 0.004 : 0) + Math.min(0.004, h.doubts * 0.0005))) { fallHero(sim, D, S, h, api); return; }
+  if (rng.chance(0.75)) {
+    const left = Object.keys(nature.w);
+    const pull = (k) => nature.w[k] * (belief.w[k] || 1);
+    while (left.length) {
+      const k = rng.weighted(left, pull);
+      if (ERRANDS[k](sim, D, S, h, c, api)) break;
+      left.splice(left.indexOf(k), 1);
+    }
+  }
+  if (!c.alive) { endHero(sim, D, S, h, 'beast'); return; }
+  const ratio = h.might / S.power, journey = sim.year - h.called;
+  const whim = h.nature === 'chaotic' && ratio >= 0.55 && rng.chance(0.06);
+  // only one hero reaches the throne in any year
+  if (S.lastDuel !== sim.year && (ratio >= nature.dare || (journey >= nature.patience && ratio >= 0.5) || journey >= nature.patience + 12 || whim)) challenge(sim, D, S, h, c, api);
+}
+
+function chooseGod(sim, realm, rng) {
+  const gods = sim.gods.filter((g) => ['sun', 'war', 'hunt', 'storm', 'moon', 'forge', 'harvest', 'nature'].includes(g.domain));
+  return rng.pick(gods.length ? gods : sim.gods);
+}
+
+function spawnHero(sim, D, S, api) {
+  const rng = sim.demonRng;
+  const pts = api.presence(sim, S);
+  const pool = sim.aliveRealms().filter((r) => !r.dominion && r.race !== 'undead' && r.race !== 'merfolk' && sim.placesOf(r).length);
+  if (!pool.length) return;
+  const realm = rng.weighted(pool, (r) => 1 / (api.nearestTo(sim, r, pts).d + 150) + 0.0004);
+  const places = sim.placesOf(realm), home = rng.pick(places);
+  const def = RACES[realm.race];
+  const c = newCharacter(sim, realm.race, { age: def.adult + rng.int(0, 3), realm: realm.id, role: 'hero' });
+  c.martial = clamp(0.85 + rng.range(0, 0.15), 0, 1); c.piety = clamp(c.piety + 0.2, 0, 1); c.cruelty = clamp(c.cruelty - 0.2, 0, 1);
+  c.epithet = { text: rng.pick(HERO_BYNAMES), rank: 4, year: sim.year, why: 'the gods’ choice against the dark' };
+  const god = chooseGod(sim, realm, rng);
+  // no two living heroes are alike while there are other natures to be had
+  const taken = new Set(D.heroes.filter((o) => o.status === 'rising').map((o) => o.nature));
+  const nature = rng.weighted(Object.keys(NATURES).filter((k) => !taken.has(k)), (k) => NATURES[k].often);
+  const belief = rng.weighted(Object.keys(BELIEFS), (k) => (k === 'god' && c.piety > 0.7 ? 2 : 1));
+  if (nature === 'ruthless') c.cruelty = clamp(c.cruelty + 0.45, 0, 1);
+  const h = {
+    id: D.heroes.length, ch: c.id, realm: realm.id, home: home.id, race: realm.race, god: god.id, called: sim.year, might: 180 + rng.int(0, 60), support: 0, allies: [],
+    status: 'rising', nature, belief, at: home.id, road: [stopAt(sim.year, home)], visits: {}, feats: [], events: [], end: null, endYear: null, epic: null, renown: 0, sovereign: S.id, doubts: 0,
+  };
+  c.hero = h.id;
+  D.heroes.push(h);
+  const id = sim.log({
+    cat: 'demon', sub: 'hero-called', title: `${fullName(c)} is marked by ${god.name}`, x: home.x, y: home.y, settlements: [home.id], realms: [realm.id], importance: 4, causes: [S.events[S.events.length - 1]],
+    text: `As the fame of ${S.name} spread, ${god.name} ${god.title} set a sign on ${fullName(c)} of ${home.name} in ${realm.name}. A blessed child of the gods now walks out to answer the ${S.title.toLowerCase()}. ${NATURES[nature].tale} ${BELIEFS[belief].tale} Only such a hero can kill it.`,
+    fields: [['Hero', fullName(c)], ['Nature', NATURES[nature].label], ['Believes in', BELIEFS[belief].label], ['Home', `${home.name}, ${realm.name}`], ['Blessed by', `${god.name} ${god.title}`], ['Against', `${S.name} ${S.by}`]],
+  });
+  h.events.push(id); S.lastHero = sim.year; api.tally(sim, 'heroes'); api.tally(sim, `nature:${nature}`);
+}
+
+function fallHero(sim, D, S, h, api) {
+  const c = sim.chars[h.ch];
+  h.status = 'fallen'; h.endYear = sim.year; h.end = 'corruption';
+  c.hero = h.id; c.demon = { year: sim.year, free: true, fallen: true }; S.generals.push(c.id); S.power += 500; S.fame += 4;
+  D.heroAfter = sim.year + sim.demonRng.int(2, 5);
+  api.tally(sim, 'fallenHeroes');
+  h.epic = epicText(sim, D, S, h, 'fallen');
+  const id = sim.log({ cat: 'demon', sub: 'hero-fall', title: `${fullName(c)} falls to the dark`, importance: 5, causes: [h.events[0]], realms: [h.realm],
+    text: `${fullName(c)}, whom ${sim.gods[h.god].name} had marked, listened too long to the whispers of ${S.name}. The blessing left them. They ride now at the head of the host, and the gods will choose another.`,
+    fields: [['Hero', fullName(c)], ['Years as a hero', String(sim.year - h.called)], ['Blessing', 'Lost']] });
+  h.events.push(id);
+  epicEvent(sim, h, c);
+}
+
+function challenge(sim, D, S, h, c, api) {
+  const rng = sim.demonRng;
+  const blessed = 1.12;
+  const M = h.might * (1 + h.support * 0.5) * blessed;
+  const x = M / S.power;
+  const win = rng.chance(clamp(0.5 + (x - 1) * 1.3, 0.05, 0.95));
+  const where = sim.placeName(S.cell);
+  S.lastDuel = sim.year;
+  arrive(sim, h, { cell: S.cell, x: S.x, y: S.y, name: where });
+  if (win) {
+    const lives = rng.chance(0.55);
+    duel(sim, h, sim.log({ cat: 'demon', sub: 'duel', title: `${fullName(c)} meets ${S.name} in ${where}`, x: S.x, y: S.y, importance: 5, causes: [h.events[0]],
+      text: `After ${sim.year - h.called} years of road and battle, ${fullName(c)} came to ${where} with ${h.allies.length} realm${h.allies.length === 1 ? '' : 's'} behind and the blessing of ${sim.gods[h.god].name}. The sword of the hero found the heart of the ${S.title.toLowerCase()}.`,
+      fields: [['Hero', fullName(c)], ['Sovereign', `${S.name} ${S.by}`], ['Outcome', 'The sovereign is slain']] }), c);
+    h.status = 'victor'; h.end = lives ? 'victory' : 'victory-death'; h.endYear = sim.year;
+    if (!lives) kill(sim, c, `wounds taken in the last duel with ${S.name}`);
+    api.sovereignFalls(sim, D, S, h);
+    h.epic = epicText(sim, D, S, h, lives ? 'victory' : 'victory-death');
+    epicEvent(sim, h, c);
+  } else {
+    const dies = rng.chance(0.8);
+    duel(sim, h, sim.log({ cat: 'demon', sub: 'duel', title: `${fullName(c)} is beaten by ${S.name}`, x: S.x, y: S.y, importance: 5, causes: [h.events[0]],
+      text: `${fullName(c)} came to ${where} and did not return. ${S.name} ${S.by} stood over the hero ${dies ? 'and the blessing went out with the breath' : 'and let the broken hero crawl away, a warning to others'}.`,
+      fields: [['Hero', fullName(c)], ['Sovereign', `${S.name} ${S.by}`], ['Outcome', dies ? 'The hero is slain' : 'The hero is broken']] }), c);
+    S.fame += 6; S.power += 400;
+    h.status = dies ? 'slain' : 'broken'; h.end = dies ? 'defeat' : 'broken'; h.endYear = sim.year;
+    if (dies) kill(sim, c, `slain in a duel with ${S.name}`);
+    D.heroAfter = sim.year + rng.int(2, 6);
+    h.epic = epicText(sim, D, S, h, dies ? 'defeat' : 'broken');
+    epicEvent(sim, h, c);
+    api.tally(sim, 'heroesLost');
+  }
+}
+
+function endHero(sim, D, S, h, how) {
+  if (h.status !== 'rising') return;
+  const c = sim.chars[h.ch];
+  h.status = how === 'peace' ? 'faded' : 'faded'; h.end = how; h.endYear = sim.year;
+  D.heroAfter = sim.year + sim.demonRng.int(2, 6);
+  h.epic = epicText(sim, D, S, h, how);
+  epicEvent(sim, h, c);
+}
+
+function epicText(sim, D, S, h, how) {
+  const c = sim.chars[h.ch], home = sim.settlements[h.home], god = sim.gods[h.god];
+  const sov = D.reigns.find((r) => r.id === h.sovereign) || S || { name: 'the sovereign', title: 'demon' };
+  const nm = fullName(c);
+  const open = `${NATURES[h.nature].label} by nature, ${nm}, born in ${home.name}, was marked by ${god.name} ${god.title} in year ${h.called}, when ${sov.name} ${sov.by || ''} began to be feared.`.replace('  ', ' ');
+  const feats = h.feats.slice(0, 5).map((f) => f.text);
+  const mid = feats.length ? feats.join(' ') : 'Few of the early deeds were written down.';
+  const end = {
+    victory: `In year ${sim.year}, ${nm} cut down ${sov.name} and lived to see the dominions freed.`,
+    'victory-death': `In year ${sim.year}, ${nm} cut down ${sov.name} and died of the wounds, and the tale of the last duel is told wherever the realms remember.`,
+    defeat: `In year ${sim.year}, ${nm} faced ${sov.name} and was slain; the gods lit a new sign elsewhere.`,
+    broken: `In year ${sim.year}, ${nm} was beaten by ${sov.name} and let go, to carry the warning home.`,
+    fallen: `In year ${sim.year}, ${nm} listened too long to the dark and was lost to it; the blessing passed away.`,
+    faded: `${nm} died with the sovereign still unbeaten, and the gods looked for another.`,
+    beast: `In year ${sim.year}, ${nm} went against a great beast and did not come back.`,
+    peace: `The ${sov.title.toLowerCase()} fell by another hand, and ${nm} laid down the sword.`,
+  }[how] || '';
+  return `${open} ${mid} ${end}`;
+}
+
+function epicEvent(sim, h, c) {
+  const id = sim.log({ cat: 'demon', sub: 'epic', title: `The Song of ${fullName(c)}`, text: h.epic, importance: 4, causes: [h.events[0]], realms: [h.realm],
+    fields: [['Hero', fullName(c)], ['Called', `Year ${h.called}`], ['Ended', `Year ${h.endYear}`], ['Outcome', { victory: 'Victory', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', fallen: 'Fell to corruption', faded: 'Died unfulfilled', beast: 'Slain by a great beast', peace: 'The sovereign fell to another' }[h.end] || h.end], ['Deeds', String(h.feats.length)]] });
+  h.events.push(id); h.epicEvent = id;
+}
+
+
+// how many heroes the gods want on the road: more as the sovereign grows feared and takes realms
+export const wanted = (S) => clamp(1 + Math.floor((S.fame - 14) / 30) + Math.floor(S.dominions.length / 3), 1, MAX_HEROES);
+
+export function year(sim, D, api) {
+  const company = D.heroes.filter((h) => h.status === 'rising').length;
+  for (const h of D.heroes) if (h.status === 'rising') heroYear(sim, D, D.sovereign, h, api, company);
+  const S = D.sovereign;
+  if (!S || !S.alive || S.fame < 14 || sim.year < D.heroAfter) return;
+  const n = D.heroes.filter((h) => h.status === 'rising').length;
+  if (n >= wanted(S)) return;
+  spawnHero(sim, D, S, api);
+  D.heroAfter = sim.year + sim.demonRng.int(3, 8);
+}

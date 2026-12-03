@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 3 Dec 2026, version 1.17)
+# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.18)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -42,6 +42,12 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 15 | Settlers: peoples claim the land they love | 5, 7, 12 | 1.15 | Done |
 | 16 | Cohesion and union: roads, hubs, rivers, link and enclave wars, sea chain, secession, final balance | 4, 5, 6, 8, 9, 10, 15 | 1.16 | Done |
 | 17 | Wonders and recovery of lost knowledge (split from stage 14) | 9, 12, 13, 14 | 1.17 | Done |
+
+| 18 | Heroes: up to five, natures, beliefs, journeys, roads on the map | 13, 14 | 1.18 | Done |
+| 19 | Hero allies, romance, relations between heroes, retreat | 18 | 1.19 | To do |
+| 20 | Tragedy cards and hero traits | 19 | 1.20 | To do |
+| 21 | Hero endings, epilogues, succession by corruption, the world's reaction | 20 | 1.21 | To do |
+| 22 | Seven sins and sovereign movement | 21 | 1.22 | To do |
 
 Version 1.0 was the first release.
 
@@ -1289,3 +1295,15 @@ New beast kinds, read as search excerpts. The other kinds come from general know
 - Hundred Years War logistics: https://www.macs.hw.ac.uk/~hwloidl/hundredyearswar.com/Books/History/Logistic.htm
 - 1066 invasion fleet: https://www.english-heritage.org.uk/learn/histories/1066-and-the-norman-conquest/how-to-organise-a-norman-invasion-fleet/
 - Feudal service: https://warhistory.org/de/article/feudalism-and-military-history
+
+## Stages 18 to 22 - Heroes and sovereigns (requested 4 Dec 2026)
+- Requested: personality and beliefs steer each hero; the road and feats shown on the map; might and fame; allies from people
+  saved or met; 1 to 5 heroes as rivals, friends, enemies or party members; retreat from the sovereign; romance that grows by
+  courtship and shared dangers (adults only, told at chronicle level); tragedy cards that give growth or traits; many endings
+  (bad, normal, good); a victor who is corrupted takes the sovereign's might and authority at once and loses the blessing;
+  sovereigns that move and follow the seven deadly sins.
+- Proposed (stage 21): after such a succession generals stay, challenge, rebel, wake or flee by depth and history; dominions
+  stay, revolt, splinter or appeal to the former hero; the world reacts unevenly as news travels.
+- Done in stage 18: several heroes, natures, beliefs, errands, fame helping to gain backing, roads. Backing is still by realms,
+  not by people.
+- Open: no hero card choice by the viewer is decided yet for tragedy cards (proposal: automatic, so a seed keeps one history).

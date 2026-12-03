@@ -93,6 +93,7 @@ export function describeMap(sim, world, feat, found) {
   if (hit) return describeItem(sim, hit.item);
   if (!feature) return null;
   if (feature.item) return describeItem(sim, feature.item);
+  if (feature.kind === 'herostop') return note(feature.name, feature.feats.length ? `${feature.feats.slice(-4).join(' ')}${feature.feats.length > 4 ? ` And ${feature.feats.length - 4} more on the hero’s card.` : ''}` : 'The hero passed through; no feat is recorded here.', 'A stop on the hero’s road');
   if (feature.region) return note(feature.region.name, `A named ${feature.region.type.replace(/_/g, ' ')}.`);
   if (feature.id) return fromEntry(feature.id);
   const i = feature.terrain, owner = sim.owner[i];

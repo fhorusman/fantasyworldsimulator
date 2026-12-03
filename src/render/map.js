@@ -112,7 +112,9 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
     lastInk = time;
 
     const sel = opts.selected;
-    let selectedPos = null, selectedRadius = 0, links = [], route = null;
+    let selectedPos = null, selectedRadius = 0, links = [], route = null, road = null;
+    const hero = sel?.kind === 'hero' ? sim.demon?.heroes[sel.id] : sel?.kind === 'person' ? sim.demon?.heroes[sim.chars[sel.id]?.hero] : null;
+    if (hero) road = { stops: hero.road, feats: hero.feats };
     if (sel) {
       if (sel.kind === 'beast') { const b = sim.beasts[sel.id]; if (b) { selectedPos = [b.x, b.y]; selectedRadius = b.alive ? b.radius * 10 : 0; } }
       else if (sel.kind === 'mage') { const s = sim.settlements[sim.chars[sel.id]?.mage?.at]; if (s) selectedPos = [s.x, s.y]; }
@@ -120,7 +122,7 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
       else if (sel.kind === 'event') { const e = sim.events[sel.id]; route = e?.route || null; if (e && e.x != null) { selectedPos = [e.x, e.y]; links = e.settlements.slice(0, 8).map((i) => sim.settlements[i]).filter((s) => Math.hypot(s.x - e.x, s.y - e.y) > 15).map((s) => [s.x, s.y]); } }
       else if (sel.x != null) selectedPos = [sel.x, sel.y];
     }
-    const info = overlay.draw(sim, view, W, H, dpr, { ...opts, selectedPos, selectedRadius, links, route, time });
+    const info = overlay.draw(sim, view, W, H, dpr, { ...opts, selectedPos, selectedRadius, links, route, road, time });
     onView({ km: V, ...info });
     if (anim) request();
     else if (selectedPos && !calm.matches) schedule();

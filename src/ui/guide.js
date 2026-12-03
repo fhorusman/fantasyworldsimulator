@@ -15,6 +15,7 @@ const SAMPLES = {
   trade: '<path d="M2 10H46" stroke="#0f7b8a" stroke-width="4.5" stroke-linecap="round" opacity=".75"/>',
   ley: '<path d="M2 10H46" stroke="#9a48d0" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>',
   river: '<path d="M2 12Q14 3 24 10T46 8" stroke="#3f8aa6" stroke-width="2.4" fill="none"/>',
+  hero: '<path d="M3 10H25" stroke="#8a5a00" stroke-width="2.6"/><path d="M29 10H48" stroke="#8a5a00" stroke-width="2.6" stroke-dasharray="3 6"/><circle cx="27" cy="10" r="6" fill="#8a5a00"/>',
   route: '<circle cx="5" cy="10" r="3.5" fill="#c4321e"/><path d="M5 10H38" stroke="#c4321e" stroke-width="2.6" stroke-dasharray="7 4"/><path d="M47 10l-10-5v10z" fill="#c4321e"/>',
   link: '<path d="M3 10H40" stroke="#c4321e" stroke-width="1.4" stroke-dasharray="4 5"/><circle cx="43" cy="10" r="4" fill="#c4321e"/>',
   range: '<circle cx="24" cy="10" r="8.5" fill="rgba(196,50,30,.1)" stroke="#c4321e" stroke-width="1.5" stroke-dasharray="5 3"/>',

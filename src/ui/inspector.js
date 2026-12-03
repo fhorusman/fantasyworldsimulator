@@ -297,7 +297,12 @@ export function locate(sim, item) {
     case 'beast': return at(sim.beasts[item.id], 900);
     case 'sovereign': { const f = sovereignOf(sim, item.id); return f ? at({ x: f.s.x, y: f.s.y }, 900) : null; }
     case 'camp': { const o = frontOf(sim, item.id); return o ? at({ x: o.f.camp?.x ?? o.f.x, y: o.f.camp?.y ?? o.f.y }, 500) : null; }
-    case 'hero': return at(sim.settlements[sim.demon.heroes[item.id]?.home], 400);
+    case 'hero': {
+      const road = sim.demon.heroes[item.id]?.road;
+      if (!road) return null;
+      const xs = road.map((s) => s.x), ys = road.map((s) => s.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, width: Math.max(500, (x1 - x0) * 1.5, (y1 - y0) * 2.4) };
+    }
     case 'wonder': return at(sim.settlements[sim.wonders[item.id].settlement], 220);
     case 'artifact': return at(sim.settlements[sim.realms[sim.artifacts[item.id].realm].capital], 400);
     case 'mage': return at(sim.settlements[sim.chars[item.id]?.mage?.at], 260);

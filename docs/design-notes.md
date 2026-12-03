@@ -40,6 +40,7 @@ All of it is read-only; nothing draws random numbers.
 - **Wars.** `motives` (every third year) finds link towns (1 to 4 foreign nodes on the march path, foreign non-capital town) and enclaves
   (patch of at most 700 cells whose border is 70% one realm). `startWar` keeps `war.aim`; `battle` weights the aim town x4; `wage` ends
   the war once it is destroyed or held.
+- **Dwarf tunnels (1.16.2).** `TUNNEL.dwarf` = [1.2, 0.8] a block (others [12, 10]). **Foreign ground (1.16.2).** A road with a foreign-owned middle block is `cut`; each such owner earns `TOLL` (2.5% of cost a year, split by blocks held, income `tolls`) in peace, or is put in `p.shut` when at war with the builder, and `sync` then skips its blocks so travel loses the bonus there. Nothing destroys a road except neglect.
 - **Cost.** About 15% slower for 300 years of one world than 1.15.
 - **Known limits.** Tunnels are rare. Link and enclave wars are a few a century in a world, not "very likely" for every enclave (a realm
   must also want and afford the war). Roads of dead realms stay open for travel.

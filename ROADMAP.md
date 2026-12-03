@@ -1163,8 +1163,8 @@ Built in v1.16 (`src/sim/cohesion.js`, `src/sim/roads.js`, `src/sim/logistics.js
 - Penalty: revenue -2% per year detached (cap 30%); unrest rises after year 2 (up to +2.2 a year); the existing uprising and
   `splinter` paths carry the independence risk (no separate path was built).
 - Roads (`roads.js`): planned with Dijkstra over own or open land; cost and time by ground and builder (`PROFILES`); dwarves tunnel
-  cheaply, others need tech 0.7 and pay four times as much; paid yearly from the treasury, stall 8 years then abandoned; upkeep 1.2%
-  of cost; roads halve travel time; a foreign owner on the way cuts the road; hubs at the ends and near the middle.
+  for 1.2 a block (others 12 and tech 0.7); paid yearly from the treasury, stall 8 years then abandoned; upkeep 1.2%
+  of cost; roads halve travel time; a foreign owner on the way cuts it as a link, tolls it in peace (2.5% of cost a year) and shuts its stretch in war, but never destroys it; hubs at the ends and near the middle.
 - Rivers: `riverLayer` in `logistics.js` (runs broken at rapids and falls, downstream x0.4, upstream x0.85); only a minor source of links.
 - Wars: `link` (a foreign town on the way) and `enclave` (a small piece ringed by one other realm) motives, with `war.aim`; aim wars
   have a higher chance to start (up to 0.4), the aim town is four times as likely a target, and the war ends when it falls or is held.

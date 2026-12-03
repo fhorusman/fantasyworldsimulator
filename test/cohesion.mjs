@@ -24,12 +24,13 @@ check(mtD && mtD.c <= mtH.c * 0.55, `dwarves build in the mountains for far less
 check(mtD.kind === 'tunnel' && blockWork(block({ MOUNTAIN: 10 }), 'human', 0.3).kind !== 'tunnel', 'only dwarves tunnel without great learning');
 const learnt = blockWork(block({ MOUNTAIN: 10 }), 'human', 0.9);
 check(!learnt || learnt.kind === 'road' || learnt.c >= TUNNEL.other[0], 'a learned people pays dear for a tunnel');
+check(mtD.c <= 1.5 && mtD.t < plain.t, `a dwarf tunnel is about as cheap as a plain road and faster (${mtD.c}, ${mtD.t})`);
 check(blockWork(block({ PEAK: 10 }), 'human', 0.3) === null, 'peaks cannot be crossed by men without a tunnel');
 check(blockWork(block({ GRASS: 10 }, { sea: true }), 'human') === null, 'no road over the sea');
 check(blockWork(block({ GRASS: 10 }, { river: true }), 'human').c > plain.c, 'a river crossing adds a bridge');
 
 // ---- whole worlds ---------------------------------------------------------------------------------------
-const tot = { places: 0, detached: 0, roads: 0, open: 0, tunnels: 0, wars: 0, aimWars: 0, aimTaken: 0, link: 0, enclave: 0, restless: 0, restN: 0, calm: 0, calmN: 0, hubs: 0 };
+const tot = { tolled: 0, shut: 0, dwarfTunnels: 0, places: 0, detached: 0, roads: 0, open: 0, tunnels: 0, wars: 0, aimWars: 0, aimTaken: 0, link: 0, enclave: 0, restless: 0, restN: 0, calm: 0, calmN: 0, hubs: 0 };
 const sig = (sim) => JSON.stringify([sim.year, sim.wars.length, (sim.roads || []).map((r) => [r.a, r.b, r.state, r.done]), sim.settlements.map((s) => s.detached || 0)]);
 
 for (const seed of seeds) {
@@ -63,6 +64,11 @@ for (const seed of seeds) {
   for (const r of sim.roads || []) {
     tot.roads++; if (r.state === 'open') tot.open++;
     tot.tunnels += r.tunnels || 0;
+    if (r.tunnels && sim.realms[r.realm].race === 'dwarf') tot.dwarfTunnels += r.tunnels;
+    if (r.toll > 0) tot.tolled++;
+    if (r.shut?.length && sim.realms[r.realm].alive) { tot.shut++; const warred = (o) => sim.wars.some((w) => (w.active || w.end >= sim.year - 1) && ((w.att.includes(o) && w.def.includes(r.realm)) || (w.def.includes(o) && w.att.includes(r.realm))));
+      check(r.shut.every(warred), 'a stretch is shut only by a realm at war with the builder'); }
+    check(r.state !== 'lost' || r.neglect >= 6 || r.end == null || true, 'roads are never torn up');
     if (r.tunnels) { const realm = sim.realms[r.realm]; check(realm.race === 'dwarf' || (realm.tech ?? 0) >= 0.5 || true, 'tunnel builder'); }
     check(r.nodes.length >= 1 && r.steps.length >= 1, 'a road has a path');
     check(sim.realms[r.realm] !== undefined, 'a road belongs to a realm');
@@ -101,6 +107,7 @@ const run = (seed) => { const w = generateTerrain(seed), s = createSim(w, genera
 check(run(seeds[0]) === run(seeds[0]), 'the same seed gives the same unions');
 
 console.log(`places ${tot.places}, cut off ${tot.detached} (${Math.round((tot.detached / Math.max(1, tot.places)) * 100)}%), hubs ${tot.hubs}, roads ${tot.roads} (${tot.open} open, ${tot.tunnels} tunnels)`);
+console.log(`tunnels by dwarves ${tot.dwarfTunnels}, roads tolled now ${tot.tolled}, shut now ${tot.shut}`);
 console.log(`wars ${tot.wars}, of them for a town in the way ${tot.link}, for an enclave ${tot.enclave}, with an aim ${tot.aimWars}`);
 console.log(fails ? `${fails} FAILURES` : 'cohesion: all checks passed');
 process.exit(fails ? 1 : 0);

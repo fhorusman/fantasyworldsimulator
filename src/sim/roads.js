@@ -7,7 +7,8 @@
 import { clamp } from '../core/rng.js';
 import { GW, GH, CELL } from '../gen/constants.js';
 import { level, TECH } from './crafts.js';
-import { afford, spend } from './finance.js';
+import { afford, spend, earn } from './finance.js';
+import { atWar } from './war.js';
 import { temperOf } from './rulers.js';
 import { PROFILES, profileOf, net, forgetWays } from './logistics.js';
 
@@ -15,13 +16,14 @@ export const UNIT = 9; // crowns for one block of plain road (a block is 40 km)
 const WORK = 2.4; // years of plain-road work a crew finishes in one year, before skill
 const DEAR = 8; // a road dearer than this many years of revenue is not started
 const UPKEEP = 0.012; // yearly share of the cost
+const TOLL = 0.025; // yearly share of a road's cost that a new owner of part of it takes in tolls, in peace
 
 // what a block of each kind of ground costs and takes, against open plain = 1
 export const ROAD_COST = { GRASS: 1, BASIN: 1, STEPPE: 1, SAVANNA: 1.1, HILLS: 2, FOREST: 1.6, ANCIENT: 2.2, ENCHANTED: 2.2, TAIGA: 1.8, JUNGLE: 2.5, DESERT: 1.6, BADLANDS: 1.8, TUNDRA: 1.8, HIGHLAND: 2.6, MOUNTAIN: 6, CANYON: 3, SWAMP: 2.5, MANGROVE: 2.5, VOLCANIC: 3, WASTE: 1.8, PEAK: 9, ICE: 9, CALDERA: 9, LAKE: 9 };
 export const ROAD_TIME = { GRASS: 1, BASIN: 1, STEPPE: 1, SAVANNA: 1.1, HILLS: 1.8, FOREST: 1.5, ANCIENT: 2, ENCHANTED: 2, TAIGA: 1.6, JUNGLE: 2.5, DESERT: 1.5, BADLANDS: 1.6, TUNDRA: 1.6, HIGHLAND: 2.4, MOUNTAIN: 5, CANYON: 3, SWAMP: 2.5, MANGROVE: 2.5, VOLCANIC: 3, WASTE: 1.6, PEAK: 8, ICE: 8, CALDERA: 8, LAKE: 8 };
 const HARD = new Set(['PEAK', 'ICE', 'CALDERA', 'LAKE']); // no road over these, tunnel at most
 const ROCK = new Set(['MOUNTAIN', 'PEAK', 'HIGHLAND', 'CANYON']); // ground a tunnel can go under
-export const TUNNEL = { dwarf: [3, 2], other: [12, 10] }; // [cost, time] per block
+export const TUNNEL = { dwarf: [1.2, 0.8], other: [12, 10] }; // [cost, time] per block
 const TUNNEL_TECH = 0.7; // only the very learned can bore through rock without dwarves
 
 const cellOf = (nd) => Math.min(GH - 1, Math.floor(nd.y / CELL)) * GW + Math.min(GW - 1, Math.floor(nd.x / CELL));
@@ -188,7 +190,11 @@ function sync(sim) {
   g.roadNodes.clear();
   for (const r of roads(sim)) {
     if (r.state === 'lost') continue;
-    for (let k = 0; k < r.done; k++) g.roadNodes.set(r.steps[k].i, r.realm);
+    for (let k = 0; k < r.done; k++) {
+      const i = r.steps[k].i;
+      if (r.shut?.length && r.shut.includes(sim.owner[cellOf(g.nodes[i])])) continue; // shut by the owner of that ground
+      g.roadNodes.set(i, r.realm);
+    }
     if (r.done > 0) g.roadNodes.set(r.nodes[0], r.realm);
   }
   forgetWays(sim);
@@ -205,6 +211,7 @@ export function year(sim) {
     const a = sim.settlements[p.a], b = sim.settlements[p.b];
     if (!realm.alive || a.state !== 'alive' || b.state !== 'alive' || a.realm !== p.realm || b.realm !== p.realm) {
       if (p.state === 'building') { p.state = 'lost'; sim.log({ cat: 'economy', sub: 'road', title: `The road from ${a.name} to ${b.name} is given up`, text: `The works were abandoned when ${a.realm !== p.realm || b.realm !== p.realm ? 'one end passed to another realm' : 'a town was lost'}.`, realms: [p.realm], settlements: [p.a, p.b], importance: 1 }); dirty = true; }
+      if (p.shut?.length) { p.shut = []; dirty = true; } // nobody is at war with a realm that is gone
       continue;
     }
     if (p.state === 'building') {
@@ -257,9 +264,20 @@ export function year(sim) {
         dirty = true;
         continue;
       }
-      const cut = p.nodes.slice(1, -1).some((i) => { const o = sim.owner[cellOf(g.nodes[i])]; return o >= 0 && o !== p.realm; });
+      const mid = p.nodes.slice(1, -1), held = new Map();
+      for (const i of mid) { const o = sim.owner[cellOf(g.nodes[i])]; if (o >= 0 && o !== p.realm) held.set(o, (held.get(o) || 0) + 1); }
+      const cut = held.size > 0;
       if (cut && p.state === 'open') p.state = 'cut';
       else if (!cut && p.state === 'cut') p.state = 'open';
+      // the new owner of a stretch taxes the traffic in peace and shuts its stretch in war; it never tears the road up
+      const shut = []; p.toll = 0;
+      for (const [o, n] of held) {
+        const owner = sim.realms[o];
+        if (!owner?.alive) continue;
+        if (atWar(sim, owner, realm)) shut.push(o);
+        else { const v = p.cost * TOLL * (n / mid.length); p.toll += v; earn(sim, owner, 'tolls', v); }
+      }
+      if (shut.join() !== (p.shut || []).join()) { p.shut = shut; sim._roadsDirty = true; }
     }
   }
   // the cached ways of travelling are dropped only now and then: a new road is walked on from the next sweep
@@ -300,4 +318,4 @@ export function year(sim) {
   }
 }
 
-export const roadWord = (r) => ({ building: 'Under construction', open: 'Open', cut: 'Cut by foreign ground', lost: 'Lost' }[r.state] || r.state);
+export const roadWord = (r) => (r.state === 'cut' ? (r.shut?.length ? 'Closed by the new owner of the ground' : 'Cut, and tolled by the new owner of the ground') : { building: 'Under construction', open: 'Open', lost: 'Lost' }[r.state] || r.state);

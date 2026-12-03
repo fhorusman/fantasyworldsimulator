@@ -1,5 +1,13 @@
 # Chronicle Atlas: version history
 
+## 1.16.2 (3 Dec 2026) - Dwarf tunnels and tolls
+- Dwarf tunnels are far cheaper and faster: a block costs 1.2 (it was 3) and takes 0.8 (it was 2), about the price of a plain road and quicker.
+  The tale: their mines give the tools and know-how, and the spoil beds the road. Other peoples still pay 12 and need great learning.
+  Four test worlds of 250 years gave 20 dwarf tunnels (one in two worlds before).
+- A realm that takes land under another realm's road may tax it and may shut its stretch, but never tears it up. In peace it takes a toll
+  (2.5% of the road's cost a year, a new income "Road tolls"); at war with the builder it closes its stretch to everyone, so the road's
+  speed bonus is gone there. Both end when the land changes hands again; the road itself stays.
+
 ## 1.16.1 (3 Dec 2026) - Back keeps your place
 - The card's Back button, and "Back to the card" from the chronicle, return to the same scroll position and open sections you left,
   so you can go on reading where you stopped. Works from a tab list to a card and from card to card.

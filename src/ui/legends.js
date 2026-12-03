@@ -1,4 +1,5 @@
 // Biographies: a card for any notable person, and the records that name them.
+import { STATUS, statusOf } from '../sim/wonders.js';
 import { notable, formsOf } from '../sim/notable.js';
 import { fullName } from '../sim/realms.js';
 import { RACES } from '../sim/defs.js';
@@ -60,6 +61,12 @@ const who = (sim, id) => {
   return notable(sim).has(id) ? `${link('person', id, fullName(c))}${sexIcon(c.female)}` : `${esc(fullName(c))}${sexIcon(c.female)}`;
 };
 
+function works(sim, c) {
+  const made = [...sim.wonders.filter((w) => w.builder === c.id || w.mage === c.id).map((w) => `${link('wonder', w.id, w.name)} <small>${esc(STATUS[statusOf(w)])}</small>`),
+    ...sim.artifacts.filter((a) => a.maker === c.id).map((a) => `${link('artifact', a.id, a.name)} <small>${a.destroyed ? 'destroyed' : a.lost ? 'lost' : 'in use'}</small>`)];
+  return made.length ? `<h4>Works</h4><ul class="plain">${made.map((m) => `<li>${m}</li>`).join('')}</ul>` : '';
+}
+
 export function personCard(sim, c, historyHtml = '') {
   const info = notable(sim).get(c.id);
   const kind = kindOf(sim, c);
@@ -90,6 +97,7 @@ export function personCard(sim, c, historyHtml = '') {
       ['Leads', band ? link('band', band.id, band.name) : ''],
       ['Under the sovereign', c.demon ? `Since year ${num(c.demon.year)}${c.demon.free ? ', now free of it' : ''}${c.demon.fallen ? ', a fallen hero' : ''}` : ''],
     ])
+    + works(sim, c)
     + (c.deeds?.length ? `<h4>Deeds</h4><ul class="plain">${c.deeds.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : '')
     + (h?.feats?.length ? `<h4>Feats</h4><ul class="plain">${h.feats.map((f) => `<li>${link('event', f.event, f.text)}</li>`).join('')}</ul>` : '')
     + (h?.epic ? `<h4>The epic</h4><p>${esc(h.epic)}</p>` : '')

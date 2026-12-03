@@ -385,3 +385,11 @@ Save/load, per-realm population charts, richer building art.
 - Separate RNG streams (`demonRng`, `calamityRng`) keep seeds deterministic. Sovereign birth is a fixed timer (year 100, then 100 years after each fall).
 - Corruption chance = exposure x 0.0035 x evil factor x (1 - 0.45 x faith). Aftermath depth = years/40 + 0.35 evil - 0.3 good + 0.4 if willing.
 - Calamities reuse the nature helpers (`ignite`, `strike`); a fire not contained grows through four sizes and then smokes.
+
+## How stage 17 works
+- `src/sim/wonders.js` has its own stream (`sim.wrng`). `GREAT` is the table of great wonders; `holds`, `births` and `room` are the hooks.
+- A wonder's state comes from `statusOf`. Lost means its town died (restorable); destroyed is for good.
+- `sim.relics` are recovered after 20 years by expedition (`recover`).
+- Effect checks over 5 worlds: 30 years after completion, the temple holder's towns grew clearly more than in a run with the effect off.
+  Realms holding the library averaged technology 69 against 45 and magic 27 against 15 (4 worlds, measured before the temple was strengthened; larger realms build it).
+- Open: `test/legends.mjs` still misses its shared-name tolerance on seed 99, as in 1.15. Canals and skyships are not built.

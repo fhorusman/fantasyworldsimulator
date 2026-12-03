@@ -138,7 +138,7 @@ function pickGeneral(sim, S, rng) {
 // ---- defenders: the ordinary modifiers ---------------------------------------------------------------------
 function defenceMod(sim, D, t) {
   const b = sim.world.biome[t.cell];
-  const wonderGuard = t.wonders.some((w) => sim.wonders[w].alive && /Gate|Wall|Labyrinth|Sanctum/.test(sim.wonders[w].name)) ? 0.35 : 0;
+  const wonderGuard = t.wonders.some((w) => sim.wonders[w].alive && !sim.wonders[w].damaged && /Gate|Wall|Labyrinth|Sanctum|Fortress|Golem/.test(sim.wonders[w].name)) ? 0.35 : 0;
   let mod = 1.08 + RACES[D.race].habitat[b] * 0.28 + t.walls * 0.17 + wonderGuard;
   if ((D.wardUntil || 0) > sim.year) mod += 0.35;
   if (D.race === 'fae') mod += 0.9;

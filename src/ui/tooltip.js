@@ -1,5 +1,6 @@
 // The tooltip balloon: a name and a short note for whatever the pointer rests on
 // (press and hold on a touch screen). Words come from the dictionary and the world.
+import { STATUS, statusOf } from '../sim/wonders.js';
 import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
 const KINDS_LABEL = { bandit: 'Bandit camp', pirate: 'Pirate haven', company: 'Mercenary company' };
 import { CATS, RACES, NATURES, tierName } from '../sim/defs.js';
@@ -69,7 +70,8 @@ export function describeItem(sim, item) {
       const c = sim.chars[item.id], r = sim.realms[c.realm];
       return note(mageName(c), `${c.mage.great ? `${powerWord(c.mage.power)} great mage` : 'Apprentice'} in the service of ${r.name}${c.alive ? '' : ', now dead'}.${c.alive && c.mage.great ? ` ${loyaltyWord(c.mage.loyalty)}.` : ''}`, c.mage.great ? 'Mage' : 'Pupil');
     }
-    case 'wonder': { const w = sim.wonders[item.id]; return note(w.name, `It is said ${w.effect}.`, w.alive ? 'Wonder of the world' : 'Lost wonder'); }
+    case 'wonder': { const w = sim.wonders[item.id]; return note(w.name, `It is said ${w.effect}.`, `Wonder · ${STATUS[statusOf(w)]}`); }
+    case 'artifact': { const a = sim.artifacts[item.id]; return note(a.name, `A legendary ${a.kind.toLowerCase()} made by ${a.creator}.`, a.destroyed ? 'Destroyed' : a.lost ? 'Lost' : 'In use'); }
     case 'god': { const g = sim.gods[item.id]; return note(g.name, `${g.female ? 'Goddess' : 'God'} of ${g.domain}. ${g.blessing}`, g.title); }
     case 'watch': {
       const s = sim.settlements[item.id];

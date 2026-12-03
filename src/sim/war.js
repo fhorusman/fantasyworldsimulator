@@ -498,7 +498,7 @@ function battle(sim, war, side) {
   const gA = chooseGeneral(sim, A), gD = chooseGeneral(sim, D);
   const b = sim.world.biome[t.cell];
   const quality = (parts) => parts.reduce((s, p) => s + p.n * RACES[p.r.race].q * brawn(p.r.race) * (1 + 0.08 * grace(sim, p.r, 'war')) * (war.type === 'crusade' ? 1 + 0.16 * level(p.r, FAITH) : 1) * (p.r.horde ? 1.12 : 1) * (sim.artifacts.some((x) => x.realm === p.r.id && !x.lost) ? 1.07 : 1), 0) / (parts.reduce((s, p) => s + p.n, 0) || 1);
-  const wonderGuard = t.wonders.some((w) => sim.wonders[w].alive && /Gate|Wall|Labyrinth|Sanctum/.test(sim.wonders[w].name)) ? 0.35 : 0;
+  const wonderGuard = t.wonders.some((w) => sim.wonders[w].alive && !sim.wonders[w].damaged && /Gate|Wall|Labyrinth|Sanctum|Fortress|Golem/.test(sim.wonders[w].name)) ? 0.35 : 0;
   let defMod = 1.08 + RACES[D.race].habitat[b] * 0.28 + t.walls * 0.17 + wonderGuard;
   if ((D.wardUntil || 0) > sim.year) defMod += 0.35;
   if (D.race === 'fae') defMod += 0.9;

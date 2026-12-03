@@ -259,7 +259,7 @@ export function year(sim) {
       const paid = spend(sim, realm, 'roads', fee, { borrow: false });
       p.neglect = paid >= fee * 0.99 ? Math.max(0, p.neglect - 1) : p.neglect + 1;
       if (p.neglect >= 6) {
-        p.state = 'lost';
+        p.state = 'lost'; p.shut = []; p.toll = 0;
         sim.log({ cat: 'economy', sub: 'road', title: `The road from ${a.name} to ${b.name} falls to ruin`, text: `No coin was spent on it for years, and the paving sank into mud and weeds.`, realms: [p.realm], settlements: [p.a, p.b], importance: 2 });
         dirty = true;
         continue;

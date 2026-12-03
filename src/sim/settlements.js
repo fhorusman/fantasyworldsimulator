@@ -1,4 +1,5 @@
 // Settlements: where each people can live, how they grow, claim land, and fall to ruin.
+import { births, room } from './wonders.js';
 import { temperOf } from './rulers.js';
 import { clamp } from '../core/rng.js';
 import { GW, GH, N, CELL, B, N8, isWaterBiome, isForestBiome, kmToCell } from '../gen/constants.js';
@@ -343,7 +344,8 @@ export function capacity(sim, s) {
   if (s.type === 'fort') k *= 0.12;
   k *= 1 + 0.04 * (s.works || 0); // granaries, roads, markets and aqueducts
   if (realm.race !== 'undead') k *= 1 + 0.16 * (level(realm, TECH) - 0.3); // better tools and seed
-  for (const w of s.wonders) if (sim.wonders[w].alive) k *= 1.22;
+  for (const w of s.wonders) if (sim.wonders[w].alive && !sim.wonders[w].damaged) k *= 1.22;
+  k *= room(sim, realm);
   k *= 1 + Math.min(600, sim.year) * 0.00055;
   k *= 0.85 + (realm.stability / 100) * 0.3;
   return k;
@@ -377,7 +379,7 @@ export function harvest(sim) {
     const food = capacity(sim, s) * clamp(H, 0.2, 1.2);
     s.output = output(sim, s).total;
     s.damage *= 0.55;
-    const g = RACES[s.race].growth * (0.75 + realm.stability / 200);
+    const g = RACES[s.race].growth * (0.75 + realm.stability / 200) * births(sim, realm) * (1 + 0.1 * grace(sim, realm, 'love'));
     if (s.pop > food) {
       const deficit = (s.pop - food) / s.pop;
       if (H < 0.82 && deficit > 0.06) {

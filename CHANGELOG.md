@@ -1,5 +1,16 @@
 # Chronicle Atlas: version history
 
+## 1.17 (3 Dec 2026) - Wonders and lost knowledge
+- A goddess of love and fertility joins the pantheon of every world.
+- Great wonders, one of each in the world at a time: Great Temple of Love (growth +60%, room for 25% more people), Great Library
+  (technology and magic grow faster, higher magic lore, more pupils, better expeditions), Cathedral-Fortress, and the one-off
+  Golem Foundry, Sacred Grove and Prophecy Engine that need a great mage. Long tunnels (3 borings or more) count as a Great Tunnel.
+- Wonders are built, used, damaged, repaired, lost, restored or destroyed. Legendary arms lost for long may be destroyed.
+- Expeditions recover lost knowledge from fallen seats of learning.
+- Cards for wonders and legendary arms, "Works" on their makers' biographies, journal entries, three dictionary entries.
+- Fixed: a road that fell to ruin kept its closed stretch.
+- New: `src/sim/wonders.js`, `test/wonders.mjs`. History differs from 1.16.2. Canals and skyships are not built.
+
 ## 1.16.2 (3 Dec 2026) - Dwarf tunnels and tolls
 - Dwarf tunnels are far cheaper and faster: a block costs 1.2 (it was 3) and takes 0.8 (it was 2), about the price of a plain road and quicker.
   The tale: their mines give the tools and know-how, and the spoil beds the road. Other peoples still pay 12 and need great learning.

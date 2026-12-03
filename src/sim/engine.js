@@ -28,6 +28,7 @@ import * as slavery from './slavery.js';
 import * as lawless from './lawless.js';
 import * as cohesion from './cohesion.js';
 import * as roads from './roads.js';
+import * as greatWorks from './wonders.js';
 
 export class Sim {
   constructor(world, feat) {
@@ -77,6 +78,7 @@ export class Sim {
     settle.computeTerritory(this);
     logistics.initNavies(this);
     diplomacy.initDiplomacy(this);
+    greatWorks.initWonders(this);
     crafts.initCrafts(this);
     mages.initMages(this);
     this.refreshStats();
@@ -280,6 +282,7 @@ export class Sim {
     apex.year(this);
     demon.year(this);
     legends.legends(this);
+    greatWorks.year(this);
     frontiers.claims(this);
     settle.fortify(this);
     frontiers.pioneers(this);

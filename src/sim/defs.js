@@ -227,6 +227,7 @@ export function tierName(s) {
 }
 
 export const DOMAINS = {
+  love: { titles: ['the Rose Mother', 'Lady of Cradles', 'the Warm Hearth', 'Mistress of Vows', 'the Heart’s Desire', 'Mother of the Newborn', 'the Blossoming One', 'Lady of Doves', 'the Ever-Beloved', 'Keeper of the Marriage Fire', 'the Fruitful Queen'], symbol: '♥', blessing: 'Marriages are fruitful and more children are born.', nature: 'benevolent', races: ['human', 'fae', 'lizardfolk'] },
   sun: { titles: ['the Dawnfather', 'the Unblinking', 'the Golden Judge', 'the Bright King', 'Lord of Noon', 'the Burning Crown', 'Bringer of Morning', 'the Sworn Flame', 'Mother of Light', 'the All-Seeing', 'Keeper of Oaths'], symbol: '☀', blessing: 'Rulers who keep the sun-oaths hold firmer legitimacy.', nature: 'benevolent', races: ['human', 'birdman'] },
   harvest: { titles: ['the Grain Mother', 'the Open Hand', 'Keeper of Seasons', 'the Full Basket', 'Father of Furrows', 'the Ripening One', 'Lady of Sheaves', 'the Bread Giver', 'the Patient Sower', 'Warden of Orchards', 'the Kind Rain'], symbol: '⚘', blessing: 'Fields of the faithful yield richer harvests.', nature: 'benevolent', races: ['human', 'gnome'] },
   war: { titles: ['the Red Banner', 'Breaker of Shields', 'the Blood Father', 'the Iron Tyrant', 'Lady of Spears', 'the Drum That Wakes', 'Master of Banners', 'the Unbeaten', 'Mother of Blades', 'the Last Standard', 'Lord of the Breach'], symbol: '⚔', blessing: 'Faithful warriors fight harder.', nature: 'neutral', races: ['orc', 'human', 'beastman'] },
@@ -321,7 +322,7 @@ Object.assign(APEX, {
 });
 
 export const WONDERS = {
-  human: [['Grand Library', 'knowledge flows from it, steadying the realm'], ['Colossus', 'its shadow awes rivals and swells trade'], ['Cathedral of Ages', 'pilgrims bring coin and calm unrest'], ['Great Lighthouse', 'it guides fleets home and enriches the port']],
+  human: [['Colossus', 'its shadow awes rivals and swells trade'], ['Cathedral of Ages', 'pilgrims bring coin and calm unrest'], ['Great Lighthouse', 'it guides fleets home and enriches the port']],
   elf: [['World-Tree Sanctum', 'its roots ward the forest against fire and axe'], ['Moonwell Spire', 'it renews the land and lengthens already long memories']],
   dwarf: [['Deep Forge', 'its fires temper the finest arms in the world'], ['Mountain Gate', 'no army has ever forced such a door'], ['Hall of Ancestors', 'the clans stand united beneath its thousand statues']],
   orc: [['Skull Throne', 'every clan that sees it learns fear'], ['Great Totem of War', 'warriors beneath it fight without flinching']],

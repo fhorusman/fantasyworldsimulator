@@ -1,5 +1,6 @@
 // Great mages: magic is rare and mighty. There is no everyday magic; it acts through a handful of
 // named people who are born, trained, travel, quarrel and die. The numbers are tuning choices.
+import { holds } from './wonders.js';
 import { clamp } from '../core/rng.js';
 import { CELL, GW, GH, N, kmToCell, isWaterBiome } from '../gen/constants.js';
 import { RACES } from './defs.js';
@@ -332,7 +333,7 @@ export function year(sim) {
   if (all.filter((c) => !c.mage.great).length < MAX_PUPILS && greatMages(sim).length < MAX_GREAT) {
     const realms = sim.aliveRealms().filter(living);
     const r = rng.weighted(realms, (q) => promise(sim, q) / (1 + magesOf(sim, q).length * 2));
-    if (r && rng.chance(Math.min(0.07, 0.008 + promise(sim, r) * 0.035) * (1 - greatMages(sim).length / 10))) enrol(sim, r);
+    if (r && rng.chance(Math.min(0.07, 0.008 + promise(sim, r) * 0.035) * (holds(sim, r, 'library') ? 1.8 : 1) * (1 - greatMages(sim).length / 10))) enrol(sim, r);
   }
 }
 

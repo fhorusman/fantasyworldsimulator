@@ -2,6 +2,7 @@
 // Focus is where a realm's effort goes (three shares adding up to 1). Mastery is how far it has
 // got in each (0 to 100): it grows with focus, decays when neglected, spreads and can be lost.
 // The numbers are tuning choices, not historical figures.
+import { holds } from './wonders.js';
 import { clamp } from '../core/rng.js';
 import { B, isForestBiome } from '../gen/constants.js';
 import { RESOURCES } from '../gen/features.js';
@@ -134,8 +135,9 @@ export function loreCap(sim, realm) {
   const mine = magesOf(sim, realm);
   const great = mine.filter((c) => c.mage.great).length, pupils = mine.length - great;
   const nodes = landOf(sim, realm).nodes;
-  if (great) return Math.min(96, 48 + great * 20 + pupils * 8 + nodes * 4);
-  return pupils ? 36 + nodes * 4 : 14 + Math.min(12, nodes * 4);
+  const books = holds(sim, realm, 'library') ? 15 : 0;
+  if (great) return Math.min(98, 48 + great * 20 + pupils * 8 + nodes * 4 + books);
+  return books + (pupils ? 36 + nodes * 4 : 14 + Math.min(12, nodes * 4));
 }
 
 function grow(sim, realm) {
@@ -149,6 +151,10 @@ function grow(sim, realm) {
       else m[k] -= (m[k] - cap) * 0.02;
       m[k] -= decay * 0.5;
     } else m[k] += 1.4 * f[k] * feeding(sim, realm, k) * (1 - m[k] / 100) * broke - decay;
+    if (k !== FAITH) {
+      if (holds(sim, realm, 'library')) m[k] += 0.6 * (1 - m[k] / (k === MAGIC ? loreCap(sim, realm) + 4 : 100));
+      if (k === TECH && holds(sim, realm, 'golem')) m[k] += 0.3 * (1 - m[k] / 100);
+    }
     m[k] = clamp(m[k], 0, 100);
   }
 }

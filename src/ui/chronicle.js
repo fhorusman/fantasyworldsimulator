@@ -211,6 +211,7 @@ export function matters(sim) {
   out.push(...unionMatters(sim));
   out.push(...demonMatters(sim));
   for (const w of sim.wonders) {
+    if (w.alive && w.damaged) out.push({ key: `broken:${w.id}`, group: 'Great works', title: w.name, icon: eventSpec({ cat: 'legend' }), status: `Damaged since year ${w.damaged}`, ids: w.history, show: w.history.at(-1), body: `<p>Its gifts are gone until ${link('settlement', w.settlement, sim.settlements[w.settlement].name)} can repair it.</p>` });
     if (!w.building) continue;
     const v = (sim.year - w.started) / Math.max(1, w.finish - w.started);
     out.push({ key: `wonder:${w.id}`, group: 'Great works', title: w.name, icon: eventSpec({ cat: 'legend' }), status: `Building · ${Math.round(v * 100)}% · expected in year ${w.finish}`, ids: [w.startEvent], show: w.startEvent, bar: bar(v, 'Construction progress'), body: `<p>${esc(w.builderName)} builds it for ${esc(w.patron)} at ${link('settlement', w.settlement, sim.settlements[w.settlement].name)}.</p>` });

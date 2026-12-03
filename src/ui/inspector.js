@@ -17,6 +17,8 @@ import { goodsRow, tradeCard } from './trade.js';
 import { bandCard, lawCard, lawRow } from './lawless.js';
 import { beastCard, apexCard } from './apex.js';
 import { unionCard, unionRow } from './union.js';
+import { GREAT, STATUS, statusOf } from '../sim/wonders.js';
+import { notable } from '../sim/notable.js';
 import { sovereignCard, heroCard, demonCard, sovereignOf, frontCard, frontOf } from './demon.js';
 import { courtCard, characterTags, fateOf } from './court.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
@@ -56,7 +58,7 @@ function settlement(sim, s) {
       ['Walls', gone ? '' : ['None', 'Palisade', 'Stone walls', 'Great walls'][Math.min(3, s.walls)]],
       ['Public works', gone ? '' : worksOf(s).join(', ')],
       ['Harbour', !gone && s.port ? 'Yes' : ''],
-      ['Wonders', s.wonders.filter((i) => sim.wonders[i].alive).map((i) => link('wonder', i, sim.wonders[i].name)).join(', ')],
+      ['Wonders', s.wonders.filter((i) => sim.wonders[i].alive).map((i) => link('wonder', i, sim.wonders[i].name) + (sim.wonders[i].damaged ? ' <small>damaged</small>' : '')).join(', ')],
       ['Ruled by', !gone && s.capital && realm.alive ? withRulers(sim.rulerTitle(realm)) : ''],
     ])
     + (gone ? '' : meter('Unrest', s.unrest / 100) + meter('Food stores', Math.min(1, s.stores)) + meter('Damage', Math.min(1, s.damage)))
@@ -244,10 +246,19 @@ export function inspect(sim, item, { pins } = {}) {
     }
     case 'wonder': {
       const w = sim.wonders[item.id];
-      return header(img({ t: 'badge', sym: 'wonder', ring: '#c99a1e' }, 54), w.name, `${esc(w.type)}${w.alive ? '' : ' · lost'}`)
+      const g = w.key && GREAT[w.key];
+      const maker = w.builder != null && notable(sim).has(w.builder) ? link('person', w.builder, w.builderName) : esc(w.builderName);
+      return header(img({ t: 'badge', sym: 'wonder', ring: '#c99a1e' }, 54), w.name, `${esc(w.type)} · ${esc(STATUS[statusOf(w)])}`)
         + `<p class="story">It is said ${esc(w.effect)}.</p>`
-        + rows([['Stands at', townLink(sim, w.settlement)], ['Realm', realmLink(sim, sim.settlements[w.settlement].realm)], ['Builder', esc(w.builderName)], ['Ordered by', withRulers(w.patron)], ['Begun', `Year ${w.started}`], ['Completed', w.alive || w.year != null ? `Year ${w.year ?? w.finish}` : ''], ['Lost', w.lostYear != null ? `Year ${w.lostYear}` : '']])
-        + history(sim, [w.startEvent, w.event].filter((v) => v != null), '');
+        + rows([['State', STATUS[statusOf(w)]], ['Gift', g ? esc(g.gives) : w.key ? 'A town with it can feed more people.' : 'Its town can feed more people.'], ['Mixed craft', g?.mix || ''], ['Stands at', townLink(sim, w.settlement)], ['Realm', realmLink(sim, sim.settlements[w.settlement].realm)], ['Builder', maker], ['Ordered by', withRulers(w.patron)], ['Begun', `Year ${w.started}`], ['Completed', w.year != null ? `Year ${w.year}` : w.building ? `Expected in year ${w.finish}` : ''], ['Lost', !w.alive && w.lostYear != null ? `Year ${w.lostYear}` : ''], ['Restored', w.restored ? `Year ${w.restored}` : '']])
+        + history(sim, [w.startEvent, w.event, ...(w.history || [])].filter((v, n, all) => v != null && all.indexOf(v) === n), '');
+    }
+    case 'artifact': {
+      const a = sim.artifacts[item.id];
+      const state = a.destroyed ? 'Destroyed' : a.lost ? 'Lost' : 'In use';
+      return header(img({ t: 'badge', sym: 'star', ring: '#c99a1e' }, 54), a.name, `Legendary ${esc(a.kind.toLowerCase())} · ${state}`)
+        + rows([['State', state], ['Might', num(a.power)], ['Made', `Year ${a.year}, from ${esc(a.origin)}`], ['Maker', a.maker != null && notable(sim).has(a.maker) ? link('person', a.maker, a.creator) : esc(a.creator)], [a.lost ? 'Last realm' : 'Held by', realmLink(sim, a.realm)]])
+        + history(sim, [a.event, a.lostEvent, a.endEvent].filter((v) => v != null), '');
     }
     case 'building': {
       const b = item.ref, s = sim.settlements[b.town];
@@ -288,6 +299,7 @@ export function locate(sim, item) {
     case 'camp': { const o = frontOf(sim, item.id); return o ? at({ x: o.f.camp?.x ?? o.f.x, y: o.f.camp?.y ?? o.f.y }, 500) : null; }
     case 'hero': return at(sim.settlements[sim.demon.heroes[item.id]?.home], 400);
     case 'wonder': return at(sim.settlements[sim.wonders[item.id].settlement], 220);
+    case 'artifact': return at(sim.settlements[sim.realms[sim.artifacts[item.id].realm].capital], 400);
     case 'mage': return at(sim.settlements[sim.chars[item.id]?.mage?.at], 260);
     case 'person': { const c = sim.chars[item.id]; const r = c?.realm != null ? sim.realms[c.realm] : null; return r ? at(sim.settlements[r.capital], 400) : null; }
     case 'band': return at(sim.bands[item.id], 300);

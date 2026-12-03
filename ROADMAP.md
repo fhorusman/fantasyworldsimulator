@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 3 Dec 2026, version 1.16)
+# Chronicle Atlas: enhancement roadmap (updated 3 Dec 2026, version 1.17)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -41,7 +41,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 14 | Biographies: a card for every notable person, linked from every name | 4, 9, 11, 12, 13 | 1.14 | Done |
 | 15 | Settlers: peoples claim the land they love | 5, 7, 12 | 1.15 | Done |
 | 16 | Cohesion and union: roads, hubs, rivers, link and enclave wars, sea chain, secession, final balance | 4, 5, 6, 8, 9, 10, 15 | 1.16 | Done |
-| 17 | Wonders and recovery of lost knowledge (split from stage 14) | 9, 12, 13, 14 | 1.17 | To do |
+| 17 | Wonders and recovery of lost knowledge (split from stage 14) | 9, 12, 13, 14 | 1.17 | Done |
 
 Version 1.0 was the first release.
 
@@ -858,7 +858,8 @@ Read as search excerpts; the pages were not read in full.
 - Roman roads: https://www.history.com/news/8-ways-roads-helped-rome-rule-the-ancient-world and https://britannica.com/technology/Roman-road-system
 - Portuguese Estado da India: https://www.worldhistory.org/Estado_da_India/ and https://www.ebsco.com/research-starters/history/portuguese-viceroys-establish-overseas-trade-empire
 
-## Stage 17 - Wonders and lost knowledge (v1.17)
+## Stage 17 - Wonders and lost knowledge (done, v1.17)
+- Asked 3 Dec: a wonder for a goddess of love and fertility that raises births, and the world's greatest library that raises technology and magic.
 - [J] Great dwarf tunnels, canals and hub cities from stage 16 are candidates for wonders.
 Split from the old stage 14 on 2 Dec 2026.
 - [A] Wonders of the world and legendary creations, tracked as in use, lost or destroyed (wonders and arms already exist

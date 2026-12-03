@@ -12,7 +12,7 @@ export const GOD_SYLLABLES = [GOD_SYL_A, GOD_SYL_B];
 
 export function initFaith(sim) {
   const { rng } = sim;
-  const required = ['harvest', 'war', 'sea', 'death', 'forge', 'nature', 'hunt', 'knowledge'];
+  const required = ['harvest', 'war', 'sea', 'death', 'forge', 'nature', 'hunt', 'knowledge', 'love'];
   const optional = rng.shuffle(['sun', 'trickery', 'storm', 'moon', 'serpent', 'sky']).slice(0, rng.int(3, 5));
   const domains = rng.shuffle([...required, ...optional]);
   const used = new Set();
@@ -21,7 +21,7 @@ export function initFaith(sim) {
     do name = rng.pick(GOD_SYL_A) + rng.pick(GOD_SYL_B); while (used.has(name));
     used.add(name);
     const d = DOMAINS[domain];
-    sim.gods.push({ id: i, name, domain, title: rng.pick(d.titles), symbol: d.symbol, blessing: d.blessing, nature: d.nature, female: rng.chance(0.5), rivals: [], myth: '' });
+    sim.gods.push({ id: i, name, domain, title: rng.pick(d.titles), symbol: d.symbol, blessing: d.blessing, nature: d.nature, female: rng.chance(0.5) || domain === 'love', rivals: [], myth: '' });
   });
   const by = (d) => sim.gods.find((g) => g.domain === d);
   for (const [a, b] of GOD_RIVALS) {
@@ -61,6 +61,7 @@ const SIGNS = {
   death: ['Last Door', 'Empty Throne', 'Long Silence', 'Grey Ferry', 'Closed Eye', 'Final Hour'], forge: ['Anvil', 'Quenched Blade', 'Ember', 'Master Hammer', 'Deep Furnace', 'Rivet'],
   nature: ['Green Bough', 'Antler', 'Deep Root', 'Living Wood', 'Seed', 'Unfelled Oak'], trickery: ['Mask', 'Loaded Die', 'Ninth Face', 'Fox Road', 'Second Meaning', 'Veil'],
   knowledge: ['Open Book', 'Quill', 'Lamp', 'Sealed Scroll', 'Watchful Eye', 'Unfinished Page'], storm: ['Thunder', 'Forked Bolt', 'Rising Gale', 'Black Cloud', 'Sky Drum', 'First Rain'],
+  love: ['Red Rose', 'Two Doves', 'Full Cradle', 'Wedding Torch', 'Open Heart', 'Ripe Pomegranate'],
   moon: ['Silver Crescent', 'Waning Moon', 'Quiet Dream', 'Pale Mirror', 'Night Tide', 'Dewfall'], hunt: ['Long Chase', 'True Arrow', 'Fang', 'Silent Step', 'Shared Kill', 'Horn'],
   serpent: ['Coil', 'Shed Skin', 'Warm Egg', 'Still Mire', 'Forked Tongue', 'Old Scale'], sky: ['Open Sky', 'Four Winds', 'High Road', 'Feather', 'Far Horizon', 'Cloud Stair'],
 };
@@ -182,7 +183,7 @@ export function faith(sim) {
       const kinds = {
         harvest: 'barren fields ripened overnight', sun: 'a second dawn burned the sickness from the air', sea: 'the nets came up heavy for forty days', war: 'a red comet hung over the muster fields and no warrior felt fear',
         death: 'the dying rose from their beds and walked, smiling, to their work', forge: 'every broken tool in the town was found mended at sunrise', nature: 'springs burst from dry ground and fruit hung on bare boughs', trickery: 'the tax-grain of a miserly lord appeared in every pantry',
-        knowledge: 'a child recited remedies no living healer knew', storm: 'rain fell exactly where it was needed and nowhere else', moon: 'the whole town shared one dream of where the food was hidden', hunt: 'great herds walked to the very gates', serpent: 'the marsh gave up eggs and eels beyond counting', sky: 'migrating flocks dropped grain along every road',
+        love: 'every childless house in the town heard a cradle song, and by spring none was childless', knowledge: 'a child recited remedies no living healer knew', storm: 'rain fell exactly where it was needed and nowhere else', moon: 'the whole town shared one dream of where the food was hidden', hunt: 'great herds walked to the very gates', serpent: 'the marsh gave up eggs and eels beyond counting', sky: 'migrating flocks dropped grain along every road',
       };
       const id = sim.log({
         cat: 'legend', sub: 'miracle', title: `Miracle of ${god.name} at ${at.name}`,

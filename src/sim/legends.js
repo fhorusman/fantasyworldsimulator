@@ -12,7 +12,7 @@ export function forgeArtifact(sim, { realm, holder, creator, origin, cause = nul
   do name = rng.pick(['Dawn', 'Storm', 'Wyrm', 'Oath', 'Grave', 'Star', 'Frost', 'Ember', 'Night', 'Sun', 'Moon', 'Thorn', 'Tide', 'Iron', 'Sorrow', 'Blood', 'Gloom', 'Hearth', 'King', 'Raven', 'Winter', 'Oak', 'Ash', 'Silver', 'Doom', 'Hope', 'Serpent']) + rng.pick(['breaker', 'fang', 'song', 'cleaver', 'bane', 'light', 'edge', 'warden', 'reaver', 'heart', 'call', 'rend', 'ward', 'spark', 'thorn', 'keeper', 'howl', 'shard', 'vow', 'biter']);
   while (sim.artifacts.some((a) => a.name === name) && sim.artifacts.length < 120);
   const kind = rng.pick({ dwarf: ['Warhammer', 'Great Axe', 'Shield'], elf: ['Longbow', 'Blade', 'Spear'], merfolk: ['Trident', 'Spear'], gnome: ['Lantern', 'Gauntlet'], fae: ['Needle-Blade', 'Crown'] }[creator.race] || ['Sword', 'Spear', 'Axe', 'Blade', 'Bow']);
-  const a = { id: sim.artifacts.length, name, kind, power: power ?? rng.int(35, 70), creator: fullName(creator), year: sim.year, holder: holder.id, realm: realm.id, lost: false, origin, event: null };
+  const a = { id: sim.artifacts.length, name, kind, power: power ?? rng.int(35, 70), creator: fullName(creator), maker: creator.id, year: sim.year, holder: holder.id, realm: realm.id, lost: false, origin, event: null };
   sim.artifacts.push(a);
   const cap = sim.capital(realm);
   a.event = sim.log({
@@ -72,6 +72,7 @@ function wonders(sim) {
     if (sim.year < w.finish) continue;
     const realm = sim.realms[s.realm];
     w.building = false; w.alive = true; w.year = sim.year; w.realm = realm.id;
+    if (w.key === 'cathedral' || w.key === 'golem') s.walls = 3;
     s.wonders.push(w.id); s.walls = Math.max(s.walls, /Gate|Wall/.test(w.name) ? 3 : s.walls);
     realm.stability = Math.min(100, realm.stability + 14); realm.legitimacy = Math.min(100, realm.legitimacy + 12); realm.prestige += 25;
     for (const p of sim.placesOf(realm)) p.unrest *= 0.6;
@@ -80,7 +81,7 @@ function wonders(sim) {
     sim.remember(realm, 'wonder', w.event);
     sim.version.places++;
   }
-  const standing = sim.wonders.filter((w) => w.alive || w.building).length;
+  const standing = sim.wonders.filter((w) => !w.key && (w.alive || w.building)).length;
   if (standing >= 45) return;
   for (const realm of sim.aliveRealms()) {
     if (realm.treasury < 380 || realm.stability < 56 || activeWarsOf(sim, realm).length) continue;
@@ -95,7 +96,7 @@ function wonders(sim) {
     const builder = newCharacter(sim, realm.race, { realm: realm.id, role: 'architect' });
     const years = Math.max(3, Math.round(rng.int(5, 18) * (1 - 0.35 * Math.min(1, grace(sim, realm, 'forge'))) * (1.18 - 0.35 * level(realm, TECH)) * (realm.race === 'dwarf' ? 0.8 : 1)));
     realm.treasury -= 300;
-    const w = { id: sim.wonders.length, type, name: `${type} of ${cap.name}`, effect, settlement: cap.id, realm: realm.id, builderName: fullName(builder), patron: sim.rulerTitle(realm), started: sim.year, finish: sim.year + years, building: true, alive: false, year: null };
+    const w = { id: sim.wonders.length, builder: builder.id, type, name: `${type} of ${cap.name}`, effect, settlement: cap.id, realm: realm.id, builderName: fullName(builder), patron: sim.rulerTitle(realm), started: sim.year, finish: sim.year + years, building: true, alive: false, year: null };
     sim.wonders.push(w);
     w.startEvent = sim.log({ cat: 'legend', sub: 'construction', title: `Work begins on the ${w.name}`, text: `${w.patron} has ordered ${w.builderName} to raise ${/^[aeiou]/i.test(type) ? 'an' : 'a'} ${type.toLowerCase()} at ${cap.name}. It will take years.`, settlements: [cap.id], realms: [realm.id], importance: 2, fields: [['Legend', w.name], ['Creator', w.builderName], ['Expected completion', `Year ${w.finish}`]] });
   }
@@ -104,7 +105,13 @@ function wonders(sim) {
 function artifacts(sim) {
   const { rng } = sim;
   for (const a of sim.artifacts) {
+    if (a.destroyed) continue;
     if (a.lost) {
+      if (sim.events[a.lostEvent] && sim.year - sim.events[a.lostEvent].year > 150 && sim.wrng.chance(0.004)) {
+        a.destroyed = true;
+        a.endEvent = sim.log({ cat: 'legend', sub: 'destroyed', title: `${a.name} is gone for ever`, text: `Rust, flood or fire has finished the lost ${a.kind.toLowerCase()} ${a.name}. No one will find it now.`, causes: [a.lostEvent], importance: 2, fields: [['Legend', a.name]] });
+        continue;
+      }
       if (rng.chance(0.004)) {
         const realms = sim.aliveRealms().filter((r) => r.race !== 'undead');
         if (!realms.length) continue;

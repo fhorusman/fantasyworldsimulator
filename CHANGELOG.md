@@ -1,5 +1,9 @@
 # Chronicle Atlas: version history
 
+## 1.16.1 (3 Dec 2026) - Back keeps your place
+- The card's Back button, and "Back to the card" from the chronicle, return to the same scroll position and open sections you left,
+  so you can go on reading where you stopped. Works from a tab list to a card and from card to card.
+
 ## 1.16 (3 Dec 2026) - Cohesion and union
 - Every realm is measured for how well it holds together. Places that no land, navigable river, own road or own port chain joins
   to the capital are cut off, and the years are counted. Cut-off places lose tax (2% a year, up to 30%) and grow restless after

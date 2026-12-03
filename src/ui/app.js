@@ -32,6 +32,7 @@ const GROUP_ICONS = {
 let world = null, feat = null, sim = null, map = null, seed = 0;
 let playing = false, playTimer = 0, speed = 600, job = null, building = false;
 let tips = null, guideQuery = '';
+let tabSnap = null; // where the reader was in a tab when a card was opened from it
 let tab = 'chronicle', detail = null, trail = [], sideOpen = window.innerWidth > 820, layersOpen = false, lastPanel = 0, toastTimer = 0, seen = 0;
 const chron = createChronicle();
 const realmFilter = { race: '' };
@@ -204,19 +205,30 @@ function openLayers(v) {
   layout();
 }
 
+// where the reader is in the side panel (scroll and open sections), so a back button can return to it
+const snap = () => { const body = $('body'); return { top: body.scrollTop, open: [...body.querySelectorAll('details[open]')].map(keyOf) }; };
+function restore(s) {
+  if (!s) return;
+  const body = $('body');
+  for (const d of body.querySelectorAll('details')) if (s.open.includes(keyOf(d))) d.open = true;
+  body.scrollTop = s.top;
+}
+
 // show the card for an item; move the camera when the request came from outside the map
-function select(item, { move = true, push = true } = {}) {
+function select(item, { move = true, push = true, again = false } = {}) {
   if (item.kind === 'god') {
     showTab('gods');
     const el = $(`god-${item.id}`);
     if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
     return;
   }
+  if (detail) detail.snap = snap(); else tabSnap = snap();
   if (push && detail) { trail.push(detail); if (trail.length > 40) trail.shift(); }
   detail = item;
   openSide(true);
   $('body').innerHTML = '';
   renderPanel();
+  if (again) restore(item.snap);
   const at = locate(sim, item);
   map.select(item.kind === 'cluster' ? null : { kind: item.kind, id: item.id, x: at?.x, y: at?.y });
   if (move && at) map.focus(at.x, at.y, at.width || undefined);
@@ -224,8 +236,8 @@ function select(item, { move = true, push = true } = {}) {
 
 function back() {
   const prev = trail.pop();
-  if (prev) select(prev, { push: false, move: prev.kind !== 'cluster' });
-  else { detail = null; map.select(null); $('body').innerHTML = ''; renderPanel(); }
+  if (prev) select(prev, { push: false, move: prev.kind !== 'cluster', again: true });
+  else { detail = null; map.select(null); $('body').innerHTML = ''; renderPanel(); restore(tabSnap); }
 }
 
 // ---- map key & layers ---------------------------------------------------------
@@ -331,7 +343,7 @@ function start() {
       if (did) {
         tips.hide();
         // leaving a record card or another tab for the chronicle
-        if (detail || tab !== 'chronicle') { if (e.target.closest('[data-chron="pin"]')) { renderPanel(true); return; } chron.back = detail; tab = 'chronicle'; detail = null; trail = []; map.select(null); $('body').innerHTML = ''; }
+        if (detail || tab !== 'chronicle') { if (e.target.closest('[data-chron="pin"]')) { renderPanel(true); return; } if (detail) detail.snap = snap(); chron.back = detail; tab = 'chronicle'; detail = null; trail = []; map.select(null); $('body').innerHTML = ''; }
         renderPanel(did === 'keep');
         return;
       }
@@ -347,7 +359,7 @@ function start() {
     }
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'back') back();
-    else if (act === 'return') { const item = chron.back; chron.back = null; tab = 'chronicle'; if (item) select(item, { move: false, push: false }); }
+    else if (act === 'return') { const item = chron.back; chron.back = null; tab = 'chronicle'; if (item) select(item, { move: false, push: false, again: true }); }
     else if (act === 'locate') { const at = locate(sim, detail); if (at) { if (window.innerWidth <= 820) layout(); map.focus(at.x, at.y, at.width); } }
     else if (act === 'street') { const at = locate(sim, { kind: 'street', id: detail.id }); map.focus(at.x, at.y, at.width, 1300); }
     else if (act === 'allicons' || act === 'noicons') { map.set({ groups: new Set(act === 'allicons' ? ICON_GROUPS.map(([k]) => k) : []) }); renderLayers(); savePrefs(); }

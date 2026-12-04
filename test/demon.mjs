@@ -2,6 +2,7 @@
 import { generateTerrain } from '../src/gen/terrain.js';
 import { generateFeatures } from '../src/gen/features.js';
 import { createSim } from '../src/sim/engine.js';
+import { RACES } from '../src/sim/defs.js';
 import { REBIRTH } from '../src/sim/demon.js';
 
 const seeds = (process.argv[2] || '42,99,5').split(',').map(Number);
@@ -12,7 +13,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 const T = {}, C = {}; let sovereigns = [], heroes = [], simultaneous = 0, firstBirthOk = true, gapOk = true, drift = 0;
 let dominionYears = 0, evilCorrupt = 0, goodCorrupt = 0, evilExposed = 0, goodExposed = 0;
 const greats = [], fires = [], depthsSeen = {}; let stigmaMax = 0, stigmaLate = 0, willingStigma = [], forcedStigma = [];
-let youngest = 99, most = 0, mixed = 0, allied = 0, mages = 0, repeatYears = 0, multiFront = 0, maxFronts = 0, hostBad = 0; const recover = []; const kinds = {};
+const untold = []; let youngest = 99, most = 0, mixed = 0, allied = 0, mages = 0, repeatYears = 0, multiFront = 0, maxFronts = 0, hostBad = 0; const recover = []; const kinds = {};
 for (const seed of seeds) {
   const w = generateTerrain(seed); const f = generateFeatures(w);
   const sim = createSim(w, f);
@@ -39,6 +40,10 @@ for (const seed of seeds) {
   for (const r of sim.realms) { const d = r.dominion; if (d) { drained += d.drained; accounted += d.eaten + d.died + d.returned + d.slaves; } }
   drift += Math.abs(T.eaten + T.enslaved - (T.eaten + T.slaveDied + T.returned)) * 0;
   for (const h of D.heroes) for (const m of h.company) youngest = Math.min(youngest, m.joined - sim.chars[m.ch].born, h.called - sim.chars[h.ch].born);
+  for (const h of D.heroes) {
+    const c = sim.chars[h.ch];
+    if (c.cause === 'old age' || c.cause?.startsWith('weariness')) { if (c.died - c.born < RACES[c.race].life[0] || !h.events.some((i) => sim.events[i].sub === 'hero-death')) untold.push(c.id); }
+  }
   for (const h of D.heroes) { heroes.push(h); if (h.status === 'rising') {/* alive */} }
   for (const g of sim.calamity.great) greats.push([seed, g.kind, g.start, Math.round(g.dead), g.before ? Math.round(g.after / g.before * 100) : null]);
   for (const g of sim.calamity.great) if (g.before && g.after) recover.push(g.after / g.before);
@@ -97,6 +102,7 @@ check((T.retreats || 0) > 0 && heroes.every((h) => h.retreats <= 2), `heroes fle
 check(heroes.filter((h) => h.status !== 'rising').every((h) => h.party == null && h.company.every((m) => m.status !== 'with')), 'a finished road leaves no one still following');
 check((T.summits || 0) > 0 && (T['summit:alliance'] || 0) > 0, `heroes hold summits (${T.summits || 0}: alliance ${T['summit:alliance'] || 0}, pact ${T['summit:pact'] || 0}, divided ${T['summit:rift'] || 0}, blood ${T['summit:blood'] || 0}, deaths ${T.summitDeaths || 0})`);
 check((T.jointAssaults || 0) > 0, `heroes assault the throne together (${T.jointAssaults || 0}; by number ${[2, 3, 4, 5].map((n) => `${n}: ${T[`assault:${n}`] || 0}`).join(', ')}; meetings ${T['hero-meeting'] || 0}, sought ${T.sought || 0})`);
+check(untold.length === 0, `no hero dies young of "old age", and every death by age is recorded (${untold.length} wrong)`);
 check(heroes.some((h) => h.end === 'victory' || h.end === 'victory-death') && heroes.some((h) => h.end === 'defeat'), 'heroes both win and lose');
 check(Object.keys(depthsSeen).length >= 0, 'depth outcomes counted');
 check(((T.shallow || 0) + (T.medium || 0) + (T.deep || 0)) > 0, `aftermath sorted by depth (shallow ${T.shallow || 0}, medium ${T.medium || 0}, deep ${T.deep || 0})`);

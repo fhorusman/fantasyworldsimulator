@@ -239,7 +239,12 @@ function seek(sim, D, h, c, api) {
 // ---- a year of a hero's life ---------------------------------------------------------------------------
 function heroYear(sim, D, S, h, api, walkers) {
   const rng = sim.demonRng, c = sim.chars[h.ch], realm = sim.realms[h.realm];
-  if (!c.alive || sim.age(c) >= c.deathAge) { if (c.alive) kill(sim, c, 'old age'); endHero(sim, D, S, h, 'faded'); return; }
+  if (!c.alive || sim.age(c) >= c.deathAge) {
+    if (c.alive) kill(sim, c, 'old age');
+    const id = sim.log({ cat: 'demon', sub: 'hero-death', title: `${fullName(c)} dies before the war is done`, importance: 4, causes: [h.events[0]], realms: [h.realm], x: h.road[h.road.length - 1].x, y: h.road[h.road.length - 1].y,
+      text: `${fullName(c)} died near ${h.road[h.road.length - 1].name} at the age of ${c.died - c.born}. Cause: ${c.cause}. The sovereign still stands.`, fields: [['Hero', fullName(c)], ['Cause of death', c.cause], ['Age', String(c.died - c.born)]] });
+    h.events.push(id); endHero(sim, D, S, h, 'faded'); return;
+  }
   if (!S || S.id !== h.sovereign) { endHero(sim, D, S, h, 'peace'); return; }
   const nature = NATURES[h.nature], belief = BELIEFS[h.belief];
   // the gods' strength is shared out when several heroes walk at once
@@ -280,6 +285,7 @@ function spawnHero(sim, D, S, api) {
   const places = sim.placesOf(realm), home = rng.pick(places);
   const def = RACES[realm.race];
   const c = newCharacter(sim, realm.race, { age: Math.max(company.ADULT, def.adult) + rng.int(0, 3), realm: realm.id, role: 'hero' });
+  company.hale(sim, c);
   c.martial = clamp(0.85 + rng.range(0, 0.15), 0, 1); c.piety = clamp(c.piety + 0.2, 0, 1); c.cruelty = clamp(c.cruelty - 0.2, 0, 1);
   c.epithet = { text: rng.pick(HERO_BYNAMES), rank: 4, year: sim.year, why: 'the gods’ choice against the dark' };
   const god = chooseGod(sim, realm, rng);
@@ -421,7 +427,7 @@ function epicText(sim, D, S, h, how) {
     defeat: `In year ${sim.year}, ${nm} faced ${sov.name} and was slain; the gods lit a new sign elsewhere.`,
     broken: `In year ${sim.year}, ${nm} was beaten by ${sov.name} and let go, to carry the warning home.`,
     fallen: `In year ${sim.year}, ${nm} listened too long to the dark and was lost to it; the blessing passed away.`,
-    faded: `${nm} died with the sovereign still unbeaten, and the gods looked for another.`,
+    faded: `In year ${sim.year}, ${nm} died of ${c.cause} with the sovereign still unbeaten, and the gods looked for another.`,
     beast: `In year ${sim.year}, ${nm} went against a great beast and did not come back.`,
     shared: `In year ${sim.year}, ${nm} stood in the party that brought ${sov.name} down.`,
     summit: `${nm} was cut down by another hero at the summit, and never reached the throne.`,

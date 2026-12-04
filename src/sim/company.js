@@ -7,6 +7,10 @@ import { newCharacter, fullName, kill } from './realms.js';
 
 export const ADULT = 18; // nobody younger joins a hero or is courted, whatever a people calls adult
 export const LOVE = 60;  // love at which two are sweethearts
+export function hale(sim, c) {
+  const [low, high] = RACES[c.race].life;
+  if (c.deathAge < low) c.deathAge = sim.demonRng.int(low, high);
+}
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const here = (h) => h.road[h.road.length - 1];
 
@@ -49,6 +53,7 @@ export function meet(sim, S, h, place, api, saved = true) {
   const adult = Math.max(ADULT, RACES[realm.race].adult);
   const c = newCharacter(sim, realm.race, { age: adult + rng.int(0, 12), realm: realm.id, role: 'companion' });
   const m = { ch: c.id, joined: sim.year, from: place.id, why: rng.pick(WHY), belief: rng.pick(['god', 'justice', 'glory', 'coin', 'freedom', 'kin']), bond: 20 + rng.int(0, 20), grievance: 0, love: 0, spark: rng.range(0, 1), skill: rng.range(0.3, 1), lover: false, status: 'with', ended: null };
+  hale(sim, c);
   c.companionOf = h.id;
   h.company.push(m);
   const nm = fullName(sim.chars[h.ch]);
@@ -73,7 +78,12 @@ function companyYear(sim, h, api) {
   const courting = withHero(h).filter((m) => m.love > 30).length;
   for (const m of withHero(h)) {
     const o = sim.chars[m.ch];
-    if (!o.alive || sim.age(o) >= o.deathAge) { if (o.alive) kill(sim, o, 'old age'); part(sim, m, 'fell'); continue; }
+    if (!o.alive || sim.age(o) >= o.deathAge) {
+      if (o.alive) kill(sim, o, 'old age');
+      part(sim, m, 'fell');
+      record(sim, h, api, 'companion-death', `${fullName(o)}, companion of ${nm}, dies`, `${fullName(o)} died at the age of ${o.died - o.born}. Cause: ${o.cause}.`, [o]);
+      continue;
+    }
     m.bond = Math.min(100, m.bond + (m.belief === h.belief ? 3 : 1.5));
     m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 12)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0), 0, 100);
     m.love = Math.min(100, m.love + (h.nature === 'romancer' ? 17 : 9) * m.spark);

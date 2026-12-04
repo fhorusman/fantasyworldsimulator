@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.19.2 (4 Dec 2026) - A hero's death is explained
+- Fixed: a newly called hero or companion could carry a hidden early death, shown only as "old age" (seed 525883: Vorath
+  the Lantern, a beastman, at 25). Heroes and companions now live out their people's natural span.
+- Deaths of heroes and companions from age now have their own record with the cause, and the epic names it.
+- History differs from 1.19.1 for the same seed.
+
 ## 1.19.1 (4 Dec 2026) - Heroes meet, hold summits and fight together
 - Heroes seek each other out, notice each other from further off, and more of them walk at once. First meetings are recorded.
 - Summit of heroes: all walking heroes meet; ends in a sworn alliance, a pact, a divided company or blood.

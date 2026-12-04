@@ -1,5 +1,10 @@
 # Chronicle Atlas: version history
 
+## 1.19.3 (4 Dec 2026) - Sickness, accident or old age
+- "Old age" now only for those who reached the start of their people's natural span. Earlier deaths of that kind are told
+  as a sickness or accident (a childhood fever or the like for the young). Applies to everyone.
+- Wording only: the course of a history is the same as 1.19.2.
+
 ## 1.19.2 (4 Dec 2026) - A hero's death is explained
 - Fixed: a newly called hero or companion could carry a hidden early death, shown only as "old age" (seed 525883: Vorath
   the Lantern, a beastman, at 25). Heroes and companions now live out their people's natural span.

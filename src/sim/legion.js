@@ -340,7 +340,7 @@ function fight(sim, D, S, f, api) {
       T.pop -= dead; T.unrest = Math.min(100, T.unrest + 30); T.damage = Math.min(0.5, (T.damage || 0) + 0.3);
       const eaten = dead * 0.6;
       f.food += eaten; f.eaten += eaten; S.eaten += eaten; api.tally(sim, 'eaten', eaten);
-      f.won++; f.held.push(T.id); f.rage = 1.08; S.struck++; S.fame += 1.2; S.killed += dead; f.killed += dead;
+      f.won++; f.held.push(T.id); T.demonStruck = sim.year; f.rage = 1.08; S.struck++; S.fame += 1.2; S.killed += dead; f.killed += dead;
       const wholeRealm = f.held.length >= Math.max(1, Math.ceil(places.length * 0.5)) || T.capital;
       const razing = T.pop < 150;
       const id = sim.log({ ...head, title: `${listKinds(before, 1).replace(/^./, (c) => c.toUpperCase())} take ${T.name} from ${r.name}`,

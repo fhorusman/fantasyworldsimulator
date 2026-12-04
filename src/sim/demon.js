@@ -12,6 +12,7 @@ import { setTrait } from './rulers.js';
 import { destroy } from './settlements.js';
 import * as legion from './legion.js';
 import * as heroes from './heroes.js';
+import * as heir from './succession.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const has = (c, ...list) => !!c?.traits && list.some((k) => c.traits.includes(k));
@@ -162,7 +163,7 @@ function breakRealm(sim, D, S, r, ruler, ratio, submit) {
   crown(sim, r, g);
   corrupt(sim, D, S, r, g, { willing: false, how: 'conquest' });
 }
-const API = { presence, nearestTo: (...a) => nearestTo(...a), evilOf, know, tally, breakRealm: (...a) => breakRealm(...a), liberate: (...a) => liberate(...a), sovereignFalls: (...a) => sovereignFalls(...a) };
+const API = { presence, nearestTo: (...a) => nearestTo(...a), evilOf, know, tally, breakRealm: (...a) => breakRealm(...a), liberate: (...a) => liberate(...a), sovereignFalls: (...a) => sovereignFalls(...a), succeed: (...a) => succeed(...a), depthOf: (...a) => depthOf(...a), redeemed: (...a) => redeemed(...a) };
 function sovereignYear(sim, D, S) {
   const rng = sim.demonRng;
   S.power = clamp(S.power * 1.004 + 15, 3000, 45000);
@@ -250,17 +251,49 @@ function blame(sim, D, S, realm, willing) {
 }
 
 // ---- the sovereign falls -----------------------------------------------------------------------------
-function sovereignFalls(sim, D, S, hero) {
+// write down a reign that has ended
+function close(sim, D, S, hero, back = false) {
+  const c = sim.chars[hero.ch];
+  S.alive = false; S.died = sim.year; S.slayer = back ? null : hero.id;
+  if (S.ch != null && !back) kill(sim, sim.chars[S.ch], `slain as ${S.title.toLowerCase()} by ${fullName(c)}`);
+  const reign = { id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: S.slayer, redeemed: back, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults, formerHero: S.formerHero, ch: S.ch, heirOf: S.heirOf, sin: S.sin, heir: null };
+  D.reigns.push(reign);
+  tally(sim, back ? 'sovereignsRedeemed' : 'sovereignsSlain');
+  return reign;
+}
+
+// the one who killed it takes its place: no aftermath and no quiet century
+function succeed(sim, D, S, hero) {
+  const reign = close(sim, D, S, hero);
+  const id = sim.log({ cat: 'demon', sub: 'fall', title: `${S.title} ${S.name} is slain`, x: S.x, y: S.y, importance: 5, causes: [S.events[S.events.length - 1]],
+    text: `${S.name} ${S.by}, ${S.title.toLowerCase()} for ${sim.year - S.born} years, is dead at the hand of ${fullName(sim.chars[hero.ch])}. The host does not scatter.`,
+    fields: [['Sovereign', `${S.name} ${S.by}`], ['Reign', `${sim.year - S.born} years`], ['Slain by', fullName(sim.chars[hero.ch])]] });
+  S.events.push(id); S.fallEvent = id;
+  const r = heir.rise(sim, D, S, hero, API);
+  reign.heir = r.N.id;
+  return r;
+}
+
+// the rare way back: the one on the throne is reached, and lays it down
+function redeemed(sim, D, S, h, by) {
+  const c = sim.chars[h.ch];
+  sovereignFalls(sim, D, S, h, by);
+  h.status = 'redeemed'; h.endYear = sim.year;
+  c.role = 'exile'; c.sovereign = null; c.deathAge = sim.age(c) + sim.demonRng.int(3, 25);
+  const text = `${fullName(by)} would not give up, and in the end ${fullName(c)} laid the throne down and came out of it.`;
+  h.fate = { key: 'redeemed', cls: 'normal', tone: sim.demonRng.pick(['hopeful', 'bleak', 'romantic']), year: sim.year, text };
+  h.epic += ` ${text}`; h.events.push(S.fallEvent); (by.record ||= []).push(S.fallEvent);
+}
+
+function sovereignFalls(sim, D, S, hero, by = null) {
   const c = sim.chars[hero.ch];
   legion.disband(sim, S);
-  S.alive = false; S.died = sim.year; S.slayer = hero.id;
-  D.reigns.push({ id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: hero.id, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults });
+  close(sim, D, S, hero, !!by);
   D.nextBirth = sim.year + REBIRTH; D.sovereign = null; D.heroAfter = 0;
-  const id = sim.log({ cat: 'demon', sub: 'fall', title: `${S.title} ${S.name} is slain`, x: S.x, y: S.y, importance: 5, causes: [S.events[S.events.length - 1]],
-    text: `${S.name} ${S.by}, ${S.title.toLowerCase()} for ${sim.year - S.born} years, is dead at the hand of ${fullName(c)}. The host scatters, the generals lose what the dark gave them, and ${S.dominions.length} realm${S.dominions.length === 1 ? '' : 's'} wake from its rule. Another will be born in ${REBIRTH} years.`,
-    fields: [['Sovereign', `${S.name} ${S.by}`], ['Reign', `${sim.year - S.born} years`], ['Slain by', fullName(c)], ['Dominions at the end', String(S.dominions.length)], ['People eaten by the host', fmt(S.eaten)], ['People carried into bondage', fmt(S.enslaved)]] });
+  const id = sim.log({ cat: 'demon', sub: 'fall', title: by ? `${S.title} ${S.name} lays down the throne` : `${S.title} ${S.name} is slain`, x: S.x, y: S.y, importance: 5, causes: [S.events[S.events.length - 1]],
+    text: `${S.name} ${S.by}, ${S.title.toLowerCase()} for ${sim.year - S.born} years, ${by ? `was reached by ${fullName(by)} and is ${fullName(c)} again` : `is dead at the hand of ${fullName(c)}`}. The host scatters, the generals lose what the dark gave them, and ${S.dominions.length} realm${S.dominions.length === 1 ? '' : 's'} wake from its rule. Another will be born in ${REBIRTH} years.`,
+    fields: [['Sovereign', `${S.name} ${S.by}`], ['Reign', `${sim.year - S.born} years`], [by ? 'Brought back by' : 'Slain by', fullName(by || c)], ['Dominions at the end', String(S.dominions.length)], ['People eaten by the host', fmt(S.eaten)], ['People carried into bondage', fmt(S.enslaved)]] });
   S.events.push(id); S.fallEvent = id;
-  tally(sim, 'sovereignsSlain');
   aftermath(sim, D, S);
 }
 

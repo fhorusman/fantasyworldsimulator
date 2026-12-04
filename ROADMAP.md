@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.19.4)
+# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.20)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -45,8 +45,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 
 | 18 | Heroes: up to five, natures, beliefs, journeys, roads on the map | 13, 14 | 1.18 | Done |
 | 19 | Hero allies, romance, relations between heroes, retreat | 18 | 1.19 | Done |
-| 20 | Tragedy cards and hero traits | 19 | 1.20 | To do |
-| 21 | Hero endings, epilogues, succession by corruption, the world's reaction | 20 | 1.21 | To do |
+| 20 | Tragedy cards and hero traits | 19 | 1.20 | Done |
+| 21 | Hero endings, epilogues, succession by corruption, the world's reaction | 20 | 1.21 | Done |
 | 22 | Seven sins and sovereign movement | 21 | 1.22 | To do |
 
 Version 1.0 was the first release.
@@ -1307,3 +1307,18 @@ New beast kinds, read as search excerpts. The other kinds come from general know
 - Done in stage 18: several heroes, natures, beliefs, errands, fame helping to gain backing, roads. Backing is still by realms,
   not by people.
 - Open: no hero card choice by the viewer is decided yet for tragedy cards (proposal: automatic, so a seed keeps one history).
+
+## State after stage 20 (v1.20): tragedy cards and hero traits
+- `src/sim/herotraits.js` (traits as data), `src/sim/trials.js` (`CARDS`, `omen`, `play`, yearly `year`).
+  Hero fields: `traits`, `trials`, `omens`, `strain`, `healed`. Cards resolve by themselves.
+- Checked by `test/demon.mjs` (default seeds pass). On seeds 7,1,2 no scar was healed: healing is uncommon.
+- Stage 21 (endings, succession by corruption) can read `h.traits`, `h.trials`, `h.harem`, and `c.demon` of spared generals
+  (cleared on liberation; the `trial` record with card `face` names them).
+
+## State after stage 21 (v1.21): endings and succession
+- `src/sim/endings.js` (`FATES`, `decide`, `capture`, `release`), `src/sim/succession.js` (the handover, `TUNE.lure`),
+  `src/sim/reckoning.js` (generals, host, dominions, news, courts, way back; `sim.demon.reckoning`).
+- Successions are uncommon: 2 in 12 worlds of 500 years before the aftermath was added, 3 in the 3 default seeds of
+  `test/demon.mjs` after it. `test/endings.mjs` raises the pull to test them.
+- Simplified: faiths "withdraw" by calling a new hero sooner; rewritten legends are a line added to the epic.
+- For stage 22: `S.sin` (`SINS`) is set only on risen sovereigns and does nothing yet; captive fates are not yet tied to sins.

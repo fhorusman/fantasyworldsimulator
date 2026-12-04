@@ -53,8 +53,21 @@ export function newCharacter(sim, race, { age, role = 'noble', realm = null, hou
   return c;
 }
 
+// "Old age" is only for those past their people's prime (the start of its natural span). Earlier, something else took
+// them. The pick draws no random numbers, so it never changes the course of a history.
+const SICKNESS = ['a sudden fever', 'a wasting sickness', 'a winter lung sickness', 'the bloody flux', 'a festering wound', 'a failing heart'];
+const ACCIDENT = ['a fall from the saddle', 'a hunting accident', 'drowning at a river crossing', 'the fall of a rotten roof', 'a fire in the night', 'a bad fall on a mountain path'];
+const CHILDHOOD = ['a childhood fever', 'the spotted pox', 'drowning at play', 'a bad fall'];
+
+export function earlyDeath(sim, ch) {
+  const age = sim.year - ch.born, mix = Math.imul(ch.id + 1, 2654435761) >>> 8;
+  const list = age < RACES[ch.race].adult ? CHILDHOOD : (mix + sim.year) % 3 ? SICKNESS : ACCIDENT;
+  return list[(mix + age) % list.length];
+}
+
 export function kill(sim, ch, cause) {
   if (!ch.alive) return;
+  if (cause?.startsWith('old age') && sim.year - ch.born < RACES[ch.race].life[0]) cause = cause.replace('old age', earlyDeath(sim, ch));
   if (cause === 'old age' && RACES[ch.race].lifespan === 'immortal') cause = 'weariness of the world: they faded';
   ch.alive = false; ch.died = sim.year; ch.cause = cause;
 }

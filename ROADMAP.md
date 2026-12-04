@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.18)
+# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.19.4)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -44,7 +44,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 17 | Wonders and recovery of lost knowledge (split from stage 14) | 9, 12, 13, 14 | 1.17 | Done |
 
 | 18 | Heroes: up to five, natures, beliefs, journeys, roads on the map | 13, 14 | 1.18 | Done |
-| 19 | Hero allies, romance, relations between heroes, retreat | 18 | 1.19 | To do |
+| 19 | Hero allies, romance, relations between heroes, retreat | 18 | 1.19 | Done |
 | 20 | Tragedy cards and hero traits | 19 | 1.20 | To do |
 | 21 | Hero endings, epilogues, succession by corruption, the world's reaction | 20 | 1.21 | To do |
 | 22 | Seven sins and sovereign movement | 21 | 1.22 | To do |

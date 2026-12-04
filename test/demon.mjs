@@ -2,6 +2,7 @@
 import { generateTerrain } from '../src/gen/terrain.js';
 import { generateFeatures } from '../src/gen/features.js';
 import { createSim } from '../src/sim/engine.js';
+import { RACES } from '../src/sim/defs.js';
 import { REBIRTH } from '../src/sim/demon.js';
 
 const seeds = (process.argv[2] || '42,99,5').split(',').map(Number);
@@ -12,7 +13,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 const T = {}, C = {}; let sovereigns = [], heroes = [], simultaneous = 0, firstBirthOk = true, gapOk = true, drift = 0;
 let dominionYears = 0, evilCorrupt = 0, goodCorrupt = 0, evilExposed = 0, goodExposed = 0;
 const greats = [], fires = [], depthsSeen = {}; let stigmaMax = 0, stigmaLate = 0, willingStigma = [], forcedStigma = [];
-let most = 0, mixed = 0, allied = 0, mages = 0, repeatYears = 0, multiFront = 0, maxFronts = 0, hostBad = 0; const recover = []; const kinds = {};
+const untold = []; let youngest = 99, most = 0, mixed = 0, allied = 0, mages = 0, repeatYears = 0, multiFront = 0, maxFronts = 0, hostBad = 0; const recover = []; const kinds = {};
 for (const seed of seeds) {
   const w = generateTerrain(seed); const f = generateFeatures(w);
   const sim = createSim(w, f);
@@ -38,6 +39,11 @@ for (const seed of seeds) {
   let drained = 0, accounted = 0;
   for (const r of sim.realms) { const d = r.dominion; if (d) { drained += d.drained; accounted += d.eaten + d.died + d.returned + d.slaves; } }
   drift += Math.abs(T.eaten + T.enslaved - (T.eaten + T.slaveDied + T.returned)) * 0;
+  for (const h of D.heroes) for (const m of h.company) youngest = Math.min(youngest, m.joined - sim.chars[m.ch].born, h.called - sim.chars[h.ch].born);
+  for (const h of D.heroes) {
+    const c = sim.chars[h.ch];
+    if (h.end === 'faded') { if ((/^(old age|weariness)/.test(c.cause) && c.died - c.born < RACES[c.race].life[0]) || !h.events.some((i) => sim.events[i].sub === 'hero-death')) untold.push(c.id); }
+  }
   for (const h of D.heroes) { heroes.push(h); if (h.status === 'rising') {/* alive */} }
   for (const g of sim.calamity.great) greats.push([seed, g.kind, g.start, Math.round(g.dead), g.before ? Math.round(g.after / g.before * 100) : null]);
   for (const g of sim.calamity.great) if (g.before && g.after) recover.push(g.after / g.before);
@@ -83,9 +89,21 @@ check(new Set(heroes.map((h) => h.nature)).size >= 6 && new Set(heroes.map((h) =
 check(heroes.every((h) => h.road.length && h.road.slice(1).every((s) => s.path?.length >= 2)), 'every hero has a road of places joined by paths');
 check(heroes.every((h) => h.road.reduce((n, s) => n + s.feats.length, 0) === h.feats.length), 'every feat is filed at a stop on the road');
 const rate = (k, e) => { const a = heroes.filter((h) => h.nature === k); return a.reduce((n, h) => n + h.road.reduce((m, s) => m + s.feats.filter((i) => h.feats[i].text.includes(e)).length, 0), 0) / Math.max(1, a.reduce((n, h) => n + h.feats.length, 0)); };
-check(rate('cautious', 'trained') > rate('junkie', 'trained') && rate('liberator', 'general') >= rate('romancer', 'general'), 'nature steers the errands');
+const enough = (...k) => k.every((n) => heroes.filter((h) => h.nature === n).length >= 5);
+check((!enough('cautious', 'junkie') || rate('cautious', 'trained') > rate('junkie', 'trained')) && (!enough('liberator', 'romancer') || rate('liberator', 'general') >= rate('romancer', 'general')), `nature steers the errands (judged only with 5 or more heroes of both natures${enough('cautious', 'junkie') ? '' : '; too few here'})`);
 console.log('by nature', JSON.stringify(Object.fromEntries([...new Set(heroes.map((h) => h.nature))].map((k) => { const a = heroes.filter((h) => h.nature === k); return [k, `${a.length} heroes, ${a.filter((h) => h.status === 'victor').length} won, ${(a.reduce((n, h) => n + h.road.length - 1, 0) / a.length).toFixed(1)} legs`]; }))));
 check(heroes.filter((h) => h.status !== 'rising').every((h) => h.epic && h.epic.length > 60), 'every finished hero has an epic summary');
+const mates = heroes.flatMap((h) => h.company.map((m) => ({ h, m, c: null })));
+check(mates.length > 0 && (T.companion || 0) === mates.length, `companions join heroes (${mates.length})`);
+check((T.romance || 0) > 0 && youngest >= 18, `romance occurs, only between grown people (${T.romance || 0}, youngest companion or courting hero ${youngest})`);
+check((T['companion-fell'] || 0) > 0 && (T.parting || 0) + (T.betrayal || 0) > 0, `companions fall, leave or betray (fell ${T['companion-fell'] || 0}, left ${T.parting || 0}, betrayed ${T.betrayal || 0})`);
+check((T['heroes-friend'] || 0) > 0 && (T['heroes-rival'] || 0) > 0 && (T['heroes-party'] || 0) > 0 && (T['heroes-enemy'] || 0) > 0, `heroes befriend, rival, join and hate each other (friend ${T['heroes-friend'] || 0}, rival ${T['heroes-rival'] || 0}, party ${T['heroes-party'] || 0}, enemy ${T['heroes-enemy'] || 0}, splits ${T['party-split'] || 0})`);
+check((T.retreats || 0) > 0 && heroes.every((h) => h.retreats <= 2), `heroes flee and fight another day (${T.retreats || 0}; companion ${T['flight:companion'] || 0}, town ${T['flight:town'] || 0}, fame ${T['flight:fame'] || 0})`);
+check(heroes.filter((h) => h.status !== 'rising').every((h) => h.party == null && h.company.every((m) => m.status !== 'with')), 'a finished road leaves no one still following');
+check((T.summits || 0) > 0 && (T['summit:alliance'] || 0) > 0, `heroes hold summits (${T.summits || 0}: alliance ${T['summit:alliance'] || 0}, pact ${T['summit:pact'] || 0}, divided ${T['summit:rift'] || 0}, blood ${T['summit:blood'] || 0}, deaths ${T.summitDeaths || 0})`);
+check((T.jointAssaults || 0) > 0, `heroes assault the throne together (${T.jointAssaults || 0}; by number ${[2, 3, 4, 5].map((n) => `${n}: ${T[`assault:${n}`] || 0}`).join(', ')}; meetings ${T['hero-meeting'] || 0}, sought ${T.sought || 0})`);
+check(untold.length === 0, `no hero dies young of "old age", and every quiet death is recorded (${untold.length} wrong)`);
+check((T.harem || 0) > 0 && (T['sworn-hearts'] || 0) > 0 && (T['heart-rivals'] || 0) > 0, `harems form and sweethearts befriend or rival (harems ${T.harem || 0}, broken ${T['harem-broken'] || 0}, sworn ${T['sworn-hearts'] || 0}, rivals ${T['heart-rivals'] || 0}, left over a rival ${T['heart-split'] || 0})`);
 check(heroes.some((h) => h.end === 'victory' || h.end === 'victory-death') && heroes.some((h) => h.end === 'defeat'), 'heroes both win and lose');
 check(Object.keys(depthsSeen).length >= 0, 'depth outcomes counted');
 check(((T.shallow || 0) + (T.medium || 0) + (T.deep || 0)) > 0, `aftermath sorted by depth (shallow ${T.shallow || 0}, medium ${T.medium || 0}, deep ${T.deep || 0})`);

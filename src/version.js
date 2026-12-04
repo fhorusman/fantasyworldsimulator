@@ -1,2 +1,2 @@
 // Every checkpoint carries a version: 1.<stage>, with a third number for fixes.
-export const VERSION = '1.18';
+export const VERSION = '1.19.4';

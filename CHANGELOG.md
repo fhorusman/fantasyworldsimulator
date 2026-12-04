@@ -1,5 +1,40 @@
 # Chronicle Atlas: version history
 
+## 1.19.4 (4 Dec 2026) - Harems
+- Harem: three or more sweethearts at once (romancers and heroes of rare charm can hold several). It ends below two.
+- Sweethearts become cordial, sworn sisters, brothers or siblings, or rivals in love; rivals may drive one away.
+- Charm and fame soothe jealousy. Heroes are more charming, draw more companions, and romance is much more common.
+- A harem without rivals adds a little strength at the throne. Hero card, epic and dictionary updated.
+- History differs from 1.19.3.
+
+## 1.19.3 (4 Dec 2026) - Sickness, accident or old age
+- "Old age" now only for those who reached the start of their people's natural span. Earlier deaths of that kind are told
+  as a sickness or accident (a childhood fever or the like for the young). Applies to everyone.
+- Wording only: the course of a history is the same as 1.19.2.
+
+## 1.19.2 (4 Dec 2026) - A hero's death is explained
+- Fixed: a newly called hero or companion could carry a hidden early death, shown only as "old age" (seed 525883: Vorath
+  the Lantern, a beastman, at 25). Heroes and companions now live out their people's natural span.
+- Deaths of heroes and companions from age now have their own record with the cause, and the epic names it.
+- History differs from 1.19.1 for the same seed.
+
+## 1.19.1 (4 Dec 2026) - Heroes meet, hold summits and fight together
+- Heroes seek each other out, notice each other from further off, and more of them walk at once. First meetings are recorded.
+- Summit of heroes: all walking heroes meet; ends in a sworn alliance, a pact, a divided company or blood.
+- Shared assaults: party members, sworn heroes, friends, and sometimes rivals or strangers join the one who dares the throne.
+- Balance: no hero dares the throne before 11 years on the road; the sovereign is 20% stronger on its own ground.
+- New: `src/sim/summit.js`. History differs from 1.19.
+
+## 1.19 (4 Dec 2026) - Companions, romance, hero relations and retreat
+- Heroes gather companions on the road (more with fame, might and a romancing nature). Each has a reason to follow, a belief,
+  a bond and a grievance; they add strength, fall in battle, leave or betray.
+- Romance between grown people (18 or older) grows with time and shared danger; several courted at once breeds jealousy.
+  Every hero is now at least 18 when called.
+- Living heroes become friends, rivals, enemies or party members. Parties walk the leader's road and can split.
+- A beaten hero may flee, at the cost of a companion, a town or fame; learns a weakness; at most twice. Flights are red on the map.
+- Hero and person cards, journal, epics and four dictionary entries cover all of it.
+- New: `src/sim/company.js`. History differs from 1.18.
+
 ## 1.18 (4 Dec 2026) - Many heroes and their roads
 - Up to five heroes live at once: one when the sovereign grows feared, more as its fame and dominions grow. The gods' strength
   is thinner when shared.

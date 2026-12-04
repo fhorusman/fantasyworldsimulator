@@ -365,7 +365,7 @@ export function createOverlay(canvas) {
         const pts = stops[i].path.map(([x, y]) => [sx(x), sy(y)]);
         const trace = () => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); };
         trace(); g.strokeStyle = halo; g.lineWidth = 6; g.stroke();
-        trace(); g.setLineDash(stops[i].sea ? [3, 7] : []); g.strokeStyle = ink; g.lineWidth = 2.6; g.stroke(); g.setLineDash([]);
+        trace(); g.setLineDash(stops[i].sea ? [3, 7] : []); g.strokeStyle = stops[i].retreat ? (night ? '#ff7a66' : '#a8271c') : ink; g.lineWidth = 2.6; g.stroke(); g.setLineDash([]);
         trace2('line-hero', pts, 8);
       }
       // a place visited more than once shows all its numbers together

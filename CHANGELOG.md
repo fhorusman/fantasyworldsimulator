@@ -1,5 +1,15 @@
 # Chronicle Atlas: version history
 
+## 1.19 (4 Dec 2026) - Companions, romance, hero relations and retreat
+- Heroes gather companions on the road (more with fame, might and a romancing nature). Each has a reason to follow, a belief,
+  a bond and a grievance; they add strength, fall in battle, leave or betray.
+- Romance between grown people (18 or older) grows with time and shared danger; several courted at once breeds jealousy.
+  Every hero is now at least 18 when called.
+- Living heroes become friends, rivals, enemies or party members. Parties walk the leader's road and can split.
+- A beaten hero may flee, at the cost of a companion, a town or fame; learns a weakness; at most twice. Flights are red on the map.
+- Hero and person cards, journal, epics and four dictionary entries cover all of it.
+- New: `src/sim/company.js`. History differs from 1.18.
+
 ## 1.18 (4 Dec 2026) - Many heroes and their roads
 - Up to five heroes live at once: one when the sovereign grows feared, more as its fame and dominions grow. The gods' strength
   is thinner when shared.

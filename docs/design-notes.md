@@ -404,3 +404,12 @@ Save/load, per-realm population charts, richer building art.
 - Effect checks over 5 worlds: 30 years after completion, the temple holder's towns grew clearly more than in a run with the effect off.
   Realms holding the library averaged technology 69 against 45 and magic 27 against 15 (4 worlds, measured before the temple was strengthened; larger realms build it).
 - Open: `test/legends.mjs` still misses its shared-name tolerance on seed 99, as in 1.15. Canals and skyships are not built.
+
+## Stage 19 (v1.19): companions, romance, hero relations, retreat
+- `src/sim/company.js`, run before the heroes each year; draws from `sim.demonRng`. State: `h.company`, `h.party`, `h.retreats`,
+  `h.weakness`, `h.rest`, `sim.demon.pairs`, `c.companionOf`, `c.record`.
+- Challenge: might x (1 + backing + companions (up to 10%) + party (up to 20%)) x (1 + 7% per weakness) x 1.03 (was 1.12).
+- Flight chance follows nature (cautious 80%, avenger 12%), more with a friend near or a sweetheart; 3 years' rest after.
+- Parties split below regard 12 or on a rare quarrel; party members end as victors if the leader wins.
+- `test/demon.mjs` judges the nature check only with 5 or more heroes of both natures.
+- Not done: tragedy cards and traits (stage 20), endings and corrupted victor (stage 21).

@@ -23,6 +23,7 @@ export function notable(sim) {
       const h = D.heroes[c.hero];
       add(c.id, 90, h.status === 'fallen' ? 'Fallen hero' : 'Hero of the gods');
     }
+    if (c.companionOf != null) add(c.id, 55, 'Companion of a hero');
     if (c.demon) add(c.id, c.demon.free ? 70 : 85, c.demon.free ? 'Former general of the demon sovereign' : 'General of the demon sovereign');
     if (c.mage?.great) add(c.id, 75, 'Great mage');
     if (c.role === 'outlaw') add(c.id, 65, 'Outlaw leader');

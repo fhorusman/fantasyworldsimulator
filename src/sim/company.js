@@ -1,0 +1,226 @@
+// The people around a hero: companions met on the road, romance between adults (told only as the chronicle would),
+// the bonds and quarrels between living heroes, parties, and retreat from the throne.
+// All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { clamp } from '../core/rng.js';
+import { RACES } from './defs.js';
+import { newCharacter, fullName, kill } from './realms.js';
+
+export const ADULT = 18; // nobody younger joins a hero or is courted, whatever a people calls adult
+export const LOVE = 60;  // love at which two are sweethearts
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const here = (h) => h.road[h.road.length - 1];
+
+// who a companion is to the hero's cause, and what they cannot forgive
+export const WHY = ['owes the hero a life', 'wants the songs', 'has nothing left to stay for', 'believes in the sign', 'is paid, for now', 'will not let the hero walk alone'];
+const ROOM = { romancer: 5, cautious: 5, idealist: 4, chaotic: 4, ruthless: 2, avenger: 2, junkie: 2, reluctant: 3, liberator: 4, honour: 4 };
+const FLEE = { cautious: 0.8, reluctant: 0.75, romancer: 0.6, chaotic: 0.5, ruthless: 0.5, liberator: 0.4, idealist: 0.35, junkie: 0.25, honour: 0.2, avenger: 0.12 };
+export const STATES = { stranger: 'Strangers', rival: 'Rivals', friend: 'Friends', party: 'Party members', enemy: 'Enemies' };
+
+export const withHero = (h) => (h.company || []).filter((m) => m.status === 'with');
+export const sweethearts = (h) => withHero(h).filter((m) => m.lover);
+
+function record(sim, h, api, sub, title, text, people = [], importance = 3) {
+  const at = here(h);
+  const id = sim.log({ cat: 'demon', sub, title, text, x: at.x, y: at.y, settlements: at.settlement != null ? [at.settlement] : [], realms: [h.realm], importance, causes: [h.events[0]] });
+  h.events.push(id);
+  for (const c of people) (c.record ||= []).push(id);
+  api.tally(sim, sub);
+  return id;
+}
+
+function part(sim, m, how) { m.status = how; m.ended = sim.year; m.lover = false; }
+
+function fallen(sim, h, m, api, how) {
+  const c = sim.chars[m.ch], nm = fullName(sim.chars[h.ch]);
+  kill(sim, c, how);
+  const was = m.lover;
+  part(sim, m, 'fell');
+  record(sim, h, api, 'companion-fell', `${fullName(c)} falls beside ${nm}`, `${fullName(c)}, who ${m.why}, died: ${how}. ${was ? `They had been ${nm}'s sweetheart.` : `${nm} buried a companion and walked on.`}`, [c], 4);
+}
+
+// ---- joining --------------------------------------------------------------------------------------
+export function meet(sim, S, h, place, api, saved = true) {
+  const rng = sim.demonRng;
+  if (!place || place.realm == null || withHero(h).length >= ROOM[h.nature]) return;
+  const realm = sim.realms[place.realm];
+  if (realm.race === 'undead' || realm.race === 'merfolk') return;
+  const p = 0.14 + Math.min(0.2, h.renown * 0.008) + Math.min(0.15, (h.might / S.power) * 0.2) + (h.nature === 'romancer' ? 0.2 : 0) + (saved ? 0.08 : 0);
+  if (!rng.chance(p)) return;
+  const adult = Math.max(ADULT, RACES[realm.race].adult);
+  const c = newCharacter(sim, realm.race, { age: adult + rng.int(0, 12), realm: realm.id, role: 'companion' });
+  const m = { ch: c.id, joined: sim.year, from: place.id, why: rng.pick(WHY), belief: rng.pick(['god', 'justice', 'glory', 'coin', 'freedom', 'kin']), bond: 20 + rng.int(0, 20), grievance: 0, love: 0, spark: rng.range(0, 1), skill: rng.range(0.3, 1), lover: false, status: 'with', ended: null };
+  c.companionOf = h.id;
+  h.company.push(m);
+  const nm = fullName(sim.chars[h.ch]);
+  record(sim, h, api, 'companion', `${fullName(c)} joins ${nm}`, `At ${place.name}, ${fullName(c)} took up arms beside ${nm}. The newcomer ${m.why}.`, [c]);
+}
+
+// a danger shared: it binds those who come through it, and sometimes takes one of them
+export function dared(sim, h, danger, api) {
+  const rng = sim.demonRng;
+  for (const m of withHero(h)) {
+    if (rng.chance(danger * 0.09)) { fallen(sim, h, m, api, 'killed in battle on the road'); continue; }
+    m.bond = Math.min(100, m.bond + danger * 7);
+    m.love = Math.min(100, m.love + danger * 16 * m.spark);
+  }
+}
+
+// a deed that sits badly with some of the company
+export function offend(h, beliefs, much) { for (const m of withHero(h)) m.grievance = Math.min(100, m.grievance + (beliefs.includes(m.belief) ? much : much / 3)); }
+
+function companyYear(sim, h, api) {
+  const rng = sim.demonRng, c = sim.chars[h.ch], nm = fullName(c);
+  const courting = withHero(h).filter((m) => m.love > 30).length;
+  for (const m of withHero(h)) {
+    const o = sim.chars[m.ch];
+    if (!o.alive || sim.age(o) >= o.deathAge) { if (o.alive) kill(sim, o, 'old age'); part(sim, m, 'fell'); continue; }
+    m.bond = Math.min(100, m.bond + (m.belief === h.belief ? 3 : 1.5));
+    m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 8)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0), 0, 100);
+    m.love = Math.min(100, m.love + (h.nature === 'romancer' ? 14 : 6) * m.spark);
+    // more than one courted at once breeds jealousy
+    if (courting > 1 && m.love > 30) m.grievance = Math.min(100, m.grievance + (h.nature === 'romancer' ? 4 : 8) * (courting - 1));
+    if (!m.lover && m.love >= LOVE && m.bond >= 45 && (h.nature === 'romancer' || !sweethearts(h).length)) {
+      m.lover = true;
+      record(sim, h, api, 'romance', `${nm} and ${fullName(o)} become sweethearts`, `Somewhere between one danger and the next, ${nm} and ${fullName(o)} pledged themselves to each other.`, [c, o]);
+    }
+    if (m.grievance >= 40 && m.grievance > m.bond * 0.6 && rng.chance(0.35)) {
+      if (m.grievance >= 45 && !m.lover && rng.chance(0.55)) {
+        part(sim, m, 'betrayed'); h.might *= 0.9; h.doubts++;
+        record(sim, h, api, 'betrayal', `${fullName(o)} betrays ${nm}`, `${fullName(o)} slipped away in the night with the maps and the war chest of ${nm}, and sold word of the road to the dark.`, [c, o], 4);
+      } else {
+        part(sim, m, 'left');
+        record(sim, h, api, 'parting', `${fullName(o)} leaves ${nm}`, `${fullName(o)} would not go on. ${courting > 1 && m.love > 30 ? 'There were too many others by the same fire.' : 'The quarrels had grown too bitter.'}`, [c, o]);
+      }
+    }
+  }
+}
+
+// ---- hero and hero ----------------------------------------------------------------------------------
+export const pairKey = (a, b) => (a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`);
+export const pairOf = (D, a, b) => D.pairs?.[pairKey(a, b)] || null;
+
+// how two natures and beliefs sit together, from -3 to 3
+function accord(a, b) {
+  let v = a.belief === b.belief ? (a.belief === 'glory' || a.belief === 'coin' ? -1 : 2) : 0;
+  const has = (x, y) => (x.includes(a.nature) && y.includes(b.nature)) || (x.includes(b.nature) && y.includes(a.nature));
+  if (has(['ruthless'], ['honour', 'idealist', 'liberator'])) v -= 3;
+  if (has(['liberator', 'idealist', 'honour'], ['liberator', 'idealist', 'honour'])) v += 2;
+  if (has(['junkie', 'avenger'], ['junkie', 'cautious', 'reluctant'])) v -= 2;
+  if (has(['romancer'], ['honour', 'avenger'])) v -= 1;
+  if (has(['romancer', 'cautious', 'reluctant'], ['idealist', 'liberator'])) v += 1;
+  return clamp(v, -3, 3);
+}
+
+export const leaderOf = (D, h) => (h.party != null && D.heroes[h.party]?.status === 'rising' ? D.heroes[h.party] : null);
+export const followers = (D, h) => D.heroes.filter((o) => o.status === 'rising' && o.party === h.id);
+
+function setState(sim, a, b, p, state, api) {
+  p.state = state; p.since = sim.year;
+  const A = fullName(sim.chars[a.ch]), B = fullName(sim.chars[b.ch]);
+  const text = {
+    rival: [`${A} and ${B} become rivals`, `Each of ${A} and ${B} means to be the one the songs name. They now race for the same deeds.`],
+    friend: [`${A} and ${B} become friends`, `${A} and ${B} shared a fire and found much to agree on. Word and help will pass between them.`],
+    enemy: [`${A} and ${B} become enemies`, `Whatever was between ${A} and ${B} has turned to open hatred, though the same sign marks them both.`],
+    party: [`${B} joins the party of ${A}`, `${A} and ${B} will walk one road from here and face the dark together.`],
+  }[state];
+  if (!text) return;
+  const id = record(sim, a, api, `heroes-${state}`, text[0], text[1], [sim.chars[a.ch], sim.chars[b.ch]], 4);
+  b.events.push(id);
+}
+
+function leaveParty(sim, D, f, lead, p, api, why) {
+  f.party = null; p.state = 'friend'; p.since = sim.year;
+  const id = record(sim, f, api, 'party-split', `${fullName(sim.chars[f.ch])} leaves the party of ${fullName(sim.chars[lead.ch])}`, `The party broke: ${why}. Each takes a separate road again.`, [sim.chars[f.ch], sim.chars[lead.ch]]);
+  lead.events.push(id);
+}
+
+function pairsYear(sim, D, api) {
+  const rng = sim.demonRng;
+  const walking = D.heroes.filter((h) => h.status === 'rising');
+  // a party whose leader is gone is no party
+  for (const h of walking) if (h.party != null && !leaderOf(D, h)) h.party = null;
+  for (let i = 0; i < walking.length; i++) for (let j = i + 1; j < walking.length; j++) {
+    const a = walking[i], b = walking[j];
+    const p = (D.pairs[pairKey(a, b)] ||= { regard: Math.round(rng.gauss() * 12 + accord(a, b) * 4), state: 'stranger', since: sim.year, met: false });
+    const together = a.party === b.id || b.party === a.id || (a.party != null && a.party === b.party);
+    const near = together || dist(here(a), here(b)) < 500;
+    if (near) p.met = true;
+    if (!p.met && sim.year - a.called < 6 && sim.year - b.called < 6) continue; // word has not yet passed
+    p.regard = clamp(p.regard + accord(a, b) * (near ? 7 : 3) + rng.gauss() * (near ? 12 : 6), -100, 100);
+    if (together) {
+      const [f, lead] = a.party === b.id ? [a, b] : [b, a];
+      if (f.party === lead.id) {
+        if (p.regard < 12) leaveParty(sim, D, f, lead, p, api, 'the quarrels would not heal');
+        else if (rng.chance(0.03)) { p.regard -= 35; leaveParty(sim, D, f, lead, p, api, 'they could not agree on what the war was for'); }
+      }
+      continue;
+    }
+    if (p.regard >= 28 && (near || p.met) && a.party == null && b.party == null) {
+      const [lead, f] = a.renown >= b.renown ? [a, b] : [b, a];
+      if (!followers(D, f).length && followers(D, lead).length < 3) { f.party = lead.id; setState(sim, lead, f, p, 'party', api); continue; }
+    }
+    const next = p.regard <= -40 ? 'enemy' : p.regard <= -12 ? 'rival' : p.regard >= 22 ? 'friend' : p.state === 'party' ? 'friend' : p.state;
+    if (next !== p.state) setState(sim, a, b, p, next, api);
+    if (p.state === 'rival') { const behind = a.might < b.might ? a : b; behind.might *= 1.012; }
+    if (p.state === 'friend' && (a.weakness || b.weakness)) a.weakness = b.weakness = Math.max(a.weakness, b.weakness);
+    if (p.state === 'enemy' && p.met && rng.chance(near ? 0.3 : 0.08)) {
+      const [win, lose] = rng.chance(clamp(a.might / (a.might + b.might), 0.15, 0.85)) ? [a, b] : [b, a];
+      const duel = rng.chance(0.5);
+      lose.might *= duel ? 0.9 : 0.94; if (duel) win.renown += 1; else win.doubts++;
+      const W = fullName(sim.chars[win.ch]), L = fullName(sim.chars[lose.ch]);
+      const id = record(sim, win, api, duel ? 'hero-duel' : 'sabotage', duel ? `${W} beats ${L} in a duel` : `${W} spoils the road of ${L}`, duel ? `${W} and ${L} drew steel on each other. ${L} came off the worse.` : `Horses lamed, letters burned, allies warned off: ${W} saw to it that ${L} lost a season.`, [sim.chars[win.ch], sim.chars[lose.ch]]);
+      lose.events.push(id);
+    }
+  }
+}
+
+// a friend or party member who can reach a hero in trouble
+export const rescuer = (D, h) => D.heroes.find((o) => o !== h && o.status === 'rising' && ['friend', 'party'].includes(pairOf(D, h, o)?.state) && dist(here(h), here(o)) < 900) || null;
+
+// ---- the strength a hero brings, and the way out --------------------------------------------------------
+export function strengthBonus(D, h) {
+  const own = Math.min(0.1, withHero(h).reduce((n, m) => n + m.skill * (0.01 + m.bond * 0.0003), 0));
+  const party = Math.min(0.2, followers(D, h).reduce((n, f) => n + 0.08 * Math.min(1, f.might / Math.max(1, h.might)), 0));
+  return own + party;
+}
+
+export function fleeChance(D, h) {
+  if (h.retreats >= 2) return 0;
+  return clamp(FLEE[h.nature] + (rescuer(D, h) ? 0.2 : 0) + (sweethearts(h).length ? 0.1 : 0) - h.retreats * 0.2, 0, 0.9);
+}
+
+// getting away costs a companion, a town or fame; it teaches something of the enemy
+export function payForFlight(sim, D, S, h, api) {
+  const rng = sim.demonRng;
+  const mates = withHero(h);
+  const near = sim.aliveRealms().filter((r) => !r.dominion && r.race !== 'undead').flatMap((r) => sim.placesOf(r)).filter((s) => dist(s, S) < 700).sort((a, b) => dist(a, S) - dist(b, S))[0];
+  const ways = [mates.length && 'companion', near && 'town', 'fame'].filter(Boolean);
+  const cost = rng.weighted(ways, (k) => (k === 'companion' ? 2 : 1));
+  h.retreats++; h.weakness = Math.min(3, h.weakness + 1); h.might *= 0.9; h.rest = sim.year + 3;
+  api.tally(sim, `flight:${cost}`);
+  if (cost === 'companion') {
+    const m = mates.sort((a, b) => b.bond - a.bond)[0];
+    fallen(sim, h, m, api, 'holding the way open while the hero got clear');
+    return { cost, text: `${fullName(sim.chars[m.ch])} stayed behind to hold the way and did not come out` };
+  }
+  if (cost === 'town') {
+    const dead = Math.round(near.pop * 0.18); near.pop -= dead; S.killed += dead; near.unrest = Math.min(100, near.unrest + 20);
+    return { cost, text: `the pursuit fell on ${near.name}, where ${dead.toLocaleString('en-US')} died` };
+  }
+  h.renown *= 0.5; h.support = Math.max(0, h.support - 0.08);
+  const lost = h.allies.pop();
+  return { cost, text: lost != null ? `${sim.realms[lost].name} withdrew its backing in shame` : 'the songs turned to mockery' };
+}
+
+// the road ends: companions go their ways
+export function disband(sim, D, h) {
+  for (const m of withHero(h)) part(sim, m, 'parted');
+  for (const f of followers(D, h)) f.party = null;
+  h.party = null;
+}
+
+export function year(sim, D, api) {
+  D.pairs ||= {};
+  for (const h of D.heroes) if (h.status === 'rising') companyYear(sim, h, api);
+  pairsYear(sim, D, api);
+}

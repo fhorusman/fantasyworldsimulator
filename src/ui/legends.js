@@ -12,7 +12,7 @@ import { END, roadList } from './demon.js';
 const BADGE = { hero: ['star', '#a87a00'], demon: ['mask', '#5a1a6a'], mage: ['wand', '#7c3aa8'], outlaw: ['camp', '#7a2a1a'], ruler: ['crown', '#a8271c'] };
 
 function kindOf(sim, c) {
-  if (c.hero != null && sim.demon?.heroes[c.hero]) return 'hero';
+  if ((c.hero != null && sim.demon?.heroes[c.hero]) || c.companionOf != null) return 'hero';
   if (c.demon) return 'demon';
   if (c.mage?.great) return 'mage';
   if (c.role === 'outlaw') return 'outlaw';
@@ -67,6 +67,12 @@ function works(sim, c) {
   return made.length ? `<h4>Works</h4><ul class="plain">${made.map((m) => `<li>${m}</li>`).join('')}</ul>` : '';
 }
 
+function companionRow(sim, c) {
+  const h = sim.demon.heroes[c.companionOf], m = h?.company.find((x) => x.ch === c.id);
+  if (!m) return '';
+  return `${link('hero', h.id, esc(fullName(sim.chars[h.ch])))} <small>${m.lover ? 'sweetheart' : m.status === 'with' ? 'on the road' : { fell: 'died', left: 'left', betrayed: 'betrayed the hero', parted: 'parted' }[m.status]}</small>`;
+}
+
 export function personCard(sim, c, historyHtml = '') {
   const info = notable(sim).get(c.id);
   const kind = kindOf(sim, c);
@@ -92,6 +98,7 @@ export function personCard(sim, c, historyHtml = '') {
       ['Parent', c.parent != null ? who(sim, c.parent) : ''],
       ['Children', children.length ? children.slice(0, 6).map((i) => who(sim, i)).join(', ') + (children.length > 6 ? ` <small>and ${children.length - 6} more</small>` : '') : ''],
       ['Hero', h ? `${link('hero', h.id, 'The hero’s journey')} <small>${esc(h.status === 'rising' ? 'still on the road' : END[h.end] || h.end)}</small>` : ''],
+      ['Companion of', c.companionOf != null ? companionRow(sim, c) : ''],
       ['Slew', slain ? link('sovereign', slain.id, `${slain.name} ${slain.by}`) : ''],
       ['Mage', c.mage ? `${link('mage', c.id, 'The mage’s card')} <small>${num(c.mage.workings)} great working${c.mage.workings === 1 ? '' : 's'}</small>` : ''],
       ['Leads', band ? link('band', band.id, band.name) : ''],

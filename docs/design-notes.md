@@ -427,3 +427,10 @@ Save/load, per-realm population charts, richer building art.
 ## v1.20: tragedy cards
 - Cards queue as omens and resolve at year's end, one per hero per year, each once. The face of the enemy resolves at once.
 - Automatic answers keep one history per seed.
+
+## v1.21: endings, succession by corruption, the world's reaction
+- A beaten hero who would die is taken alive 35% of the time. Living captives are released when a sovereign truly falls.
+- Lure of a surviving victor: 0.17 x nature x belief x traits + 1.5% per doubt (up to 10), kept within 4% to 90%.
+- The news reaches a court after 1 year plus 1 per 600 km; proof is never earlier than the second year.
+- Window of weakness: 80% might for 4 years, heroes dare 0.1 sooner. Distrust: 30 years.
+- Way back, per redeemer and year after the third: 0.4%, +0.6% for a sweetheart, +0.004% per point of bond.

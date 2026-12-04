@@ -59,7 +59,7 @@ export function meet(sim, S, h, place, api, saved = true) {
   const realm = sim.realms[place.realm];
   if (realm.race === 'undead' || realm.race === 'merfolk') return;
   const p = 0.14 + Math.min(0.2, h.renown * 0.008) + Math.min(0.15, (h.might / S.power) * 0.2) + (h.nature === 'romancer' ? 0.4 : manyHearts(h, sim.chars[h.ch]) ? 0.25 : 0) + sim.chars[h.ch].charisma * 0.15 + (saved ? 0.08 : 0);
-  if (!rng.chance(p)) return;
+  if (!rng.chance(sim.year < sim.demon.distrust ? p * 0.75 : p)) return;
   const adult = Math.max(ADULT, RACES[realm.race].adult);
   const c = newCharacter(sim, realm.race, { age: adult + rng.int(0, 12), realm: realm.id, role: 'companion' });
   const m = { ch: c.id, joined: sim.year, from: place.id, why: rng.pick(WHY), belief: rng.pick(['god', 'justice', 'glory', 'coin', 'freedom', 'kin']), bond: 20 + rng.int(0, 20), grievance: 0, love: 0, spark: rng.range(manyHearts(h, sim.chars[h.ch]) ? 0.4 : 0, 1), skill: rng.range(0.3, 1), lover: false, status: 'with', ended: null };

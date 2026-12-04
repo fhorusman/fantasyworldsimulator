@@ -1,5 +1,22 @@
 # Chronicle Atlas: version history
 
+## 1.21 (5 Dec 2026) - Endings and succession by corruption
+- Every finished hero now has an ending (bad, normal or good) told in a tone, chosen from the hero's record.
+- Beaten heroes may be taken alive: tortured, devoured, enslaved, kept as a trophy or sealed in crystal. The living may
+  walk free when the sovereign dies.
+- Victors may go home, set out again, marry a sweetheart, keep a harem, claim a promised hand and crown, be left alone,
+  be crippled, be stabbed in the back or be lost through a portal. A sweetheart may die in the hero's place.
+- Courts that back a hero may promise a hand and the crown with it.
+- Succession by corruption: a victor may become the next sovereign at once, inheriting dominions and generals. Generals
+  serve, challenge, rebel, wake or flee; dominions stay, revolt, break apart or appeal to the former hero; companions
+  follow, hide, swear to hunt it or to redeem it; the other heroes turn on it. A hunter may be marked as a hero.
+- News spreads by distance: celebration, rumour, proof. Courts strike, pay tribute, deny, submit or shut their gates.
+  Faiths call a new hero, the hometown is shunned, a promised match becomes scandal, heroes are distrusted for 30 years.
+- The new sovereign is weaker for 4 years, and can rarely be brought back by one who swore to redeem it.
+- The ruling sin is recorded (it has no effect before stage 22).
+- Hero and sovereign cards, epic and dictionary updated. New: `src/sim/endings.js`, `src/sim/succession.js`,
+  `src/sim/reckoning.js`, `test/endings.mjs`. History differs from 1.20.
+
 ## 1.20 (4 Dec 2026) - Tragedy cards and hero traits
 - Eight cards: the town that burned, a companion falls, the knife at night, too late, the hostage choice, the ungrateful
   crowd, the face of the enemy, first defeat. Three answers each, chosen by nature, belief and traits (no viewer pick).

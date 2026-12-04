@@ -33,7 +33,7 @@ for (const seed of seeds) {
   for (const [k, v] of Object.entries(sim.calamity.tally)) C[k] = (C[k] || 0) + v;
   const all = [...D.reigns, ...(D.sovereign ? [{ ...D.sovereign, died: null }] : [])];
   sovereigns.push(all.map((s) => `${s.born}-${s.died ?? 'alive'}`));
-  for (let i = 1; i < all.length; i++) if (all[i].born - all[i - 1].died !== REBIRTH) gapOk = false;
+  for (let i = 1; i < all.length; i++) if (all[i].born - all[i - 1].died !== (all[i].heirOf === all[i - 1].id ? 0 : REBIRTH)) gapOk = false;
   if (all.length && all[0].born !== REBIRTH) gapOk = false;
   // people drained by dominions are eaten, enslaved, returned or died in bondage
   let drained = 0, accounted = 0;
@@ -77,7 +77,7 @@ check((kinds.camp || 0) > 0 && (kinds.camp || 0) <= (kinds.war || 0) + 1, `camps
 check((T.razed || 0) > 0, `apex beasts sent to raze a realm's cities (${T.razed || 0})`);
 check(hostBad === 0, 'the host never outgrows the sovereign\'s might');
 check(firstBirthOk, 'no sovereign before year 100');
-check(gapOk, `first sovereign born at year ${REBIRTH}; each next one born exactly ${REBIRTH} years after the last fell`);
+check(gapOk, `first sovereign born at year ${REBIRTH}; each next one born exactly ${REBIRTH} years after the last fell, or at once by succession`);
 check((T.sovereigns || 0) >= seeds.length, `sovereigns appear in every world (${T.sovereigns || 0})`);
 check((T.sovereignsSlain || 0) > 0, `heroes slay sovereigns (${T.sovereignsSlain || 0})`);
 check((T.corrupted || 0) + (T.conquered || 0) > 0, `realms fall under a sovereign (corrupted ${T.corrupted || 0}, conquered ${T.conquered || 0})`);
@@ -112,6 +112,10 @@ check(heroes.every((h) => (h.traits || []).length <= 5 && new Set(h.traits.map((
 check(heroes.every((h) => new Set(h.trials.map((t) => t.card)).size === h.trials.length && new Set(h.trials.map((t) => t.year)).size >= h.trials.filter((t) => t.card !== 'face').length), 'each card once, at most one waiting card a year');
 check((T.redemption || 0) > 0, `scars heal (${T.redemption || 0} healed, ${T['redemption-refused'] || 0} refused, breaking points ${T.breaking || 0}, generals spared ${T.generalsSpared || 0}, both saved ${T.bothSaved || 0}, both lost ${T.bothLost || 0})`);
 check(heroes.some((h) => h.end === 'victory' || h.end === 'victory-death') && heroes.some((h) => h.end === 'defeat'), 'heroes both win and lose');
+check(heroes.every((h) => (h.status === 'rising') === !h.fate), 'every finished hero has an ending, and no walking one');
+check(['bad', 'normal', 'good'].every((k) => (T[`ending:${k}`] || 0) > 0), `bad, normal and good endings all occur (${['bad', 'normal', 'good'].map((k) => `${k} ${T[`ending:${k}`] || 0}`).join(', ')})`);
+console.log('fates', JSON.stringify(Object.fromEntries(Object.entries(T).filter(([k]) => /^(fate|sin|choice):/.test(k)))));
+console.log(`successions ${T.successions || 0}, sworn heroes ${T.swornHeroes || 0}, promises ${T.promises || 0}, generals defiant ${T.generalsDefied || 0} broken ${T.generalsBroken || 0}`);
 check(Object.keys(depthsSeen).length >= 0, 'depth outcomes counted');
 check(((T.shallow || 0) + (T.medium || 0) + (T.deep || 0)) > 0, `aftermath sorted by depth (shallow ${T.shallow || 0}, medium ${T.medium || 0}, deep ${T.deep || 0})`);
 const greatTotal = greats.length;

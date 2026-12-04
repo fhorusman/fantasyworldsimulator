@@ -24,7 +24,7 @@ const ROAD_KM = 900; // how far a hero looks for the next place
 export const NATURES = {
   liberator: { label: 'Liberator', often: 1.2, w: { free: 5, aid: 2, column: 1, ally: 1, train: 0.4 }, dare: 0.88, patience: 32, grow: 1, fall: 0.8, tale: 'This one cannot pass a chained town without stopping.', what: 'Goes for the dominions first and frees them one by one.' },
   junkie: { label: 'Battle junkie', often: 1, w: { beast: 5, free: 2.5, column: 3, train: 0.5 }, dare: 0.82, patience: 28, grow: 1.12, fall: 1, tale: 'This one is only happy against something that can win.', what: 'Hunts great beasts, generals and monster columns, and dares the throne early.' },
-  romancer: { label: 'Romancer', often: 1, w: { charm: 5, ally: 2.5, aid: 1.5, column: 0.5, free: 0.5 }, dare: 0.86, patience: 34, grow: 0.92, fall: 1, tale: 'Every town on the way will remember a smile.', what: 'Wanders from city to city making friends, and finds backers easily.' },
+  romancer: { label: 'Romancer', often: 1.4, w: { charm: 5, ally: 2.5, aid: 1.5, column: 0.5, free: 0.5 }, dare: 0.86, patience: 34, grow: 0.92, fall: 1, tale: 'Every town on the way will remember a smile.', what: 'Wanders from city to city making friends, and finds backers easily.' },
   honour: { label: 'Honour-bound', often: 1, w: { aid: 3, free: 2, column: 2, ally: 1, train: 1 }, dare: 0.82, patience: 28, grow: 1, fall: 0.4, tale: 'A promise once given will be kept at any price.', what: 'Keeps faith with those who ask for help; the dark finds little hold.' },
   chaotic: { label: 'Chaotic', often: 0.8, w: { aid: 1, free: 1, column: 1, beast: 1, ally: 1, charm: 1, train: 1, seize: 1 }, dare: 0.8, patience: 30, grow: 1.02, fall: 1.4, tale: 'Nobody, the hero included, knows where the road goes next.', what: 'Does anything at all, and may challenge the throne on a whim.' },
   ruthless: { label: 'Ruthless', often: 0.8, w: { seize: 3, column: 2.5, free: 2, train: 1.5 }, dare: 0.86, patience: 28, grow: 1.1, fall: 2.4, tale: 'Whatever victory costs, someone else will pay it.', what: 'Takes what is needed from towns, grows fast, and is the likeliest to fall.' },
@@ -125,7 +125,7 @@ const ERRANDS = {
   },
   charm(sim, D, S, h, c, api) {
     const s = goTo(sim, h, towns(sim, () => true), (p) => Math.sqrt(p.pop) / 30);
-    if (s) { aidAt(sim, h, c, s, api, CHARM, 2.2, 'charms'); company.meet(sim, S, h, s, api, false); }
+    if (s) { aidAt(sim, h, c, s, api, CHARM, 2.2, 'charms'); company.meet(sim, S, h, s, api, false); company.meet(sim, S, h, s, api, false); }
     return !!s;
   },
   train(sim, D, S, h, c, api) {
@@ -286,6 +286,7 @@ function spawnHero(sim, D, S, api) {
   const def = RACES[realm.race];
   const c = newCharacter(sim, realm.race, { age: Math.max(company.ADULT, def.adult) + rng.int(0, 3), realm: realm.id, role: 'hero' });
   company.hale(sim, c);
+  c.charisma = clamp(c.charisma + 0.15, 0, 1); // the god's sign draws the eye
   c.martial = clamp(0.85 + rng.range(0, 0.15), 0, 1); c.piety = clamp(c.piety + 0.2, 0, 1); c.cruelty = clamp(c.cruelty - 0.2, 0, 1);
   c.epithet = { text: rng.pick(HERO_BYNAMES), rank: 4, year: sim.year, why: 'the gods’ choice against the dark' };
   const god = chooseGod(sim, realm, rng);
@@ -417,6 +418,7 @@ function epicText(sim, D, S, h, how) {
   const sov = D.reigns.find((r) => r.id === h.sovereign) || S || { name: 'the sovereign', title: 'demon' };
   const nm = fullName(c);
   const loves = (h.company || []).filter((m) => m.love >= company.LOVE).map((m) => fullName(sim.chars[m.ch]));
+  const house = (h.events || []).some((i) => sim.events[i]?.sub === 'harem') ? ' For a time the songs spoke of the hero’s harem.' : '';
   const side = (h.company || []).length ? ` ${h.company.length} companion${h.company.length === 1 ? '' : 's'} walked at the hero's side${loves.length ? `, and the songs name ${loves.slice(0, 2).join(' and ')} as beloved` : ''}.` : '';
   const open = `${NATURES[h.nature].label} by nature, ${nm}, born in ${home.name}, was marked by ${god.name} ${god.title} in year ${h.called}, when ${sov.name} ${sov.by || ''} began to be feared.`.replace('  ', ' ');
   const feats = h.feats.slice(0, 5).map((f) => f.text);
@@ -433,7 +435,7 @@ function epicText(sim, D, S, h, how) {
     summit: `${nm} was cut down by another hero at the summit, and never reached the throne.`,
     peace: `The ${sov.title.toLowerCase()} fell by another hand, and ${nm} laid down the sword.`,
   }[how] || '';
-  return `${open} ${mid}${side} ${end}`;
+  return `${open} ${mid}${side}${house} ${end}`;
 }
 
 function epicEvent(sim, h, c) {

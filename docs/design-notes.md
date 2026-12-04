@@ -418,3 +418,8 @@ Save/load, per-realm population charts, richer building art.
 - `src/sim/summit.js`. Summit: 40% a year when 2 or more walk, 7 years apart. Mean regard 14+ alliance (oath 10 years),
   -6+ pact (oath 5), lower divided; worst pair -35 or less may draw blood (15% death).
 - Answer chance to the throne: party or sworn 95%, friend 85%, rival or stranger 45%, enemy 8%; each adds up to 0.16 x might ratio (cap 50%).
+
+## v1.19.4: harems
+- In `src/sim/company.js` (`heartsYear`, `h.hearts`, `h.harem`). Many hearts: romancer or charisma 0.66+ (heroes get +0.15).
+- Sweethearts need love 55 and bond 45 (30 for many-hearted). Pair regard 35+ sworn, -25 or less rivals.
+- Stage 21 can read `h.harem` for the harem ending.

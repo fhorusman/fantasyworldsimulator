@@ -6,7 +6,14 @@ import { RACES } from './defs.js';
 import { newCharacter, fullName, kill } from './realms.js';
 
 export const ADULT = 18; // nobody younger joins a hero or is courted, whatever a people calls adult
-export const LOVE = 60;  // love at which two are sweethearts
+export const LOVE = 55;  // love at which two are sweethearts
+export const HAREM = 3;  // sweethearts at once that make a harem
+export const HEARTS = { sworn: 'Sworn', cordial: 'Cordial', rivals: 'Rivals in love' };
+export const heartKey = (a, b) => (a.ch < b.ch ? `${a.ch}:${b.ch}` : `${b.ch}:${a.ch}`);
+// a romancer, or anyone of rare charm, may hold more than one heart
+const manyHearts = (h, c) => h.nature === 'romancer' || c.charisma >= 0.66;
+export const inHarem = (h) => sweethearts(h).length >= HAREM;
+const kinWord = (a, b) => (a.female && b.female ? 'sisters' : !a.female && !b.female ? 'brothers' : 'siblings');
 export function hale(sim, c) {
   const [low, high] = RACES[c.race].life;
   if (c.deathAge < low) c.deathAge = sim.demonRng.int(low, high);
@@ -16,7 +23,7 @@ const here = (h) => h.road[h.road.length - 1];
 
 // who a companion is to the hero's cause, and what they cannot forgive
 export const WHY = ['owes the hero a life', 'wants the songs', 'has nothing left to stay for', 'believes in the sign', 'is paid, for now', 'will not let the hero walk alone'];
-const ROOM = { romancer: 5, cautious: 5, idealist: 4, chaotic: 4, ruthless: 2, avenger: 2, junkie: 2, reluctant: 3, liberator: 4, honour: 4 };
+const ROOM = { romancer: 6, cautious: 5, idealist: 4, chaotic: 4, ruthless: 2, avenger: 2, junkie: 2, reluctant: 3, liberator: 4, honour: 4 };
 const FLEE = { cautious: 0.8, reluctant: 0.75, romancer: 0.6, chaotic: 0.5, ruthless: 0.5, liberator: 0.4, idealist: 0.35, junkie: 0.25, honour: 0.2, avenger: 0.12 };
 export const STATES = { stranger: 'Strangers', rival: 'Rivals', friend: 'Friends', party: 'Party members', enemy: 'Enemies' };
 
@@ -48,11 +55,11 @@ export function meet(sim, S, h, place, api, saved = true) {
   if (!place || place.realm == null || withHero(h).length >= ROOM[h.nature]) return;
   const realm = sim.realms[place.realm];
   if (realm.race === 'undead' || realm.race === 'merfolk') return;
-  const p = 0.14 + Math.min(0.2, h.renown * 0.008) + Math.min(0.15, (h.might / S.power) * 0.2) + (h.nature === 'romancer' ? 0.2 : 0) + (saved ? 0.08 : 0);
+  const p = 0.14 + Math.min(0.2, h.renown * 0.008) + Math.min(0.15, (h.might / S.power) * 0.2) + (h.nature === 'romancer' ? 0.4 : manyHearts(h, sim.chars[h.ch]) ? 0.25 : 0) + sim.chars[h.ch].charisma * 0.15 + (saved ? 0.08 : 0);
   if (!rng.chance(p)) return;
   const adult = Math.max(ADULT, RACES[realm.race].adult);
   const c = newCharacter(sim, realm.race, { age: adult + rng.int(0, 12), realm: realm.id, role: 'companion' });
-  const m = { ch: c.id, joined: sim.year, from: place.id, why: rng.pick(WHY), belief: rng.pick(['god', 'justice', 'glory', 'coin', 'freedom', 'kin']), bond: 20 + rng.int(0, 20), grievance: 0, love: 0, spark: rng.range(0, 1), skill: rng.range(0.3, 1), lover: false, status: 'with', ended: null };
+  const m = { ch: c.id, joined: sim.year, from: place.id, why: rng.pick(WHY), belief: rng.pick(['god', 'justice', 'glory', 'coin', 'freedom', 'kin']), bond: 20 + rng.int(0, 20), grievance: 0, love: 0, spark: rng.range(manyHearts(h, sim.chars[h.ch]) ? 0.4 : 0, 1), skill: rng.range(0.3, 1), lover: false, status: 'with', ended: null };
   hale(sim, c);
   c.companionOf = h.id;
   h.company.push(m);
@@ -86,10 +93,11 @@ function companyYear(sim, h, api) {
     }
     m.bond = Math.min(100, m.bond + (m.belief === h.belief ? 3 : 1.5));
     m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 12)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0), 0, 100);
-    m.love = Math.min(100, m.love + (h.nature === 'romancer' ? 17 : 9) * m.spark);
-    // more than one courted at once breeds jealousy
-    if (courting > 1 && m.love > 30) m.grievance = Math.min(100, m.grievance + (h.nature === 'romancer' ? 4 : 8) * (courting - 1));
-    if (!m.lover && m.love >= LOVE && m.bond >= 45 && (h.nature === 'romancer' || !sweethearts(h).length)) {
+    m.love = Math.min(100, m.love + ((h.nature === 'romancer' ? 22 : 10) * m.spark + (h.nature === 'romancer' ? 9 : c.charisma * 7)));
+    // more than one courted at once breeds jealousy; charm and great deeds soothe it
+    const soothe = 1 - 0.55 * c.charisma - Math.min(0.3, h.renown / 120);
+    if (courting > 1 && m.love > 30) m.grievance = Math.min(100, m.grievance + (h.nature === 'romancer' ? 2.5 : 6) * (courting - 1) * Math.max(0.15, soothe));
+    if (!m.lover && m.love >= LOVE && m.bond >= (manyHearts(h, c) ? 30 : 45) && (manyHearts(h, c) || !sweethearts(h).length)) {
       m.lover = true;
       record(sim, h, api, 'romance', `${nm} and ${fullName(o)} become sweethearts`, `Somewhere between one danger and the next, ${nm} and ${fullName(o)} pledged themselves to each other.`, [c, o]);
     }
@@ -102,6 +110,42 @@ function companyYear(sim, h, api) {
         record(sim, h, api, 'parting', `${fullName(o)} leaves ${nm}`, `${fullName(o)} would not go on. ${courting > 1 && m.love > 30 ? 'There were too many others by the same fire.' : 'The quarrels had grown too bitter.'}`, [c, o]);
       }
     }
+  }
+}
+
+// how the sweethearts of one hero stand with each other, and whether they make a harem
+function heartsYear(sim, h, api) {
+  const rng = sim.demonRng, c = sim.chars[h.ch], nm = fullName(c);
+  const loves = sweethearts(h);
+  h.hearts ||= {};
+  for (let i = 0; i < loves.length; i++) for (let j = i + 1; j < loves.length; j++) {
+    const a = loves[i], b = loves[j], A = sim.chars[a.ch], B = sim.chars[b.ch];
+    const t = (h.hearts[heartKey(a, b)] ||= { regard: Math.round(rng.gauss() * 18), state: 'cordial', since: sim.year });
+    // shared beliefs, a shared people, the hero's charm and the dangers of the road
+    t.regard = clamp(t.regard + (a.belief === b.belief ? 8 : -2) + (A.race === B.race ? 2 : 0) + (c.charisma - 0.45) * 14 + rng.gauss() * 13, -100, 100);
+    const next = t.regard >= 35 ? 'sworn' : t.regard <= -25 ? 'rivals' : t.state === 'sworn' && t.regard > 15 ? 'sworn' : 'cordial';
+    if (next !== t.state) {
+      t.state = next; t.since = sim.year;
+      if (next === 'sworn') record(sim, h, api, 'sworn-hearts', `${fullName(A)} and ${fullName(B)} swear to be ${kinWord(A, B)}`, `Both love ${nm}, and rather than quarrel over it, ${fullName(A)} and ${fullName(B)} swore to guard each other as ${kinWord(A, B)}.`, [A, B]);
+      if (next === 'rivals') record(sim, h, api, 'heart-rivals', `${fullName(A)} and ${fullName(B)} quarrel over ${nm}`, `The fire is too small for both. ${fullName(A)} and ${fullName(B)} have become rivals for the heart of ${nm}.`, [A, B]);
+    }
+    if (t.state === 'sworn') for (const m of [a, b]) { m.grievance = Math.max(0, m.grievance - 8); m.bond = Math.min(100, m.bond + 2); }
+    if (t.state === 'rivals') {
+      for (const m of [a, b]) m.grievance = Math.min(100, m.grievance + 7);
+      if (a.status === 'with' && b.status === 'with' && rng.chance(0.12)) {
+        const [goes, stays] = a.bond < b.bond ? [a, b] : [b, a];
+        part(sim, goes, 'left');
+        record(sim, h, api, 'heart-split', `${fullName(sim.chars[goes.ch])} gives up ${nm}`, `After one quarrel too many with ${fullName(sim.chars[stays.ch])}, ${fullName(sim.chars[goes.ch])} left the company and did not look back.`, [c, sim.chars[goes.ch]]);
+      }
+    }
+  }
+  const now = sweethearts(h);
+  if (!h.harem && now.length >= HAREM) {
+    h.harem = sim.year;
+    record(sim, h, api, 'harem', `${nm} gathers a harem`, `${now.map((m) => fullName(sim.chars[m.ch])).join(', ')} have all given their hearts to ${nm}, and each knows of the others. The songs call it a harem.`, [c, ...now.map((m) => sim.chars[m.ch])], 4);
+  } else if (h.harem && now.length < 2) {
+    h.harem = null;
+    record(sim, h, api, 'harem-broken', `The harem of ${nm} is no more`, `Death and quarrels have thinned those who loved ${nm} until the songs stopped using the word.`, [c]);
   }
 }
 
@@ -196,7 +240,9 @@ export const rescuer = (D, h) => D.heroes.find((o) => o !== h && o.status === 'r
 // ---- the strength a hero brings, and the way out --------------------------------------------------------
 export function strengthBonus(D, h) {
   const own = Math.min(0.1, withHero(h).reduce((n, m) => n + m.skill * (0.01 + m.bond * 0.0003), 0));
-  return own;
+  // a harem at peace fights as one house
+  const peace = inHarem(h) && !Object.entries(h.hearts || {}).some(([k, t]) => t.state === 'rivals' && sweethearts(h).filter((m) => k.split(':').includes(String(m.ch))).length === 2);
+  return own + (peace ? 0.04 : 0);
 }
 
 export function fleeChance(D, h) {
@@ -236,6 +282,6 @@ export function disband(sim, D, h) {
 
 export function year(sim, D, api) {
   D.pairs ||= {};
-  for (const h of D.heroes) if (h.status === 'rising') companyYear(sim, h, api);
+  for (const h of D.heroes) if (h.status === 'rising') { companyYear(sim, h, api); heartsYear(sim, h, api); }
   pairsYear(sim, D, api);
 }

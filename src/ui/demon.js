@@ -4,7 +4,7 @@ import { CATS } from '../sim/defs.js';
 import { fullName } from '../sim/realms.js';
 import { REBIRTH } from '../sim/demon.js';
 import { NATURES, BELIEFS } from '../sim/heroes.js';
-import { withHero, STATES, pairOf } from '../sim/company.js';
+import { withHero, sweethearts, inHarem, HEARTS, STATES, pairOf } from '../sim/company.js';
 import { OUTCOMES } from '../sim/summit.js';
 import { nameOf, powOf, strength } from '../sim/legion.js';
 import { esc, num, link, rows, img, meter, table } from './html.js';
@@ -63,11 +63,13 @@ export function heroCard(sim, id) {
       ['Deeds', num(h.feats.length)],
       ['Fled the throne', h.retreats ? `${h.retreats} time${h.retreats === 1 ? '' : 's'} <small>knows ${h.weakness} weakness${h.weakness === 1 ? '' : 'es'} of the enemy</small>` : ''],
       ['Party', partyOf(sim, h)],
+      ['Harem', inHarem(h) ? `${sweethearts(h).length} sweethearts <small>since year ${h.harem}</small>` : ''],
       ['Sworn with', h.status === 'rising' && sim.demon.oath?.until >= sim.year && sim.demon.oath.ids.includes(h.id) ? listOf(sim.demon.oath.ids.filter((i) => i !== h.id && sim.demon.heroes[i].status === 'rising').map((i) => heroLink(sim, sim.demon.heroes[i]))) : ''],
       ['Summits', (sim.demon.summits || []).filter((m) => m.heroes.includes(h.id)).map((m) => link('event', m.event, `Year ${m.year}: ${OUTCOMES[m.kind].toLowerCase()}`)).join(', ')],
       ['Outcome', h.status === 'rising' ? 'Still on the road' : esc(END[h.end] || h.end)],
     ])
     + companyList(sim, h)
+    + heartList(sim, h)
     + heroList(sim, h)
     + roadList(h)
     + (h.epic ? `<h4>The epic</h4><p>${esc(h.epic)}</p>` : '');
@@ -93,6 +95,15 @@ function companyList(sim, h) {
     return `<li>${link('person', c.id, fullName(c))} <small>${esc(m.why)}, from year ${m.joined} · ${state}</small></li>`;
   };
   return `<h4>Companions${h.status === 'rising' ? ` <small>${withHero(h).length} on the road</small>` : ''}</h4><ul class="plain">${h.company.map(row).join('')}</ul>`;
+}
+
+function heartList(sim, h) {
+  const loves = sweethearts(h), rows = [];
+  for (let i = 0; i < loves.length; i++) for (let j = i + 1; j < loves.length; j++) {
+    const a = loves[i], b = loves[j], t = h.hearts?.[a.ch < b.ch ? `${a.ch}:${b.ch}` : `${b.ch}:${a.ch}`];
+    if (t) rows.push(`<li>${link('person', a.ch, fullName(sim.chars[a.ch]))} and ${link('person', b.ch, fullName(sim.chars[b.ch]))} <small>${esc(HEARTS[t.state])} · regard ${Math.round(t.regard)}</small></li>`);
+  }
+  return rows.length ? `<h4>Between the sweethearts</h4><ul class="plain">${rows.join('')}</ul>` : '';
 }
 
 function heroList(sim, h) {

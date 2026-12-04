@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.19.3)
+# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.19.4)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.

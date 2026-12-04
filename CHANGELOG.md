@@ -1,5 +1,12 @@
 # Chronicle Atlas: version history
 
+## 1.19.4 (4 Dec 2026) - Harems
+- Harem: three or more sweethearts at once (romancers and heroes of rare charm can hold several). It ends below two.
+- Sweethearts become cordial, sworn sisters, brothers or siblings, or rivals in love; rivals may drive one away.
+- Charm and fame soothe jealousy. Heroes are more charming, draw more companions, and romance is much more common.
+- A harem without rivals adds a little strength at the throne. Hero card, epic and dictionary updated.
+- History differs from 1.19.3.
+
 ## 1.19.3 (4 Dec 2026) - Sickness, accident or old age
 - "Old age" now only for those who reached the start of their people's natural span. Earlier deaths of that kind are told
   as a sickness or accident (a childhood fever or the like for the young). Applies to everyone.

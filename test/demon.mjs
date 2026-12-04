@@ -104,6 +104,13 @@ check((T.summits || 0) > 0 && (T['summit:alliance'] || 0) > 0, `heroes hold summ
 check((T.jointAssaults || 0) > 0, `heroes assault the throne together (${T.jointAssaults || 0}; by number ${[2, 3, 4, 5].map((n) => `${n}: ${T[`assault:${n}`] || 0}`).join(', ')}; meetings ${T['hero-meeting'] || 0}, sought ${T.sought || 0})`);
 check(untold.length === 0, `no hero dies young of "old age", and every quiet death is recorded (${untold.length} wrong)`);
 check((T.harem || 0) > 0 && (T['sworn-hearts'] || 0) > 0 && (T['heart-rivals'] || 0) > 0, `harems form and sweethearts befriend or rival (harems ${T.harem || 0}, broken ${T['harem-broken'] || 0}, sworn ${T['sworn-hearts'] || 0}, rivals ${T['heart-rivals'] || 0}, left over a rival ${T['heart-split'] || 0})`);
+const trialled = heroes.filter((h) => h.trials?.length);
+const cards = ['burned', 'companion', 'knife', 'late', 'hostage', 'crowd', 'face', 'defeat'];
+check(cards.every((k) => (T[`card:${k}`] || 0) > 0), `every tragedy card comes up (${cards.map((k) => `${k} ${T[`card:${k}`] || 0}`).join(', ')}; heroes tried ${trialled.length} of ${heroes.length})`);
+console.log('answers', JSON.stringify(Object.fromEntries(Object.entries(T).filter(([k]) => k.startsWith('answer:')))));
+check(heroes.every((h) => (h.traits || []).length <= 5 && new Set(h.traits.map((t) => t.key)).size === h.traits.length), 'no hero holds more than five traits, or one twice');
+check(heroes.every((h) => new Set(h.trials.map((t) => t.card)).size === h.trials.length && new Set(h.trials.map((t) => t.year)).size >= h.trials.filter((t) => t.card !== 'face').length), 'each card once, at most one waiting card a year');
+check((T.redemption || 0) > 0, `scars heal (${T.redemption || 0} healed, ${T['redemption-refused'] || 0} refused, breaking points ${T.breaking || 0}, generals spared ${T.generalsSpared || 0}, both saved ${T.bothSaved || 0}, both lost ${T.bothLost || 0})`);
 check(heroes.some((h) => h.end === 'victory' || h.end === 'victory-death') && heroes.some((h) => h.end === 'defeat'), 'heroes both win and lose');
 check(Object.keys(depthsSeen).length >= 0, 'depth outcomes counted');
 check(((T.shallow || 0) + (T.medium || 0) + (T.deep || 0)) > 0, `aftermath sorted by depth (shallow ${T.shallow || 0}, medium ${T.medium || 0}, deep ${T.deep || 0})`);

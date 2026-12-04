@@ -4,6 +4,8 @@
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { newCharacter, fullName, kill } from './realms.js';
+import * as mark from './herotraits.js';
+import { omen } from './trials.js';
 
 export const ADULT = 18; // nobody younger joins a hero or is courted, whatever a people calls adult
 export const LOVE = 55;  // love at which two are sweethearts
@@ -41,18 +43,19 @@ function record(sim, h, api, sub, title, text, people = [], importance = 3) {
 
 function part(sim, m, how) { m.status = how; m.ended = sim.year; m.lover = false; }
 
-function fallen(sim, h, m, api, how) {
+export function fallen(sim, h, m, api, how) {
   const c = sim.chars[m.ch], nm = fullName(sim.chars[h.ch]);
   kill(sim, c, how);
   const was = m.lover;
   part(sim, m, 'fell');
+  omen(h, was ? 'late' : 'companion', { ch: c.id });
   record(sim, h, api, 'companion-fell', `${fullName(c)} falls beside ${nm}`, `${fullName(c)}, who ${m.why}, died: ${how}. ${was ? `They had been ${nm}'s sweetheart.` : `${nm} buried a companion and walked on.`}`, [c], 4);
 }
 
 // ---- joining --------------------------------------------------------------------------------------
 export function meet(sim, S, h, place, api, saved = true) {
   const rng = sim.demonRng;
-  if (!place || place.realm == null || withHero(h).length >= ROOM[h.nature]) return;
+  if (!place || place.realm == null || withHero(h).length >= ROOM[h.nature] + mark.add(h, 'room')) return;
   const realm = sim.realms[place.realm];
   if (realm.race === 'undead' || realm.race === 'merfolk') return;
   const p = 0.14 + Math.min(0.2, h.renown * 0.008) + Math.min(0.15, (h.might / S.power) * 0.2) + (h.nature === 'romancer' ? 0.4 : manyHearts(h, sim.chars[h.ch]) ? 0.25 : 0) + sim.chars[h.ch].charisma * 0.15 + (saved ? 0.08 : 0);
@@ -73,7 +76,7 @@ export function dared(sim, h, danger, api) {
   for (const m of withHero(h)) {
     if (rng.chance(danger * 0.09)) { fallen(sim, h, m, api, 'killed in battle on the road'); continue; }
     m.bond = Math.min(100, m.bond + danger * 7);
-    m.love = Math.min(100, m.love + danger * 16 * m.spark);
+    m.love = Math.min(100, m.love + danger * 16 * m.spark * mark.mul(h, 'love'));
   }
 }
 
@@ -91,9 +94,9 @@ function companyYear(sim, h, api) {
       record(sim, h, api, 'companion-death', `${fullName(o)}, companion of ${nm}, dies`, `${fullName(o)} died at the age of ${o.died - o.born}. Cause: ${o.cause}.`, [o]);
       continue;
     }
-    m.bond = Math.min(100, m.bond + (m.belief === h.belief ? 3 : 1.5));
-    m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 12)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0), 0, 100);
-    m.love = Math.min(100, m.love + ((h.nature === 'romancer' ? 22 : 10) * m.spark + (h.nature === 'romancer' ? 9 : c.charisma * 7)));
+    m.bond = clamp(m.bond + (m.belief === h.belief ? 3 : 1.5) + mark.add(h, 'bond'), 0, 100);
+    m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 12)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0) + mark.add(h, 'grief'), 0, 100);
+    m.love = Math.min(100, m.love + ((h.nature === 'romancer' ? 22 : 10) * m.spark + (h.nature === 'romancer' ? 9 : c.charisma * 7)) * mark.mul(h, 'love'));
     // more than one courted at once breeds jealousy; charm and great deeds soothe it
     const soothe = 1 - 0.55 * c.charisma - Math.min(0.3, h.renown / 120);
     if (courting > 1 && m.love > 30) m.grievance = Math.min(100, m.grievance + (h.nature === 'romancer' ? 2.5 : 6) * (courting - 1) * Math.max(0.15, soothe));
@@ -101,9 +104,12 @@ function companyYear(sim, h, api) {
       m.lover = true;
       record(sim, h, api, 'romance', `${nm} and ${fullName(o)} become sweethearts`, `Somewhere between one danger and the next, ${nm} and ${fullName(o)} pledged themselves to each other.`, [c, o]);
     }
-    if (m.grievance >= 40 && m.grievance > m.bond * 0.6 && rng.chance(0.35)) {
-      if (m.grievance >= 45 && !m.lover && rng.chance(0.55)) {
+    // a hired blade, or a thin loyalty, can be bought without much of a quarrel
+    const bought = !m.lover && m.bond < 60 && rng.chance(m.belief === 'coin' || m.why === 'is paid, for now' ? 0.02 : 0.004);
+    if (bought || (m.grievance >= 40 && m.grievance > m.bond * 0.6 && rng.chance(0.35))) {
+      if (bought || (m.grievance >= 42 && !m.lover && rng.chance(0.65))) {
         part(sim, m, 'betrayed'); h.might *= 0.9; h.doubts++;
+        omen(h, 'knife', { ch: o.id });
         record(sim, h, api, 'betrayal', `${fullName(o)} betrays ${nm}`, `${fullName(o)} slipped away in the night with the maps and the war chest of ${nm}, and sold word of the road to the dark.`, [c, o], 4);
       } else {
         part(sim, m, 'left');
@@ -122,7 +128,7 @@ function heartsYear(sim, h, api) {
     const a = loves[i], b = loves[j], A = sim.chars[a.ch], B = sim.chars[b.ch];
     const t = (h.hearts[heartKey(a, b)] ||= { regard: Math.round(rng.gauss() * 18), state: 'cordial', since: sim.year });
     // shared beliefs, a shared people, the hero's charm and the dangers of the road
-    t.regard = clamp(t.regard + (a.belief === b.belief ? 8 : -2) + (A.race === B.race ? 2 : 0) + (c.charisma - 0.45) * 14 + rng.gauss() * 13, -100, 100);
+    t.regard = clamp(t.regard + (a.belief === b.belief ? 8 : -2) + (A.race === B.race ? 2 : 0) + (c.charisma - 0.45) * 14 + rng.gauss() * 17, -100, 100);
     const next = t.regard >= 35 ? 'sworn' : t.regard <= -25 ? 'rivals' : t.state === 'sworn' && t.regard > 15 ? 'sworn' : 'cordial';
     if (next !== t.state) {
       t.state = next; t.since = sim.year;
@@ -206,7 +212,7 @@ function pairsYear(sim, D, api) {
       b.events.push(record(sim, a, api, 'hero-meeting', `${A} meets ${B}`, `The roads of ${A} and ${B} crossed near ${here(a).name}. Two who carry the same sign took each other’s measure.`, [sim.chars[a.ch], sim.chars[b.ch]]));
     }
     if (!p.met && sim.year - a.called < 6 && sim.year - b.called < 6) continue; // word has not yet passed
-    p.regard = clamp(p.regard + accord(a, b) * (near ? 7 : 3) + rng.gauss() * (near ? 12 : 6), -100, 100);
+    p.regard = clamp(p.regard + (accord(a, b) + (mark.add(a, 'accord') + mark.add(b, 'accord')) / 6) * (near ? 7 : 3) + rng.gauss() * (near ? 12 : 6), -100, 100);
     if (together) {
       const [f, lead] = a.party === b.id ? [a, b] : [b, a];
       if (f.party === lead.id) {
@@ -242,12 +248,12 @@ export function strengthBonus(D, h) {
   const own = Math.min(0.1, withHero(h).reduce((n, m) => n + m.skill * (0.01 + m.bond * 0.0003), 0));
   // a harem at peace fights as one house
   const peace = inHarem(h) && !Object.entries(h.hearts || {}).some(([k, t]) => t.state === 'rivals' && sweethearts(h).filter((m) => k.split(':').includes(String(m.ch))).length === 2);
-  return own + (peace ? 0.04 : 0);
+  return own + (peace ? 0.04 : 0) + mark.add(h, 'throne');
 }
 
 export function fleeChance(D, h) {
   if (h.retreats >= 2) return 0;
-  return clamp(FLEE[h.nature] + (rescuer(D, h) ? 0.2 : 0) + (sweethearts(h).length ? 0.1 : 0) - h.retreats * 0.2, 0, 0.9);
+  return clamp(FLEE[h.nature] + (rescuer(D, h) ? 0.2 : 0) + (sweethearts(h).length ? 0.1 : 0) - h.retreats * 0.2 + mark.add(h, 'flee'), 0, 0.9);
 }
 
 // getting away costs a companion, a town or fame; it teaches something of the enemy

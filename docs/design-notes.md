@@ -423,3 +423,7 @@ Save/load, per-realm population charts, richer building art.
 - In `src/sim/company.js` (`heartsYear`, `h.hearts`, `h.harem`). Many hearts: romancer or charisma 0.66+ (heroes get +0.15).
 - Sweethearts need love 55 and bond 45 (30 for many-hearted). Pair regard 35+ sworn, -25 or less rivals.
 - Stage 21 can read `h.harem` for the harem ending.
+
+## v1.20: tragedy cards
+- Cards queue as omens and resolve at year's end, one per hero per year, each once. The face of the enemy resolves at once.
+- Automatic answers keep one history per seed.

@@ -10,8 +10,11 @@ import { huntBy } from './monsters.js';
 import * as legion from './legion.js';
 import * as company from './company.js';
 import * as meet from './summit.js';
+import * as trials from './trials.js';
+import * as mark from './herotraits.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const here = (h) => h.road[h.road.length - 1];
 
 export const MAX_HEROES = 5;
 const ROAD_YEARS = 11; // no hero dares the throne sooner: time to meet, quarrel and swear
@@ -115,7 +118,11 @@ function after(sim, S, h, s, api, danger) { company.dared(sim, h, danger, api); 
 const ERRANDS = {
   aid(sim, D, S, h, c, api) {
     const s = goTo(sim, h, towns(sim, () => true), (p) => (1 + p.unrest / 20) * (p.realm === h.realm ? (h.belief === 'kin' ? 6 : 2) : 1));
-    if (s) { aidAt(sim, h, c, s, api, AID, 1.5, 'saves'); after(sim, S, h, s, api, 0.4); }
+    if (s) {
+      const bitter = s.unrest > 30;
+      aidAt(sim, h, c, s, api, AID, 1.5, 'saves'); after(sim, S, h, s, api, 0.4);
+      if (bitter && sim.demonRng.chance(0.3)) trials.omen(h, 'crowd', { place: s.id });
+    }
     return !!s;
   },
   home(sim, D, S, h, c, api) {
@@ -170,6 +177,16 @@ const ERRANDS = {
     const dr = sim.realms[s.realm], g = sim.chars[dr.dominion.general];
     if (!g?.alive) return false;
     if (h.might * (1 + h.support * 0.5) >= S.power * (0.1 + 0.25 * (g.martial || 0.5))) {
+      // a face the hero knows: from the home realm, a realm the hero has walked, or an old acquaintance
+      const known = !trials.faced(h, 'face') && (dr.id === h.realm || sim.placesOf(dr).some((p) => h.visits[p.id] > (p.id === s.id ? 1 : 0)) || sim.demonRng.chance(0.35));
+      const answer = known ? trials.play(sim, h, 'face', { who: fullName(g), town: s.name, ch: g.id }, api) : 'slay';
+      if (answer !== 'slay') {
+        h.renown += answer === 'redeem' ? 5 : 3; if (answer === 'hide') h.doubts++;
+        api.tally(sim, 'generalsSpared');
+        api.liberate(sim, D, S, dr, answer === 'redeem' ? `${fullName(c)} turned its general back from the dark` : `${fullName(c)} drove its general out`, 'general');
+        after(sim, S, h, s, api, 0.5);
+        return true;
+      }
       kill(sim, g, `slain by ${fullName(c)}`);
       legion.hurt(S, S.power * 0.05);
       feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} slew ${fullName(g)}, general of ${dr.name}, and freed the realm.`, s, `${fullName(c)} slays ${fullName(g)}`, `${fullName(c)} entered ${dr.name} and cut down its general ${fullName(g)}. The people there rose behind the blade.`);
@@ -192,6 +209,8 @@ const ERRANDS = {
     feat(sim, h, c, `In year ${sim.year}, ${fullName(c)} broke a column of the sovereign's monsters near ${s.name}.`, s, `${fullName(c)} breaks a column of monsters`, `${fullName(c)} caught a column of the sovereign's monsters near ${s.name} and broke it.`);
     h.renown += 2; api.tally(sim, 'deeds');
     after(sim, S, h, s, api, 0.7);
+    const mates = company.withHero(h);
+    if (mates.length && !trials.faced(h, 'hostage') && sim.demonRng.chance(0.2)) trials.omen(h, 'hostage', { place: s.id, ch: sim.demonRng.pick(mates).ch });
     return true;
   },
   beast(sim, D, S, h, c, api) {
@@ -248,15 +267,18 @@ function heroYear(sim, D, S, h, api, walkers) {
   if (!S || S.id !== h.sovereign) { endHero(sim, D, S, h, 'peace'); return; }
   const nature = NATURES[h.nature], belief = BELIEFS[h.belief];
   // the gods' strength is shared out when several heroes walk at once
-  h.might += (S.power * 1.04 - h.might) * 0.2 * nature.grow / (1 + 0.12 * (walkers - 1)) + 25;
-  h.renown += 0.4;
+  h.might += (S.power * 1.04 - h.might) * 0.2 * nature.grow * mark.mul(h, 'grow') / (1 + 0.12 * (walkers - 1)) + 25;
+  h.renown = Math.max(0, h.renown + 0.4 + mark.add(h, 'fame'));
+  // a town once walked through, struck while the hero was elsewhere
+  const burnt = Object.keys(h.visits).map(Number).find((id) => sim.settlements[id].demonStruck >= sim.year - 1 && id !== here(h).settlement);
+  if (burnt != null) trials.omen(h, 'burned', { place: burnt });
   // the rare fall
-  if (rng.chance(0.0035 * nature.fall * belief.fall + (realm.dominion ? 0.004 : 0) + Math.min(0.004, h.doubts * 0.0005))) { fallHero(sim, D, S, h, api); return; }
+  if (rng.chance(0.0035 * nature.fall * belief.fall * mark.mul(h, 'fall') + (realm.dominion ? 0.004 : 0) + Math.min(0.004, h.doubts * 0.0005))) { fallHero(sim, D, S, h, api); return; }
   const lead = company.leaderOf(D, h);
   if (lead) { follow(sim, h, lead); return; }
   if (!seek(sim, D, h, c, api) && rng.chance(0.75)) {
     const left = Object.keys(nature.w);
-    const pull = (k) => nature.w[k] * (belief.w[k] || 1);
+    const pull = (k) => nature.w[k] * (belief.w[k] || 1) * mark.pull(h, k);
     while (left.length) {
       const k = rng.weighted(left, pull);
       if (ERRANDS[k](sim, D, S, h, c, api)) break;
@@ -268,7 +290,7 @@ function heroYear(sim, D, S, h, api, walkers) {
   const ratio = (h.might / S.power) * (1 + 0.12 * Math.min(3, backers)), journey = sim.year - h.called;
   const whim = h.nature === 'chaotic' && ratio >= 0.55 && rng.chance(0.06);
   // only one hero reaches the throne in any year
-  if (S.lastDuel !== sim.year && sim.year >= h.rest && journey >= ROAD_YEARS && (ratio >= nature.dare || (journey >= nature.patience && ratio >= 0.5) || journey >= nature.patience + 12 || whim)) challenge(sim, D, S, h, c, api);
+  if (S.lastDuel !== sim.year && sim.year >= h.rest && journey >= ROAD_YEARS && (ratio >= nature.dare + mark.add(h, 'dare') || (journey >= nature.patience && ratio >= 0.5) || journey >= nature.patience + 12 || whim)) challenge(sim, D, S, h, c, api);
 }
 
 function chooseGod(sim, realm, rng) {
@@ -297,7 +319,7 @@ function spawnHero(sim, D, S, api) {
   if (nature === 'ruthless') c.cruelty = clamp(c.cruelty + 0.45, 0, 1);
   const h = {
     id: D.heroes.length, ch: c.id, realm: realm.id, home: home.id, race: realm.race, god: god.id, called: sim.year, might: 180 + rng.int(0, 60), support: 0, allies: [],
-    status: 'rising', nature, belief, at: home.id, road: [stopAt(sim.year, home)], visits: {}, feats: [], events: [], end: null, endYear: null, epic: null, renown: 0, sovereign: S.id, doubts: 0, company: [], party: null, retreats: 0, weakness: 0, rest: 0,
+    status: 'rising', nature, belief, at: home.id, road: [stopAt(sim.year, home)], visits: {}, feats: [], events: [], end: null, endYear: null, epic: null, renown: 0, sovereign: S.id, doubts: 0, company: [], traits: [], trials: [], omens: [], strain: 0, party: null, retreats: 0, weakness: 0, rest: 0,
   };
   c.hero = h.id;
   D.heroes.push(h);
@@ -393,6 +415,8 @@ function retreat(sim, D, S, h, c, api, where, helpers) {
   const home = sim.settlements[h.home];
   const refuge = home.state !== 'gone' && home.realm === h.realm ? home : sim.placesOf(sim.realms[h.realm])[0];
   const to = refuge && goBack(sim, h, refuge);
+  trials.omen(h, 'defeat');
+  for (const f of helpers) trials.omen(f, 'defeat');
   if (to) h.road[h.road.length - 1].retreat = true;
   for (const f of helpers) {
     f.events.push(h.events[h.events.length - 1]); f.rest = sim.year + 2; f.weakness = Math.min(3, f.weakness + 1);
@@ -423,6 +447,9 @@ function epicText(sim, D, S, h, how) {
   const open = `${NATURES[h.nature].label} by nature, ${nm}, born in ${home.name}, was marked by ${god.name} ${god.title} in year ${h.called}, when ${sov.name} ${sov.by || ''} began to be feared.`.replace('  ', ' ');
   const feats = h.feats.slice(0, 5).map((f) => f.text);
   const mid = feats.length ? feats.join(' ') : 'Few of the early deeds were written down.';
+  const marks = (h.traits || []).map((t) => mark.HERO_TRAITS[t.key].label.toLowerCase());
+  const tried = (h.trials || []).slice(0, 3).map((t) => `In year ${t.year} came ${trials.CARDS[t.card].title.toLowerCase()}, and the answer was to ${trials.CARDS[t.card].answers.find((a) => a.key === t.answer).label.toLowerCase()}.`).join(' ');
+  const scars = `${tried ? ` ${tried}` : ''}${marks.length ? ` By the end the hero was called ${marks.join(', ')}.` : ''}`;
   const end = {
     victory: `In year ${sim.year}, ${nm} cut down ${sov.name} and lived to see the dominions freed.`,
     'victory-death': `In year ${sim.year}, ${nm} cut down ${sov.name} and died of the wounds, and the tale of the last duel is told wherever the realms remember.`,
@@ -435,7 +462,7 @@ function epicText(sim, D, S, h, how) {
     summit: `${nm} was cut down by another hero at the summit, and never reached the throne.`,
     peace: `The ${sov.title.toLowerCase()} fell by another hand, and ${nm} laid down the sword.`,
   }[how] || '';
-  return `${open} ${mid}${side}${house} ${end}`;
+  return `${open} ${mid}${side}${house}${scars} ${end}`;
 }
 
 function epicEvent(sim, h, c) {
@@ -456,6 +483,7 @@ export function year(sim, D, api) {
   for (const h of order) if (h.status === 'rising') heroYear(sim, D, D.sovereign, h, api, walkers);
   if (D.sovereign) {
     meet.summit(sim, D, D.sovereign, api, summitMove);
+    trials.year(sim, D, api);
     for (const h of D.heroes) if (h.slain && h.status === 'rising') {
       kill(sim, sim.chars[h.ch], `cut down by ${h.slain} at the summit of heroes`);
       endHero(sim, D, D.sovereign, h, 'summit');

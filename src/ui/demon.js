@@ -4,6 +4,8 @@ import { CATS } from '../sim/defs.js';
 import { fullName } from '../sim/realms.js';
 import { REBIRTH } from '../sim/demon.js';
 import { NATURES, BELIEFS } from '../sim/heroes.js';
+import { CARDS } from '../sim/trials.js';
+import { HERO_TRAITS, traitsOf, STRAIN_BREAK } from '../sim/herotraits.js';
 import { withHero, sweethearts, inHarem, HEARTS, STATES, pairOf } from '../sim/company.js';
 import { OUTCOMES } from '../sim/summit.js';
 import { nameOf, powOf, strength } from '../sim/legion.js';
@@ -58,6 +60,7 @@ export function heroCard(sim, id) {
       ['Believes in', `${esc(BELIEFS[h.belief].label)} <small>${esc(BELIEFS[h.belief].what)}</small>`],
       ['Now at', h.status === 'rising' ? stopName(h.road[h.road.length - 1]) : ''],
       ['Fame', num(h.renown)],
+      ['Strain', h.status === 'rising' && h.strain ? `${h.strain} of ${STRAIN_BREAK} <small>at ${STRAIN_BREAK} the hero breaks</small>` : ''],
       ['Might', h.status === 'rising' ? `${num(h.might)}${S ? ` <small>of ${num(S.power)}, the sovereign’s</small>` : ''}` : num(h.might)],
       ['Allies', h.allies.length ? listOf(h.allies.map((i) => link('realm', i, sim.realms[i].name))) : ''],
       ['Deeds', num(h.feats.length)],
@@ -68,6 +71,8 @@ export function heroCard(sim, id) {
       ['Summits', (sim.demon.summits || []).filter((m) => m.heroes.includes(h.id)).map((m) => link('event', m.event, `Year ${m.year}: ${OUTCOMES[m.kind].toLowerCase()}`)).join(', ')],
       ['Outcome', h.status === 'rising' ? 'Still on the road' : esc(END[h.end] || h.end)],
     ])
+    + traitList(h)
+    + trialList(h)
     + companyList(sim, h)
     + heartList(sim, h)
     + heroList(sim, h)
@@ -83,6 +88,18 @@ function partyOf(sim, h) {
   if (h.party != null) return `Follows ${heroLink(sim, D.heroes[h.party])}`;
   const f = D.heroes.filter((o) => o.status === 'rising' && o.party === h.id);
   return f.length ? `Leads ${listOf(f.map((o) => heroLink(sim, o)))}` : '';
+}
+
+function traitList(h) {
+  const list = traitsOf(h);
+  if (!list.length) return '';
+  return `<h4>Traits</h4><ul class="plain">${list.map((t) => `<li><b>${esc(HERO_TRAITS[t.key].label)}</b> <small>${HERO_TRAITS[t.key].kind === 'scar' ? 'scar · ' : ''}since year ${t.year}. ${esc(HERO_TRAITS[t.key].what)}</small></li>`).join('')}</ul>`;
+}
+
+function trialList(h) {
+  if (!h.trials?.length) return '';
+  const row = (t) => `<li>${link('event', t.event, CARDS[t.card].title)} <small>year ${t.year} · ${esc(CARDS[t.card].answers.find((a) => a.key === t.answer).label)} → ${esc(HERO_TRAITS[t.trait].label)}</small></li>`;
+  return `<h4>Trials</h4><ul class="plain">${h.trials.map(row).join('')}</ul>`;
 }
 
 const FATE = { with: '', fell: 'died', left: 'left', betrayed: 'betrayed the hero', parted: 'parted at the road’s end' };

@@ -1,5 +1,16 @@
 # Chronicle Atlas: version history
 
+## 1.20 (4 Dec 2026) - Tragedy cards and hero traits
+- Eight cards: the town that burned, a companion falls, the knife at night, too late, the hostage choice, the ungrateful
+  crowd, the face of the enemy, first defeat. Three answers each, chosen by nature, belief and traits (no viewer pick).
+- 25 hero traits, gifts and scars, that change growth, courage, companions, love, friendships and the pull of the dark.
+  A hero keeps up to 5; opposites push each other out.
+- Strain and breaking points; "a way back" can heal a scar. A known general may be redeemed or secretly spared.
+- Companions can now be bought away, so betrayal stays possible. Quarrels between sweethearts vary a little more.
+- Hero card, tooltip, epic and dictionary updated. New: `src/sim/trials.js`, `src/sim/herotraits.js`.
+- `test/legends.mjs` now accepts a name in a record dated one year after the death (deaths told the next year).
+- History differs from 1.19.4.
+
 ## 1.19.4 (4 Dec 2026) - Harems
 - Harem: three or more sweethearts at once (romancers and heroes of rare charm can hold several). It ends below two.
 - Sweethearts become cordial, sworn sisters, brothers or siblings, or rivals in love; rivals may drive one away.

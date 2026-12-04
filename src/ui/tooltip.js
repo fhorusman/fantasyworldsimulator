@@ -1,5 +1,6 @@
 // The tooltip balloon: a name and a short note for whatever the pointer rests on
 // (press and hold on a touch screen). Words come from the dictionary and the world.
+import { HERO_TRAITS } from '../sim/herotraits.js';
 import { STATUS, statusOf } from '../sim/wonders.js';
 import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
 const KINDS_LABEL = { bandit: 'Bandit camp', pirate: 'Pirate haven', company: 'Mercenary company' };
@@ -51,7 +52,7 @@ export function describeItem(sim, item) {
     case 'event': { const e = sim.events[item.id]; return note(e.title, clip(e.text), `Year ${e.year} · ${CATS[e.cat].label}`); }
     case 'sovereign': { const f = sim.demon?.sovereign?.id === item.id ? sim.demon.sovereign : sim.demon?.reigns.find((r) => r.id === item.id); return f ? note(`${f.name} ${f.by}`, f.died != null ? `${f.title}, slain in year ${f.died}.` : `${f.title} of might ${num(f.power)}. It corrupts rulers and feeds on the people of its dominions, and only a blessed hero can kill it.`, 'The demon sovereign') : null; }
     case 'camp': { const S = sim.demon?.sovereign, f = S?.fronts?.find((x) => x.id === item.id); return f ? note(`Host of ${f.general.name}`, `${f.state === 'marching' ? 'Marching on' : 'Camped before'} ${sim.realms[f.realm].name}, ${num(strength(f.army))} strong.`, 'Demon sovereign') : note('Camp', 'Struck.'); }
-    case 'hero': { const h = sim.demon?.heroes[item.id]; const c = h && sim.chars[h.ch]; return h ? note(c.name, h.status === 'rising' ? `A hero marked by ${sim.gods[h.god].name}, still on the road.` : clip(h.epic || ''), `Hero · called in year ${h.called}`) : null; }
+    case 'hero': { const h = sim.demon?.heroes[item.id]; const c = h && sim.chars[h.ch]; return h ? note(c.name, h.status === 'rising' ? `A hero marked by ${sim.gods[h.god].name}, still on the road.${h.traits?.length ? ` Called ${h.traits.map((t) => HERO_TRAITS[t.key].label.toLowerCase()).join(', ')}.` : ''}` : clip(h.epic || ''), `Hero · called in year ${h.called}`) : null; }
     case 'beast': { const b = sim.beasts[item.id]; return note(b.name, b.alive ? `A ${NATURES[b.nature].label.toLowerCase()} of might ${num(b.power)}${b.rampage ? ', on a rampage' : ''}. It raids lands within ${num(b.radius * CELL)} km of its lair.` : `Slain by ${b.slainBy || 'persons unknown'}${b.rebirth ? '. It will return.' : '.'}`, b.label); }
     case 'den': { const d = sim.dens[item.id]; return note(d.species.name, d.alive ? `${num(d.pop)} creatures on land that feeds ${num(d.cap)}.${d.pop > d.cap * 1.15 ? ' Overcrowded: a stampede threatens.' : ''}` : 'Wiped out.', `Monster den · ${d.name}`); }
     case 'poi': { const p = feat.pois.find((q) => q.id === item.id); return note(p.name, clip(p.desc), BY_ID.get(`poi-${p.type}`)?.term || cap(p.type.replace(/_/g, ' '))); }

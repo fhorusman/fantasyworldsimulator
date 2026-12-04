@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.19.4)
+# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.20)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -1307,3 +1307,10 @@ New beast kinds, read as search excerpts. The other kinds come from general know
 - Done in stage 18: several heroes, natures, beliefs, errands, fame helping to gain backing, roads. Backing is still by realms,
   not by people.
 - Open: no hero card choice by the viewer is decided yet for tragedy cards (proposal: automatic, so a seed keeps one history).
+
+## State after stage 20 (v1.20): tragedy cards and hero traits
+- `src/sim/herotraits.js` (traits as data), `src/sim/trials.js` (`CARDS`, `omen`, `play`, yearly `year`).
+  Hero fields: `traits`, `trials`, `omens`, `strain`, `healed`. Cards resolve by themselves.
+- Checked by `test/demon.mjs` (default seeds pass). On seeds 7,1,2 no scar was healed: healing is uncommon.
+- Stage 21 (endings, succession by corruption) can read `h.traits`, `h.trials`, `h.harem`, and `c.demon` of spared generals
+  (cleared on liberation; the `trial` record with card `face` names them).

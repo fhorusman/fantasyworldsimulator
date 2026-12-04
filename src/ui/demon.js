@@ -5,12 +5,13 @@ import { fullName } from '../sim/realms.js';
 import { REBIRTH } from '../sim/demon.js';
 import { NATURES, BELIEFS } from '../sim/heroes.js';
 import { withHero, STATES, pairOf } from '../sim/company.js';
+import { OUTCOMES } from '../sim/summit.js';
 import { nameOf, powOf, strength } from '../sim/legion.js';
 import { esc, num, link, rows, img, meter, table } from './html.js';
 
 const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.demon.color });
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast', shared: 'Victory, in the party of another' };
+export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes' };
 
 export const sovereignOf = (sim, id) => {
   const D = sim.demon;
@@ -62,6 +63,8 @@ export function heroCard(sim, id) {
       ['Deeds', num(h.feats.length)],
       ['Fled the throne', h.retreats ? `${h.retreats} time${h.retreats === 1 ? '' : 's'} <small>knows ${h.weakness} weakness${h.weakness === 1 ? '' : 'es'} of the enemy</small>` : ''],
       ['Party', partyOf(sim, h)],
+      ['Sworn with', h.status === 'rising' && sim.demon.oath?.until >= sim.year && sim.demon.oath.ids.includes(h.id) ? listOf(sim.demon.oath.ids.filter((i) => i !== h.id && sim.demon.heroes[i].status === 'rising').map((i) => heroLink(sim, sim.demon.heroes[i]))) : ''],
+      ['Summits', (sim.demon.summits || []).filter((m) => m.heroes.includes(h.id)).map((m) => link('event', m.event, `Year ${m.year}: ${OUTCOMES[m.kind].toLowerCase()}`)).join(', ')],
       ['Outcome', h.status === 'rising' ? 'Still on the road' : esc(END[h.end] || h.end)],
     ])
     + companyList(sim, h)

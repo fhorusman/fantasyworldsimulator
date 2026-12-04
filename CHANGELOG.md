@@ -1,5 +1,12 @@
 # Chronicle Atlas: version history
 
+## 1.19.1 (4 Dec 2026) - Heroes meet, hold summits and fight together
+- Heroes seek each other out, notice each other from further off, and more of them walk at once. First meetings are recorded.
+- Summit of heroes: all walking heroes meet; ends in a sworn alliance, a pact, a divided company or blood.
+- Shared assaults: party members, sworn heroes, friends, and sometimes rivals or strangers join the one who dares the throne.
+- Balance: no hero dares the throne before 11 years on the road; the sovereign is 20% stronger on its own ground.
+- New: `src/sim/summit.js`. History differs from 1.19.
+
 ## 1.19 (4 Dec 2026) - Companions, romance, hero relations and retreat
 - Heroes gather companions on the road (more with fame, might and a romancing nature). Each has a reason to follow, a belief,
   a bond and a grievance; they add strength, fall in battle, leave or betray.

@@ -95,6 +95,8 @@ check((T['companion-fell'] || 0) > 0 && (T.parting || 0) + (T.betrayal || 0) > 0
 check((T['heroes-friend'] || 0) > 0 && (T['heroes-rival'] || 0) > 0 && (T['heroes-party'] || 0) > 0 && (T['heroes-enemy'] || 0) > 0, `heroes befriend, rival, join and hate each other (friend ${T['heroes-friend'] || 0}, rival ${T['heroes-rival'] || 0}, party ${T['heroes-party'] || 0}, enemy ${T['heroes-enemy'] || 0}, splits ${T['party-split'] || 0})`);
 check((T.retreats || 0) > 0 && heroes.every((h) => h.retreats <= 2), `heroes flee and fight another day (${T.retreats || 0}; companion ${T['flight:companion'] || 0}, town ${T['flight:town'] || 0}, fame ${T['flight:fame'] || 0})`);
 check(heroes.filter((h) => h.status !== 'rising').every((h) => h.party == null && h.company.every((m) => m.status !== 'with')), 'a finished road leaves no one still following');
+check((T.summits || 0) > 0 && (T['summit:alliance'] || 0) > 0, `heroes hold summits (${T.summits || 0}: alliance ${T['summit:alliance'] || 0}, pact ${T['summit:pact'] || 0}, divided ${T['summit:rift'] || 0}, blood ${T['summit:blood'] || 0}, deaths ${T.summitDeaths || 0})`);
+check((T.jointAssaults || 0) > 0, `heroes assault the throne together (${T.jointAssaults || 0}; by number ${[2, 3, 4, 5].map((n) => `${n}: ${T[`assault:${n}`] || 0}`).join(', ')}; meetings ${T['hero-meeting'] || 0}, sought ${T.sought || 0})`);
 check(heroes.some((h) => h.end === 'victory' || h.end === 'victory-death') && heroes.some((h) => h.end === 'defeat'), 'heroes both win and lose');
 check(Object.keys(depthsSeen).length >= 0, 'depth outcomes counted');
 check(((T.shallow || 0) + (T.medium || 0) + (T.deep || 0)) > 0, `aftermath sorted by depth (shallow ${T.shallow || 0}, medium ${T.medium || 0}, deep ${T.deep || 0})`);

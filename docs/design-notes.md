@@ -413,3 +413,8 @@ Save/load, per-realm population charts, richer building art.
 - Parties split below regard 12 or on a rare quarrel; party members end as victors if the leader wins.
 - `test/demon.mjs` judges the nature check only with 5 or more heroes of both natures.
 - Not done: tragedy cards and traits (stage 20), endings and corrupted victor (stage 21).
+
+## v1.19.1: meetings, summits, shared assaults
+- `src/sim/summit.js`. Summit: 40% a year when 2 or more walk, 7 years apart. Mean regard 14+ alliance (oath 10 years),
+  -6+ pact (oath 5), lower divided; worst pair -35 or less may draw blood (15% death).
+- Answer chance to the throne: party or sworn 95%, friend 85%, rival or stranger 45%, enemy 8%; each adds up to 0.16 x might ratio (cap 50%).

@@ -75,8 +75,8 @@ function companyYear(sim, h, api) {
     const o = sim.chars[m.ch];
     if (!o.alive || sim.age(o) >= o.deathAge) { if (o.alive) kill(sim, o, 'old age'); part(sim, m, 'fell'); continue; }
     m.bond = Math.min(100, m.bond + (m.belief === h.belief ? 3 : 1.5));
-    m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 8)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0), 0, 100);
-    m.love = Math.min(100, m.love + (h.nature === 'romancer' ? 14 : 6) * m.spark);
+    m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 12)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0), 0, 100);
+    m.love = Math.min(100, m.love + (h.nature === 'romancer' ? 17 : 9) * m.spark);
     // more than one courted at once breeds jealousy
     if (courting > 1 && m.love > 30) m.grievance = Math.min(100, m.grievance + (h.nature === 'romancer' ? 4 : 8) * (courting - 1));
     if (!m.lover && m.love >= LOVE && m.bond >= 45 && (h.nature === 'romancer' || !sweethearts(h).length)) {
@@ -100,7 +100,7 @@ export const pairKey = (a, b) => (a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a
 export const pairOf = (D, a, b) => D.pairs?.[pairKey(a, b)] || null;
 
 // how two natures and beliefs sit together, from -3 to 3
-function accord(a, b) {
+export function accord(a, b) {
   let v = a.belief === b.belief ? (a.belief === 'glory' || a.belief === 'coin' ? -1 : 2) : 0;
   const has = (x, y) => (x.includes(a.nature) && y.includes(b.nature)) || (x.includes(b.nature) && y.includes(a.nature));
   if (has(['ruthless'], ['honour', 'idealist', 'liberator'])) v -= 3;
@@ -134,6 +134,8 @@ function leaveParty(sim, D, f, lead, p, api, why) {
   lead.events.push(id);
 }
 
+export const pairFor = (sim, D, a, b) => ((D.pairs ||= {})[pairKey(a, b)] ||= { regard: Math.round(sim.demonRng.gauss() * 12 + accord(a, b) * 4), state: 'stranger', since: sim.year, met: false });
+
 function pairsYear(sim, D, api) {
   const rng = sim.demonRng;
   const walking = D.heroes.filter((h) => h.status === 'rising');
@@ -141,10 +143,14 @@ function pairsYear(sim, D, api) {
   for (const h of walking) if (h.party != null && !leaderOf(D, h)) h.party = null;
   for (let i = 0; i < walking.length; i++) for (let j = i + 1; j < walking.length; j++) {
     const a = walking[i], b = walking[j];
-    const p = (D.pairs[pairKey(a, b)] ||= { regard: Math.round(rng.gauss() * 12 + accord(a, b) * 4), state: 'stranger', since: sim.year, met: false });
+    const p = pairFor(sim, D, a, b);
     const together = a.party === b.id || b.party === a.id || (a.party != null && a.party === b.party);
-    const near = together || dist(here(a), here(b)) < 500;
-    if (near) p.met = true;
+    const near = together || dist(here(a), here(b)) < 800;
+    if (near && !p.met) {
+      p.met = true;
+      const A = fullName(sim.chars[a.ch]), B = fullName(sim.chars[b.ch]);
+      b.events.push(record(sim, a, api, 'hero-meeting', `${A} meets ${B}`, `The roads of ${A} and ${B} crossed near ${here(a).name}. Two who carry the same sign took each other’s measure.`, [sim.chars[a.ch], sim.chars[b.ch]]));
+    }
     if (!p.met && sim.year - a.called < 6 && sim.year - b.called < 6) continue; // word has not yet passed
     p.regard = clamp(p.regard + accord(a, b) * (near ? 7 : 3) + rng.gauss() * (near ? 12 : 6), -100, 100);
     if (together) {
@@ -180,8 +186,7 @@ export const rescuer = (D, h) => D.heroes.find((o) => o !== h && o.status === 'r
 // ---- the strength a hero brings, and the way out --------------------------------------------------------
 export function strengthBonus(D, h) {
   const own = Math.min(0.1, withHero(h).reduce((n, m) => n + m.skill * (0.01 + m.bond * 0.0003), 0));
-  const party = Math.min(0.2, followers(D, h).reduce((n, f) => n + 0.08 * Math.min(1, f.might / Math.max(1, h.might)), 0));
-  return own + party;
+  return own;
 }
 
 export function fleeChance(D, h) {

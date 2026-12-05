@@ -58,7 +58,12 @@ function birth(sim, D) {
   const rng = sim.demonRng;
   const lairs = sim.beasts.filter((b) => b.alive && !b.sea);
   let x, y, cell;
-  if (lairs.length) { const b = rng.pick(lairs); x = b.x; y = b.y; cell = b.cell; } else {
+  // not on some lonely isle: its host walks, so most capitals must be within reach on foot
+  const caps = sim.aliveRealms().filter((r) => r.race !== 'undead' && r.race !== 'merfolk').map((r) => sim.capital(r)).filter(Boolean);
+  const mainland = (b) => caps.filter((c) => { const t = legion.landRoute(sim, b, c); return t && t.km < 1900; }).length >= caps.length * 0.35;
+  let seat = null;
+  for (let t = 0; t < 8 && lairs.length && !seat; t++) { const b = lairs.splice(rng.int(0, lairs.length - 1), 1)[0]; if (mainland(b)) seat = b; else if (t === 7 || !lairs.length) seat = b; }
+  if (seat) { const b = seat; x = b.x; y = b.y; cell = b.cell; } else {
     for (let t = 0; t < 400; t++) { const i = rng.int(0, N - 1); if (!isWaterBiome(sim.world.biome[i])) { cell = i; break; } }
     [x, y] = cellCenterKm(cell);
   }
@@ -109,9 +114,9 @@ function exposure(sim, D, S) {
     c.exposure = (c.exposure || 0) * (f > 0 ? 0.985 : 0.9) + f;
     r.exposure = c.exposure;
     if (f > 0.15) r.demonKnown = sim.year;
-    if (c.exposure < 3) continue;
+    if (c.exposure < 3 || sins.share(sim) >= sins.HALF) continue;
     const e = evilOf(c);
-    const p = c.exposure * 0.0035 * e.factor * (1 - 0.45 * level(r, FAITH)) * sins.sinData(S).corrupt;
+    const p = c.exposure * 0.005 * e.factor * (1 - 0.45 * level(r, FAITH)) * sins.sinData(S).corrupt;
     if (rng.chance(p)) corrupt(sim, D, S, r, c, { willing: e.bad >= 2 || (e.bad >= 1 && e.good === 0), how: 'exposure' });
   }
   // outlaw captains and fallen champions drift to the banner too
@@ -168,7 +173,7 @@ function breakRealm(sim, D, S, r, ruler, ratio, submit) {
 const API = { presence, nearestTo: (...a) => nearestTo(...a), evilOf, know, tally, breakRealm: (...a) => breakRealm(...a), liberate: (...a) => liberate(...a), sovereignFalls: (...a) => sovereignFalls(...a), succeed: (...a) => succeed(...a), depthOf: (...a) => depthOf(...a), redeemed: (...a) => redeemed(...a) };
 function sovereignYear(sim, D, S) {
   const rng = sim.demonRng;
-  S.power = clamp(S.power * 1.004 + 15, 3000, 45000);
+  S.power = clamp(S.power * 1.004 + 15 + 25 * S.dominions.length, 3000, 90000);
   S.fame += 0.02;
   sins.year(sim, D, S, API);
   exposure(sim, D, S);
@@ -209,7 +214,7 @@ function dominions(sim, D, S) {
     legion.addThralls(S, 0.03 * soldiersOf(sim, realm));
     S.power += eat * 0.004;
     realm.stability = Math.max(8, realm.stability - 2);
-    const pressure = 0.01 + 0.002 * Math.max(0, S.dominions.length - 3) + (realm.stability < 25 ? 0.025 : 0) + (dom.willing ? -0.006 : 0.004);
+    const pressure = 0.004 + (realm.stability < 25 ? 0.025 : 0) + (dom.willing ? -0.006 : 0.004);
     if (rng.chance(Math.max(0.002, pressure))) liberate(sim, D, S, realm, 'the people rose against the general', 'revolt');
   }
 }
@@ -259,7 +264,7 @@ function close(sim, D, S, hero, back = false) {
   const c = sim.chars[hero.ch];
   S.alive = false; S.died = sim.year; S.slayer = back ? null : hero.id;
   if (S.ch != null && !back) kill(sim, sim.chars[S.ch], `slain as ${S.title.toLowerCase()} by ${fullName(c)}`);
-  const reign = { id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: S.slayer, redeemed: back, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults, formerHero: S.formerHero, ch: S.ch, heirOf: S.heirOf, sin: S.sin, heir: null, castle: S.castle, trail: S.trail, guards: S.guards, known: S.known };
+  const reign = { id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: S.slayer, redeemed: back, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults, formerHero: S.formerHero, ch: S.ch, heirOf: S.heirOf, sin: S.sin, heir: null, mighty: S.mighty, peak: S.peak, victories: S.victories, castle: S.castle, trail: S.trail, guards: S.guards, known: S.known };
   D.reigns.push(reign);
   tally(sim, back ? 'sovereignsRedeemed' : 'sovereignsSlain');
   return reign;

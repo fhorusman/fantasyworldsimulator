@@ -38,6 +38,8 @@ export function sovereignCard(sim, id) {
       [s.formerHero != null ? 'Rose' : 'Born', `Year ${s.born} <small>${esc(s.seat || sim.placeName(s.cell ?? 0))}</small>`],
       ['Once the hero', s.formerHero != null ? heroLink(sim, sim.demon.heroes[s.formerHero]) : ''],
       ['Ruling sin', s.sin ? `${esc(SIN[s.sin].name)} <small>${alive && s.known == null ? 'not yet known to the world' : esc(SIN[s.sin].opening)}</small>` : ''],
+      ['Strength', s.mighty ? 'Exceptional' : ''],
+      ['World held', alive ? `${Math.round(s.share * 100)}% of settled places` : s.peak != null ? `${Math.round(s.peak * 100)}% at its height` : ''],
       ['Servants', s.sin ? esc(SIN[s.sin].servants) : ''],
       ['Guards', s.guards ? esc(s.guards.map((g) => `${g.name}${g.alive ? '' : ' (broken)'}`).join(', ')) : ''],
       ['Castle', s.castle ? link('castle', s.id, s.castle.kind) : ''],
@@ -194,7 +196,7 @@ export function demonMatters(sim) {
   for (const h of D.heroes) {
     if (h.status !== 'rising') continue;
     const c = sim.chars[h.ch];
-    out.push({ key: `hero:${h.id}`, group: 'The demon sovereign', scope: `hero:${h.id}`, title: `The road of ${fullName(c)}`, icon: SEAL('star'), status: `${h.feats.length} deed${h.feats.length === 1 ? '' : 's'} · ${withHero(h).length} companion${withHero(h).length === 1 ? '' : 's'} · might ${num(h.might)}`, ids: h.events, show: h.events[h.events.length - 1],
+    out.push({ key: `hero:${h.id}`, group: 'Heroes', scope: `hero:${h.id}`, title: `The road of ${fullName(c)}`, icon: SEAL('star'), status: `${h.feats.length} deed${h.feats.length === 1 ? '' : 's'} · ${withHero(h).length} companion${withHero(h).length === 1 ? '' : 's'} · might ${num(h.might)}`, ids: h.events, show: h.events[h.events.length - 1],
       body: `<p>${link('hero', h.id, fullName(c))} of ${link('realm', h.realm, sim.realms[h.realm].name)} walks out against the sovereign, with the blessing of ${esc(sim.gods[h.god].name)}. Nature: ${esc(NATURES[h.nature].label.toLowerCase())}. Now at ${stopName(h.road[h.road.length - 1])}.</p>` });
   }
   for (const f of sim.calamity?.fires || []) {

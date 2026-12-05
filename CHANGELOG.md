@@ -1,5 +1,14 @@
 # Chronicle Atlas: version history
 
+## 1.22.1 (5 Dec 2026) - Heroes press the war; the dark grows
+- Hero records are their own chronicle kind and journal group, apart from the demon sovereign's.
+- A Key button shows or hides the map's colour legend; phones start with it hidden.
+- Heroes attack within a few years of their calling and the sovereign is attacked at least once a decade. Early attacks
+  break guards or fail; no throne falls before year 20. Wars mostly end in 20 to 40 years; exceptional sovereigns last longer.
+- Every war won swells the host. A winning sovereign can come to hold about half the world's settled places.
+- Sovereigns are no longer born on seats from which their host cannot walk to the world.
+- History differs from 1.22.
+
 ## 1.22 (5 Dec 2026) - Seven sins, sin servants and the sovereign's castle
 - Each sovereign is ruled by one of seven sins, never the same as the last born one. The sin shapes targets, movement,
   corruption, captive fates and the opening it leaves to heroes. The world learns it only after enough witnesses.

@@ -1330,3 +1330,7 @@ New beast kinds, read as search excerpts. The other kinds come from general know
   fought where the sovereign stands, not always at the castle; the castle is a map marker, not a 3D model.
 - Next: stage 23 assassins and redemption; stage 24 demon dynasty (children 10-20, Lust 100-200, Sloth 1-2; Lust mature at 10,
   romance and marriage only from 18).
+
+## State after 1.22.1: pacing and the dark's growth
+- `test/sins.mjs` (seeds 42, 99, 5, 600 years): 13 wars of 20 to 40 years (mean 26), longest quiet between attacks 8 years,
+  peak share of settled places per sovereign 0 to 58% (4 of 13 at 47% or more). `HALF` = 0.44 stops new wars.

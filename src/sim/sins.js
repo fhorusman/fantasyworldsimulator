@@ -7,6 +7,8 @@ import { soldiersOf } from './war.js';
 import { landRoute } from './legion.js';
 
 export const WAR_MIN = 20, WAR_MAX = 50; // no sovereign falls sooner; by the last year an alliance of the whole world ends it
+export const HALF = 0.44;              // no new war starts past this, so with those under way a sovereign ends near half; the most of the world's settled places one sovereign can hold
+export const DECADE = 8;               // no longer than this between attacks on the sovereign
 export const GUARDS = 3;                 // named servants that stand between a hero and the throne
 
 export const SIN = {
@@ -30,6 +32,9 @@ export function setup(sim, D, S, old = null) {
   if (!S.sin) { S.sin = rng.pick(KEYS.filter((k) => k !== D.lastSin)); }
   D.lastSin = S.sin;
   const k = SIN[S.sin];
+  S.mighty = rng.chance(0.14); // about one in seven is exceptionally strong: only these tend to see a war near its limit
+  S.lastAttack = sim.year; S.victories = 0; S.share = 0; S.peak = 0;
+  if (S.mighty) S.power *= 1.3;
   S.known = null; S.wounds = 0; S.trail = [{ year: sim.year, x: S.x, y: S.y, cell: S.cell, name: sim.placeName(S.cell), feats: [], path: null }];
   const used = new Set();
   S.guards = Array.from({ length: GUARDS }, () => { const n = rng.pick(SERVANT_NAMES.filter((x) => !used.has(x))); used.add(n); return { name: n, alive: true, down: null }; });
@@ -109,11 +114,23 @@ function servants(sim, S) {
   const have = (S.reserve[k.servant] || 0) * k.pow;
   if (have < cap) S.reserve[k.servant] = (S.reserve[k.servant] || 0) + Math.min(cap - have, S.power * 0.015) / k.pow;
   // a fallen guard is replaced only slowly
-  const gone = S.guards.find((g) => !g.alive && sim.year - g.down >= 12);
+  const gone = S.guards.find((g) => !g.alive && sim.year - g.down >= (S.mighty ? 9 : 40));
   if (gone && S.cell === S.castle.cell) { gone.alive = true; gone.down = null; }
 }
 
+// the part of the world's settled places that answers to the sovereign
+export function share(sim) {
+  let all = 0, held = 0;
+  for (const r of sim.aliveRealms()) {
+    if (r.race === 'undead' || r.race === 'merfolk') continue;
+    const n = sim.placesOf(r).length;
+    all += n; if (r.dominion) held += n;
+  }
+  return all ? held / all : 0;
+}
+
 export function year(sim, D, S, api) {
+  S.share = share(sim); S.peak = Math.max(S.peak, S.share);
   build(sim, S, api); servants(sim, S); learn(sim, S, api); move(sim, S, api);
 }
 

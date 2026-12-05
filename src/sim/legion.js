@@ -14,7 +14,7 @@ import { summon, mageName } from './mages.js';
 import { fullName, kill } from './realms.js';
 import { destroy } from './settlements.js';
 import { startRampage } from './apex.js';
-import { sinData, worth } from './sins.js';
+import { sinData, worth, share, HALF } from './sins.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -85,7 +85,7 @@ function muster(sim, S, api) {
     const lent = Math.min(need - take, m.beasts.reduce((t, b) => t + b.power * 0.5, 0) * 0.14);
     if (lent > 0) addTo(S.reserve, 'brood', lent / powOf('brood'));
   }
-  addTo(S.reserve, 'brood', 20); // what the dark itself breeds
+  addTo(S.reserve, 'brood', 20 + 35 * S.victories + 45 * S.dominions.length); // the dark breeds faster with every war won
   return m;
 }
 
@@ -200,18 +200,18 @@ const compTable = (title, comp, before = null) => ({
 
 function launch(sim, D, S, api) {
   const rng = sim.demonRng;
-  const maxFronts = clamp(1 + Math.floor(S.power / 5000) + (S.dominions.length >= 2 ? 1 : 0) + sinData(S).front, 1, 4);
+  const maxFronts = clamp(1 + Math.floor(S.power / 5000) + (S.dominions.length >= 2 ? 1 : 0) + sinData(S).front + Math.floor(S.dominions.length / 4), 1, 7);
   if (S.fronts.length >= maxFronts) return;
   const reserveStr = strength(S.reserve);
-  // an empire that has grown wide is slow to open new wars
-  if (reserveStr < S.power * 0.12 || !rng.chance(0.5 / (1 + 0.18 * S.dominions.length) * (S.wounds ? 0.4 : 1))) return;
+  // no new war once half the world is held
+  if (share(sim) >= HALF || reserveStr < S.power * 0.12 || !rng.chance(0.95 * (S.wounds ? 0.4 : 1))) return;
   const pts = api.presence(sim, S), taken = new Set(S.fronts.map((f) => f.realm));
   const cands = [];
   for (const r of sim.aliveRealms()) {
     if (r.dominion || r.race === 'undead' || r.race === 'merfolk' || taken.has(r.id)) continue;
     let best = 1e9, at = null, from = null;
     for (const s of sim.placesOf(r)) for (const p of pts) { const d = dist(s, p); if (d < best) { best = d; at = s; from = p; } }
-    if (!at || best > 700) continue;
+    if (!at || best > 700 + 90 * S.dominions.length) continue;
     const def = Math.max(120, soldiersOf(sim, r)) * (1 + 0.12 * (at.walls || 0));
     const odds = (reserveStr * 0.6) / def;
     if (odds >= 0.3) cands.push({ r, d: best, s: at, from, odds }); // hopeless fights are not started; weaker prey is likelier
@@ -225,7 +225,7 @@ function launch(sim, D, S, api) {
   S.assaults++; api.tally(sim, 'assaults');
   if (ruler && e.factor >= 1.3 && reserveStr / def0 >= 1.5) { api.breakRealm(sim, D, S, r, ruler, 1, true); return; }
   const route = landRoute(sim, T.from, T.s);
-  if (!route || route.km > 1900) return;
+  if (!route || route.km > 1900 + 120 * S.dominions.length) return;
   const origin = T.from.realm != null ? sim.capital(sim.realms[T.from.realm]) : null;
   const road = origin ? roadRoute(sim, r, origin, T.s) : null;
   if (road && road.days < route.days) { route.days = road.days; route.how = road.how; }
@@ -284,6 +284,11 @@ function feed(sim, S, f, api) {
 
 function endFront(sim, S, f, how, text) {
   const r = sim.realms[f.realm];
+  if (how === 'won') {
+    // the beaten swell the host
+    S.victories++; S.power = Math.min(90000, S.power + 900);
+    addTo(S.reserve, 'thrall', 600 + 0.3 * f.killed ** 0.8);
+  }
   for (const [k, n] of Object.entries(f.army)) addTo(S.reserve, k, n);
   S.fronts = S.fronts.filter((x) => x !== f);
   const id = sim.log({
@@ -320,7 +325,7 @@ function fight(sim, D, S, f, api) {
   }
   const fed = f.starved ? 0.85 : 1;
   const dread = 1 + 0.006 * Math.min(30, S.fame);
-  const pA = A * (1 + f.general.martial * 0.5) * fed * dread * (f.rage || 1) * Math.exp(rng.gauss() * 0.2);
+  const pA = A * (1 + f.general.martial * 0.5) * (1 + 0.05 * Math.min(12, S.victories + S.dominions.length)) * fed * dread * (f.rage || 1) * Math.exp(rng.gauss() * 0.2);
   const q0 = RACES[r.race].q || 1;
   const pD = (nD * q0 + allies.reduce((t, a) => t + a.n * (RACES[a.r.race].q || 1), 0)) * (1 + gD.martial * 0.55) * defMod * Math.exp(rng.gauss() * 0.2);
   const ratio = pA / pD, win = ratio > 1;
@@ -387,6 +392,7 @@ function fight(sim, D, S, f, api) {
 
 function frontYear(sim, D, S, f, api) {
   const rng = sim.demonRng, r = sim.realms[f.realm];
+  if (share(sim) >= HALF) { endFront(sim, S, f, 'lost', `${S.name} holds half the world, and called the host of ${f.general.name} home to guard it.`); return; }
   if (!r?.alive || r.dominion) { endFront(sim, S, f, 'lost', 'The realm it marched on was no longer there to take.'); return; }
   // reinforcement from the reserve
   if (strength(f.army) < f.want * 0.7 && strength(S.reserve) > 0) {
@@ -445,6 +451,7 @@ export function year(sim, D, S, api) {
   sync(S);
   const m = muster(sim, S, api);
   launch(sim, D, S, api);
+  if (S.victories >= 1 || S.mighty || sim.year - S.born < 12) launch(sim, D, S, api); // a rising host opens wars faster
   for (const f of [...S.fronts]) if (S.fronts.includes(f)) frontYear(sim, D, S, f, api);
   sendBeasts(sim, D, S, m, api);
   const cap = S.power * 1.4;

@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 4 Dec 2026, version 1.20)
+# Chronicle Atlas: enhancement roadmap (updated 5 Dec 2026, version 1.24)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -49,7 +49,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 21 | Hero endings, epilogues, succession by corruption, the world's reaction | 20 | 1.21 | Done |
 | 22 | Seven sins, sovereign movement, sin servants, castle | 21 | 1.22 | Done |
 | 23 | Assassins and redemption | 22 | 1.23 | Done |
-| 24 | Demon dynasty and its aftermath | 23 | 1.24 | To do |
+| 24 | Demon dynasty and its aftermath | 23 | 1.24 | Done |
 
 Version 1.0 was the first release.
 
@@ -1344,3 +1344,11 @@ New beast kinds, read as search excerpts. The other kinds come from general know
 - Open: murders are very rare; escaped assassins do not try again; no map marker for attempts (the record has a place).
 - Next: stage 24 demon dynasty (children 10-20, Lust 100-200, Sloth 1-2; Lust mature at 10, romance and marriage only from 18).
 - 1.23.1: odds raised; 8 worlds of 600 years: 12 heroes killed in 114 attempts (10.5%), 39 wars of 20 to 50 years (mean 26).
+
+## State after stage 24
+Built in v1.24 (`src/sim/dynasty.js`). Design notes in `docs/design-notes.md`.
+- Measured (`test/dynasty.mjs`, 6 worlds of 600 years): 26 wars, mean 27 years, all with children; 33 named princes and
+  princesses; 9 children in disguise (1 murder, 2 turned, 1 unmasked); 11 realms founded by the children; no death from guilt in that run.
+- Balance, 5 worlds of 500 years: wars 399, living realms 26, settlements 416, population 3.84M.
+- `test/assassins.mjs` on its default 3 seeds fails "rarely saved" (0 of 27 saved); on seeds 3,4,8,9,10,12 all pass (6 of 46).
+- Open: realms founded by the children may be too common (about 4 wars in 10); their lasting was not measured.

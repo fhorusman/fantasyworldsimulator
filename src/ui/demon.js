@@ -20,6 +20,8 @@ const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')}
 export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast', assassinated: 'Murdered by an assassin', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes', backstab: 'Victory, then betrayal', captured: 'Taken alive by the sovereign', succession: 'Became the next sovereign' };
 const STANDING = { rising: 'Hero of the gods', fallen: 'Fallen hero', captive: 'Captive hero', sovereign: 'Hero turned sovereign', redeemed: 'Hero brought back' };
 
+const personLink = (sim, id) => link('person', id, fullName(sim.chars[id]));
+
 export const sovereignOf = (sim, id) => {
   const D = sim.demon;
   if (D?.sovereign && D.sovereign.id === +id) return { s: D.sovereign, alive: true };
@@ -52,6 +54,10 @@ export function sovereignCard(sim, id) {
       ['Fame', num(s.fame)],
       ['Dominions', alive ? (doms.length ? listOf(doms.map((r) => link('realm', r.id, r.name))) : 'None yet') : `${s.dominions ?? 0} at the end`],
       ['Generals', alive ? (gens.length ? esc(listOf(gens.slice(0, 6).map((c) => fullName(c)))) : '') : ''],
+      ['Consorts', s.family?.consorts ? `${s.family.consorts}${s.family.spouses.length ? ` <small>${s.family.spouses.map((p) => personLink(sim, p.ch)).join(', ')}</small>` : ''}` : ''],
+      ['Children', s.family?.born ? `${s.family.born} <small>${s.family.grown} grown${s.sin === 'lust' ? `, ${s.family.ready} fit for war duty` : ''}</small>` : ''],
+      ['Princes and princesses', s.family?.children.length ? s.family.children.map((i) => `${personLink(sim, i)}${sim.chars[i].alive ? '' : ' <small>dead</small>'}`).join(', ') : ''],
+      ['Young at the fall', s.family?.after?.young ? `${s.family.after.young} <small>${s.family.after.hidden} hidden, ${s.family.after.fostered} fostered, ${s.family.after.shunned} shunned</small>` : ''],
       ['Assassins', s.sin && s.knives ? `${s.knives} sent <small>${esc(METHODS[s.sin].label.toLowerCase())}</small>` : ''],
       ['Fronts', alive && s.fronts?.length ? listOf(s.fronts.map((f) => `${link('camp', f.id, f.general.name)} <small>against ${esc(sim.realms[f.realm].name)}</small>`)) : alive ? 'None at the moment' : ''],
       ['In reserve', alive && s.reserve ? esc(compLine(s.reserve)) : ''],
@@ -102,7 +108,7 @@ export function heroCard(sim, id) {
     + (h.epic ? `<h4>The epic</h4><p>${esc(h.epic)}</p>` : '');
 }
 
-const sovLink = (sim, id) => { const f = sovereignOf(sim, id); return f ? link('sovereign', id, `${f.s.name} ${f.s.by}`) : ''; };
+export const sovLink = (sim, id) => { const f = sovereignOf(sim, id); return f ? link('sovereign', id, `${f.s.name} ${f.s.by}`) : ''; };
 
 const heroLink = (sim, h) => link('hero', h.id, fullName(sim.chars[h.ch]));
 

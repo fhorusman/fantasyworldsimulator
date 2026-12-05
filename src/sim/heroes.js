@@ -10,6 +10,7 @@ import { huntBy } from './monsters.js';
 import * as assassins from './assassins.js';
 import * as legion from './legion.js';
 import * as sins from './sins.js';
+import * as dynasty from './dynasty.js';
 import * as company from './company.js';
 import * as meet from './summit.js';
 import * as trials from './trials.js';
@@ -660,6 +661,9 @@ export function year(sim, D, api) {
   // the sovereign's knives
   const marked = assassins.year(sim, D, api);
   if (marked) murdered(sim, D, D.sovereign, marked, api);
+  // the sovereign's family
+  const betrayed = dynasty.year(sim, D, api);
+  if (betrayed) murdered(sim, D, D.sovereign, betrayed, api);
   // if a decade is about to pass in quiet, whoever is on the road goes now, resting or not
   const T = D.sovereign;
   if (T && sim.year - T.lastAttack >= sins.DECADE) {

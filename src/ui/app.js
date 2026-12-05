@@ -200,6 +200,7 @@ function openSide(v) {
 function openLayers(v) {
   layersOpen = v;
   $('layers').hidden = !v;
+  $('legendbtn').addEventListener('click', toggleLegend);
   $('layerbtn').setAttribute('aria-pressed', String(v));
   if (v && window.innerWidth <= 820 && sideOpen) openSide(false);
   layout();
@@ -241,6 +242,13 @@ function back() {
 }
 
 // ---- map key & layers ---------------------------------------------------------
+// the colour legend can be put away; phones start without it
+let legendOn = (() => { try { const v = localStorage.getItem('fws-legend'); if (v != null) return v === '1'; } catch { /* no storage */ } return window.innerWidth > 820; })();
+function toggleLegend() {
+  legendOn = !legendOn;
+  try { localStorage.setItem('fws-legend', legendOn ? '1' : '0'); } catch { /* kept for this visit only */ }
+  renderKey();
+}
 function renderKey() {
   if (!sim) return;
   const key = $('key'), mode = map.opts.mode;
@@ -260,7 +268,10 @@ function renderKey() {
   else if (mode === 'craft') html = `${list('Technology, faith and magic', CORNERS.map((c, k) => [CORNER_COLORS[k], c]))}<div class="ends"><span>Blended by each realm’s focus; pale where little is mastered.</span></div>`;
   else if (mode === 'population') html = grad('Population density', '#f2e69e,#f5a140,#c73352,#4d0d6b', 'Sparse', 'Crowded');
   key.innerHTML = html;
-  key.hidden = !html;
+  key.hidden = !html || !legendOn;
+  const b = $('legendbtn');
+  b.hidden = !html;
+  b.setAttribute('aria-pressed', String(legendOn));
 }
 
 function renderLayers() {
@@ -287,7 +298,9 @@ function layout() {
   const left = !narrow && layersOpen ? 290 : 0;
   $('zoom').style.right = `${right + 10}px`;
   $('zoom').style.bottom = `${bottom + 14}px`;
-  $('key').style.right = `${right + 56}px`;
+  $('legendbtn').style.right = `${right + 10}px`;
+  $('legendbtn').style.bottom = `${bottom + 150}px`;
+  $('key').style.right = `${right + 70}px`;
   $('key').style.bottom = `${bottom + 14}px`;
   $('toast').style.left = `${left + (window.innerWidth - left - right) / 2}px`;
   $('toast').style.top = `${barH + 10}px`;

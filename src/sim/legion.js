@@ -14,13 +14,19 @@ import { summon, mageName } from './mages.js';
 import { fullName, kill } from './realms.js';
 import { destroy } from './settlements.js';
 import { startRampage } from './apex.js';
+import { sinData, worth, share, HALF } from './sins.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const REACH = 650, PULL = 0.9, SEASON = 270, KM_DAY = 22;
 
 // ---- kinds of creature -------------------------------------------------------------------------------------
-const OWN = { brood: { name: 'Dark-born', pow: 1.3 }, thrall: { name: 'Thralls', pow: 1 } };
+const OWN = {
+  brood: { name: 'Dark-born', pow: 1.3 }, thrall: { name: 'Thralls', pow: 1 },
+  // the servants of the sins (src/sim/sins.js)
+  ifrit: { name: 'Ifrits', pow: 2.6 }, sleeper: { name: 'Sleeping demons', pow: 3 }, incubus: { name: 'Succubi and incubi', pow: 1.8 }, leviathan: { name: 'Leviathans', pow: 3.2 },
+  warbehemoth: { name: 'War behemoths', pow: 3.4 }, wendigo: { name: 'Wendigos', pow: 2.4 }, taotie: { name: 'Taotie', pow: 2.8 },
+};
 export const powOf = (k) => OWN[k]?.pow ?? SPECIES[k]?.pow ?? 1;
 export const nameOf = (k) => OWN[k]?.name ?? SPECIES[k]?.name ?? k;
 export const strength = (comp) => Object.entries(comp).reduce((t, [k, n]) => t + n * powOf(k), 0);
@@ -79,13 +85,13 @@ function muster(sim, S, api) {
     const lent = Math.min(need - take, m.beasts.reduce((t, b) => t + b.power * 0.5, 0) * 0.14);
     if (lent > 0) addTo(S.reserve, 'brood', lent / powOf('brood'));
   }
-  addTo(S.reserve, 'brood', 20); // what the dark itself breeds
+  addTo(S.reserve, 'brood', 20 + 35 * S.victories + 45 * S.dominions.length); // the dark breeds faster with every war won
   return m;
 }
 
 // ---- roads and paths ---------------------------------------------------------------------------------------
 // the host walks any land; where the target realm has a road network it may use that when it is faster
-function landRoute(sim, a, b) {
+export function landRoute(sim, a, b) {
   const from = a.cell ?? (Math.floor(a.y / CELL) * GW + Math.floor(a.x / CELL)), to = b.cell ?? (Math.floor(b.y / CELL) * GW + Math.floor(b.x / CELL));
   const land = (i) => !isWaterBiome(sim.world.biome[i]);
   if (!land(from) || !land(to)) return null;
@@ -130,6 +136,9 @@ const WARLORD = ['Gruk', 'Mazog', 'Throg', 'Skarn', 'Vorg', 'Ulmak', 'Drazh', 'N
 const EPI = ['the Gorger', 'the Pale', 'Bonegrinder', 'the Burner', 'Skullsplitter', 'the Unfed', 'Rotjaw', 'the Black Tide', 'Ironhide', 'the Hollow'];
 function pickGeneral(sim, S, rng) {
   const busy = new Set(S.fronts.map((f) => f.general.char).filter((x) => x != null));
+  const led = new Set(S.fronts.map((f) => f.general.name));
+  const guard = S.guards.find((g) => g.alive && !led.has(`${g.name} of the ${sinData(S).servants}`));
+  if (guard && rng.chance(0.3)) return { char: null, name: `${guard.name} of the ${sinData(S).servants}`, martial: clamp(rng.range(0.6, 0.9), 0, 1), servant: true };
   const free = S.generals.map((id) => sim.chars[id]).filter((c) => c?.alive && !busy.has(c.id) && !c.captive);
   if (free.length && rng.chance(0.65)) { const c = free.sort((a, b) => b.martial - a.martial)[0]; return { char: c.id, name: fullName(c), martial: c.martial }; }
   return { char: null, name: `${rng.pick(WARLORD)} ${rng.pick(EPI)}`, martial: clamp(rng.range(0.35, 0.85), 0, 1), warlord: true };
@@ -191,23 +200,24 @@ const compTable = (title, comp, before = null) => ({
 
 function launch(sim, D, S, api) {
   const rng = sim.demonRng;
-  const maxFronts = clamp(1 + Math.floor(S.power / 5000) + (S.dominions.length >= 2 ? 1 : 0), 1, 4);
+  const maxFronts = clamp(1 + Math.floor(S.power / 5000) + (S.dominions.length >= 2 ? 1 : 0) + sinData(S).front + Math.floor(S.dominions.length / 4), 1, 7);
   if (S.fronts.length >= maxFronts) return;
   const reserveStr = strength(S.reserve);
-  if (reserveStr < S.power * 0.12 || !rng.chance(0.5)) return;
+  // no new war once half the world is held
+  if (share(sim) >= HALF || reserveStr < S.power * 0.12 || !rng.chance(0.95 * (S.wounds ? 0.4 : 1))) return;
   const pts = api.presence(sim, S), taken = new Set(S.fronts.map((f) => f.realm));
   const cands = [];
   for (const r of sim.aliveRealms()) {
     if (r.dominion || r.race === 'undead' || r.race === 'merfolk' || taken.has(r.id)) continue;
     let best = 1e9, at = null, from = null;
     for (const s of sim.placesOf(r)) for (const p of pts) { const d = dist(s, p); if (d < best) { best = d; at = s; from = p; } }
-    if (!at || best > 700) continue;
+    if (!at || best > 700 + 90 * S.dominions.length) continue;
     const def = Math.max(120, soldiersOf(sim, r)) * (1 + 0.12 * (at.walls || 0));
     const odds = (reserveStr * 0.6) / def;
     if (odds >= 0.3) cands.push({ r, d: best, s: at, from, odds }); // hopeless fights are not started; weaker prey is likelier
   }
   if (!cands.length) return;
-  const T = rng.weighted(cands, (c) => clamp(c.odds, 0.3, 2) / (c.d + 80));
+  const T = rng.weighted(cands, (c) => clamp(c.odds, 0.3, 2) * worth(S, c.r, sim) / (c.d + 80));
   const r = T.r, ruler = sim.ruler(r);
   const def0 = Math.max(120, soldiersOf(sim, r)) * (1 + 0.12 * (T.s.walls || 0));
   const e = ruler ? api.evilOf(ruler) : { factor: 1 };
@@ -215,7 +225,7 @@ function launch(sim, D, S, api) {
   S.assaults++; api.tally(sim, 'assaults');
   if (ruler && e.factor >= 1.3 && reserveStr / def0 >= 1.5) { api.breakRealm(sim, D, S, r, ruler, 1, true); return; }
   const route = landRoute(sim, T.from, T.s);
-  if (!route || route.km > 1900) return;
+  if (!route || route.km > 1900 + 120 * S.dominions.length) return;
   const origin = T.from.realm != null ? sim.capital(sim.realms[T.from.realm]) : null;
   const road = origin ? roadRoute(sim, r, origin, T.s) : null;
   if (road && road.days < route.days) { route.days = road.days; route.how = road.how; }
@@ -274,6 +284,11 @@ function feed(sim, S, f, api) {
 
 function endFront(sim, S, f, how, text) {
   const r = sim.realms[f.realm];
+  if (how === 'won') {
+    // the beaten swell the host
+    S.victories++; S.power = Math.min(90000, S.power + 900);
+    addTo(S.reserve, 'thrall', 600 + 0.3 * f.killed ** 0.8);
+  }
   for (const [k, n] of Object.entries(f.army)) addTo(S.reserve, k, n);
   S.fronts = S.fronts.filter((x) => x !== f);
   const id = sim.log({
@@ -310,7 +325,7 @@ function fight(sim, D, S, f, api) {
   }
   const fed = f.starved ? 0.85 : 1;
   const dread = 1 + 0.006 * Math.min(30, S.fame);
-  const pA = A * (1 + f.general.martial * 0.5) * fed * dread * (f.rage || 1) * Math.exp(rng.gauss() * 0.2);
+  const pA = A * (1 + f.general.martial * 0.5) * (1 + 0.05 * Math.min(12, S.victories + S.dominions.length)) * fed * dread * (f.rage || 1) * Math.exp(rng.gauss() * 0.2);
   const q0 = RACES[r.race].q || 1;
   const pD = (nD * q0 + allies.reduce((t, a) => t + a.n * (RACES[a.r.race].q || 1), 0)) * (1 + gD.martial * 0.55) * defMod * Math.exp(rng.gauss() * 0.2);
   const ratio = pA / pD, win = ratio > 1;
@@ -377,6 +392,7 @@ function fight(sim, D, S, f, api) {
 
 function frontYear(sim, D, S, f, api) {
   const rng = sim.demonRng, r = sim.realms[f.realm];
+  if (share(sim) >= HALF) { endFront(sim, S, f, 'lost', `${S.name} holds half the world, and called the host of ${f.general.name} home to guard it.`); return; }
   if (!r?.alive || r.dominion) { endFront(sim, S, f, 'lost', 'The realm it marched on was no longer there to take.'); return; }
   // reinforcement from the reserve
   if (strength(f.army) < f.want * 0.7 && strength(S.reserve) > 0) {
@@ -435,6 +451,7 @@ export function year(sim, D, S, api) {
   sync(S);
   const m = muster(sim, S, api);
   launch(sim, D, S, api);
+  if (S.victories >= 1 || S.mighty || sim.year - S.born < 12) launch(sim, D, S, api); // a rising host opens wars faster
   for (const f of [...S.fronts]) if (S.fronts.includes(f)) frontYear(sim, D, S, f, api);
   sendBeasts(sim, D, S, m, api);
   const cap = S.power * 1.4;

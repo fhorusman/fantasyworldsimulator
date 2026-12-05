@@ -94,7 +94,7 @@ check((!enough('cautious', 'junkie') || rate('cautious', 'trained') > rate('junk
 console.log('by nature', JSON.stringify(Object.fromEntries([...new Set(heroes.map((h) => h.nature))].map((k) => { const a = heroes.filter((h) => h.nature === k); return [k, `${a.length} heroes, ${a.filter((h) => h.status === 'victor').length} won, ${(a.reduce((n, h) => n + h.road.length - 1, 0) / a.length).toFixed(1)} legs`]; }))));
 check(heroes.filter((h) => h.status !== 'rising').every((h) => h.epic && h.epic.length > 60), 'every finished hero has an epic summary');
 const mates = heroes.flatMap((h) => h.company.map((m) => ({ h, m, c: null })));
-check(mates.length > 0 && (T.companion || 0) === mates.length, `companions join heroes (${mates.length})`);
+check(mates.length > 0 && (T.companion || 0) === mates.filter(({ m }) => !m.assassin).length, `companions join heroes (${mates.length})`);
 check((T.romance || 0) > 0 && youngest >= 18, `romance occurs, only between grown people (${T.romance || 0}, youngest companion or courting hero ${youngest})`);
 check((T['companion-fell'] || 0) > 0 && (T.parting || 0) + (T.betrayal || 0) > 0, `companions fall, leave or betray (fell ${T['companion-fell'] || 0}, left ${T.parting || 0}, betrayed ${T.betrayal || 0})`);
 check((T['heroes-friend'] || 0) > 0 && (T['heroes-rival'] || 0) > 0 && (T['heroes-party'] || 0) > 0 && (T['heroes-enemy'] || 0) > 0, `heroes befriend, rival, join and hate each other (friend ${T['heroes-friend'] || 0}, rival ${T['heroes-rival'] || 0}, party ${T['heroes-party'] || 0}, enemy ${T['heroes-enemy'] || 0}, splits ${T['party-split'] || 0})`);

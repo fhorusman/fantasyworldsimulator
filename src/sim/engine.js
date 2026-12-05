@@ -30,6 +30,9 @@ import * as cohesion from './cohesion.js';
 import * as roads from './roads.js';
 import * as greatWorks from './wonders.js';
 
+// records about what heroes do are filed apart from what the sovereign does
+const HERO_SUBS = new Set(['hero-called', 'assassin', 'assassin-saved', 'assassin-after', 'hero-deed', 'hero-death', 'hero-fall', 'hero-meeting', 'hero-duel', 'heroes-friend', 'heroes-rival', 'heroes-party', 'heroes-enemy', 'party-split', 'summit', 'companion', 'companion-fell', 'parting', 'betrayal', 'sabotage', 'romance', 'heart-rivals', 'heart-split', 'sworn-hearts', 'harem', 'harem-broken', 'trial', 'redemption', 'redemption-refused', 'breaking', 'guard', 'hero-raid', 'duel', 'retreat', 'epic', 'sacrifice', 'backstab', 'hero-crowned', 'hero-freed', 'hero-captive', 'hero-captive-death']);
+
 export class Sim {
   constructor(world, feat) {
     this.world = world;
@@ -132,7 +135,7 @@ export class Sim {
   // ---- chronicle ------------------------------------------------------------
   log(e) {
     const ev = {
-      id: this.events.length, year: this.year, cat: e.cat, sub: e.sub || null, title: e.title, text: e.text,
+      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: e.title, text: e.text,
       x: e.x ?? null, y: e.y ?? null, fields: e.fields || [], tables: e.tables || [],
       causes: [...new Set((e.causes || []).filter((c) => c != null && c >= 0 && c < this.events.length))],
       effects: [], realms: [...new Set((e.realms || []).filter((r) => r != null))],

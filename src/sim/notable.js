@@ -25,6 +25,7 @@ export function notable(sim) {
     }
     if (c.companionOf != null) add(c.id, 55, 'Companion of a hero');
     if (c.demon) add(c.id, c.demon.free ? 70 : 85, c.demon.free ? 'Former general of the demon sovereign' : 'General of the demon sovereign');
+    if (c.assassin) add(c.id, 50, c.assassin.saved != null ? 'Assassin brought back from the dark' : 'Assassin of the demon sovereign');
     if (c.mage?.great) add(c.id, 75, 'Great mage');
     if (c.role === 'outlaw') add(c.id, 65, 'Outlaw leader');
     if (c.epithet) add(c.id, 40, 'Known by a nickname');

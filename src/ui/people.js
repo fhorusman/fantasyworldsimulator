@@ -67,6 +67,9 @@ export function whoIs(text, year = null, realms = null) {
 }
 const known_ = (first) => index().get(first);
 
+const gone = (e, year) => { const c = world.chars[e.id]; return year != null && c.died != null && c.died < year - 1; };
+const inRealmName = (text, at) => /\bHorde of $/.test(text.slice(0, at)); // realms are renamed, so go by the shape
+
 // plain text in, safe HTML out. Notable people become links to their biography, with a mark after the name.
 // ctx = { year, realms } says which record the text belongs to, so a shared name finds the right person.
 export function withRulers(raw, ctx = {}) {
@@ -80,6 +83,8 @@ export function withRulers(raw, ctx = {}) {
     const first = list?.find((e) => text.startsWith(e.text, hit.index) && !/[\p{L}-]/u.test(text[hit.index + e.text.length] || ''));
     if (!first) continue;
     const found = choose(list.filter((e) => e.text === first.text), ctx.year ?? null, ctx.realms ?? null);
+    // "Horde of X" long after X died is the name of a realm, not a mention of X
+    if (found.kind === 'person' && gone(found, ctx.year) && inRealmName(text, hit.index)) { words.lastIndex = hit.index + found.text.length; continue; }
     const end = hit.index + found.text.length;
     out += `${esc(text.slice(done, hit.index))}<span class="who" role="link" tabindex="0" data-go="${found.kind}:${found.id}">${esc(found.text)}</span>${sexIcon(found.female)}`;
     done = words.lastIndex = end;

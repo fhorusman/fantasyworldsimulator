@@ -1,6 +1,7 @@
 // How a hero's road ends: a bad, normal or good ending chosen from the hero's record, with the tone of the epilogue.
 // Also captivity and what becomes of captives. All numbers are tuning choices. Draws from the sovereign's random
 // stream (`sim.demonRng`).
+import { SIN } from './sins.js';
 import { clamp } from '../core/rng.js';
 import { GOVS } from './defs.js';
 import { fullName, kill, crown } from './realms.js';
@@ -12,6 +13,7 @@ export const TONES = { tragedy: 'Tragedy', irony: 'Irony', bleak: 'Bleak', comed
 const F = (label, cls, tones, what) => ({ label, cls, tones, what });
 export const FATES = {
   slain: F('Slain', 'bad', ['tragedy', 'bleak'], 'Killed by the sovereign.'),
+  murdered: F('Murdered', 'bad', ['tragedy', 'irony'], 'Killed by an assassin of the sovereign.'),
   broken: F('Beaten and let go', 'bad', ['bleak', 'irony'], 'Beaten by the sovereign and sent home as a warning.'),
   corrupted: F('Corrupted', 'bad', ['tragedy', 'irony'], 'Lost to the dark before the war was won.'),
   succeeded: F('Became the sovereign', 'bad', ['tragedy', 'irony'], 'Won the last fight and was taken by what was left of the enemy.'),
@@ -49,6 +51,7 @@ function set(sim, h, api, key, text, tone = null) {
 }
 
 const QUIET = {
+  assassinated: ['murdered', (n) => `${n} never saw the throne; the throne saw ${n} first.`],
   faded: ['unfulfilled', (n) => `${n} never stood at the throne with the matter settled.`],
   fallen: ['corrupted', (n) => `${n} is remembered in two ways, and the later one is louder.`],
   beast: ['beast', (n) => `The sovereign never had to lift a hand against ${n}.`],
@@ -148,7 +151,7 @@ const TOLD = {
 // a beaten hero taken alive: some die of it, some wait for the sovereign to fall
 export function capture(sim, S, h, api) {
   const rng = sim.demonRng, c = sim.chars[h.ch], n = nameOf(sim, h);
-  const key = rng.weighted(CAPTIVE, (k) => ({ enslaved: 3, tortured: 2, trophy: 1.5, devoured: 1.5, crystal: 2 }[k]));
+  const key = rng.weighted(CAPTIVE, (k) => ({ enslaved: 3, tortured: 2, trophy: 1.5, devoured: 1.5, crystal: 2 }[k]) * (SIN[S.sin]?.fate === k ? 4 : 1));
   const text = TOLD[key](n, `${S.name} ${S.by}`);
   if (!LIVING.includes(key)) kill(sim, c, key === 'devoured' ? `devoured by the host of ${S.name}` : `tortured to death by ${S.name}`);
   set(sim, h, api, key, text);

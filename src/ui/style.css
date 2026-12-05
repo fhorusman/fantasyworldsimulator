@@ -120,6 +120,7 @@ figure { margin: 0; }
 
 /* floating bits */
 #key { position: absolute; z-index: 3; border-radius: 8px; padding: 7px 10px; font-size: 12px; max-width: 220px; max-height: 38vh; overflow: auto; }
+#legendbtn { position: absolute; z-index: 3; }
 #key b { display: block; margin-bottom: 3px; }
 #key div { display: flex; align-items: center; line-height: 1.5; }
 #key .grad { height: 10px; width: 170px; border-radius: 3px; }
@@ -149,7 +150,7 @@ figure { margin: 0; }
   #year { min-width: 66px; font-size: 13px; }
   #side { left: 0; width: auto; height: 48%; border-width: 2px 0 0; padding-bottom: env(safe-area-inset-bottom); }
   #layers { right: 10px; width: auto; }
-  #key { display: none; }
+  #key { max-width: 170px; }
 }
 @media (min-width: 821px) { #seedtoggle { display: none; } }
 

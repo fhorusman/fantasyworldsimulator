@@ -280,6 +280,7 @@ function journal(sim, st) {
     ${group('Outlaws and hired swords', all.filter((m) => m.group === 'Outlaws and hired swords' && !st.pins.has(m.key)))}
     ${group('Great beasts', all.filter((m) => m.group === 'Great beasts' && !st.pins.has(m.key)))}
     ${group('The demon sovereign', all.filter((m) => m.group === 'The demon sovereign' && !st.pins.has(m.key)))}
+    ${group('Heroes', all.filter((m) => m.group === 'Heroes' && !st.pins.has(m.key)))}
     ${group('Frontiers', all.filter((m) => m.group === 'Frontiers' && !st.pins.has(m.key)))}
     ${group('Joining the realm', all.filter((m) => m.group === 'Joining the realm' && !st.pins.has(m.key)))}
     ${group('Courts', all.filter((m) => m.group === 'Courts' && !st.pins.has(m.key)))}

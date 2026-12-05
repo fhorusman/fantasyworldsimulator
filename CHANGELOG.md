@@ -1,5 +1,40 @@
 # Chronicle Atlas: version history
 
+## 1.23.1 (5 Dec 2026) - Deadlier assassins
+- About 1 attempt in 10 now kills the hero (was under 1 in 25). Heroes stop fewer attempts, and an attempt that gets
+  through is likelier to kill. History differs from 1.23.
+- Fix: a realm named after a long-dead person ("Horde of ...") no longer links to that person in later records.
+
+## 1.23 (5 Dec 2026) - Assassins and redemption
+- A sovereign that has heard of a hero (fame 3 or more; news takes longer from far away) can send an assassin: a
+  corrupted person or one of its sin servants. At most one attempt every few years.
+- The sin sets the method: open challenger, sleep-bringer, seducer, resentful double, war band, hired blade, poisoner.
+- An attempt can kill the hero, cost a companion, buy one, wound the hero, or fail.
+- A corrupted assassin who is stopped is rarely saved. The saved one joins the hero, goes home, hides, atones in a
+  temple or turns bandit, and what became of them is told some years later.
+- Hero, sovereign and person cards, dictionary and a new "Murdered" ending.
+- Fix: a hero who takes the throne no longer keeps a host larger than the new might allows.
+- New: `src/sim/assassins.js`, `test/assassins.mjs`. History differs from 1.22.1.
+
+## 1.22.1 (5 Dec 2026) - Heroes press the war; the dark grows
+- Hero records are their own chronicle kind and journal group, apart from the demon sovereign's.
+- A Key button shows or hides the map's colour legend; phones start with it hidden.
+- Heroes attack within a few years of their calling and the sovereign is attacked at least once a decade. Early attacks
+  break guards or fail; no throne falls before year 20. Wars mostly end in 20 to 40 years; exceptional sovereigns last longer.
+- Every war won swells the host. A winning sovereign can come to hold about half the world's settled places.
+- Sovereigns are no longer born on seats from which their host cannot walk to the world.
+- History differs from 1.22.
+
+## 1.22 (5 Dec 2026) - Seven sins, sin servants and the sovereign's castle
+- Each sovereign is ruled by one of seven sins, never the same as the last born one. The sin shapes targets, movement,
+  corruption, captive fates and the opening it leaves to heroes. The world learns it only after enough witnesses.
+- Sovereigns move and leave a trail; a wounded one withdraws to its castle.
+- Sin servants fill the host, can lead fronts, and three named ones guard the throne.
+- The sovereign builds a headquarters castle; it stays as a ruin, and a risen hero inherits it.
+- Wars last 20 to 50 years. A hero without allies and backing always fails. In year 50 a last alliance ends the war.
+- Wider empires open fewer wars and face more revolts.
+- New: `src/sim/sins.js`, `test/sins.mjs`. History differs from 1.21.
+
 ## 1.21 (5 Dec 2026) - Endings and succession by corruption
 - Every finished hero now has an ending (bad, normal or good) told in a tone, chosen from the hero's record.
 - Beaten heroes may be taken alive: tortured, devoured, enslaved, kept as a trophy or sealed in crystal. The living may

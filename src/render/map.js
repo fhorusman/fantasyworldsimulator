@@ -115,6 +115,10 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
     let selectedPos = null, selectedRadius = 0, links = [], route = null, road = null;
     const hero = sel?.kind === 'hero' ? sim.demon?.heroes[sel.id] : sel?.kind === 'person' ? sim.demon?.heroes[sim.chars[sel.id]?.hero] : null;
     if (hero) road = { stops: hero.road, feats: hero.feats };
+    if (sel?.kind === 'sovereign') {
+      const s = sim.demon?.sovereign?.id === sel.id ? sim.demon.sovereign : sim.demon?.reigns.find((r) => r.id === sel.id);
+      if (s?.trail?.length > 1) road = { stops: s.trail, feats: [] };
+    }
     if (sel) {
       if (sel.kind === 'beast') { const b = sim.beasts[sel.id]; if (b) { selectedPos = [b.x, b.y]; selectedRadius = b.alive ? b.radius * 10 : 0; } }
       else if (sel.kind === 'mage') { const s = sim.settlements[sim.chars[sel.id]?.mage?.at]; if (s) selectedPos = [s.x, s.y]; }

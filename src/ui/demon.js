@@ -5,8 +5,9 @@ import { fullName } from '../sim/realms.js';
 import { REBIRTH } from '../sim/demon.js';
 import { NATURES, BELIEFS } from '../sim/heroes.js';
 import { CLASSES, TONES, FATES } from '../sim/endings.js';
-import { SINS } from '../sim/succession.js';
+import { SIN, WAR_MIN, WAR_MAX } from '../sim/sins.js';
 import { ANSWERS } from '../sim/reckoning.js';
+import { OUTCOMES as KNIFE, METHODS } from '../sim/assassins.js';
 import { CARDS } from '../sim/trials.js';
 import { HERO_TRAITS, traitsOf, STRAIN_BREAK } from '../sim/herotraits.js';
 import { withHero, sweethearts, inHarem, HEARTS, STATES, pairOf } from '../sim/company.js';
@@ -16,7 +17,7 @@ import { esc, num, link, rows, img, meter, table } from './html.js';
 
 const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.demon.color });
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes', backstab: 'Victory, then betrayal', captured: 'Taken alive by the sovereign', succession: 'Became the next sovereign' };
+export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast', assassinated: 'Murdered by an assassin', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes', backstab: 'Victory, then betrayal', captured: 'Taken alive by the sovereign', succession: 'Became the next sovereign' };
 const STANDING = { rising: 'Hero of the gods', fallen: 'Fallen hero', captive: 'Captive hero', sovereign: 'Hero turned sovereign', redeemed: 'Hero brought back' };
 
 export const sovereignOf = (sim, id) => {
@@ -37,13 +38,21 @@ export function sovereignCard(sim, id) {
     + rows([
       [s.formerHero != null ? 'Rose' : 'Born', `Year ${s.born} <small>${esc(s.seat || sim.placeName(s.cell ?? 0))}</small>`],
       ['Once the hero', s.formerHero != null ? heroLink(sim, sim.demon.heroes[s.formerHero]) : ''],
-      ['Ruling sin', s.sin ? esc(SINS[s.sin]) : ''],
+      ['Ruling sin', s.sin ? `${esc(SIN[s.sin].name)} <small>${alive && s.known == null ? 'not yet known to the world' : esc(SIN[s.sin].opening)}</small>` : ''],
+      ['Strength', s.mighty ? 'Exceptional' : ''],
+      ['World held', alive ? `${Math.round(s.share * 100)}% of settled places` : s.peak != null ? `${Math.round(s.peak * 100)}% at its height` : ''],
+      ['Servants', s.sin ? esc(SIN[s.sin].servants) : ''],
+      ['Guards', s.guards ? esc(s.guards.map((g) => `${g.name}${g.alive ? '' : ' (broken)'}`).join(', ')) : ''],
+      ['Castle', s.castle ? link('castle', s.id, s.castle.kind) : ''],
+      ['Now at', alive && s.trail ? `${esc(s.trail[s.trail.length - 1].name)}${s.wounds ? ' <small>wounded and healing</small>' : ''}` : ''],
+      ['War', alive ? `<small>no throne falls before year ${s.born + WAR_MIN}; none lasts past ${s.born + WAR_MAX}</small>` : ''],
       ['Reign', alive ? `${sim.year - s.born} years and counting` : `${s.died - s.born} years`],
       ['Might', alive ? num(s.power) : num(s.power)],
       ['Host', alive ? `${num(s.host)} <small>of ${num(s.reach || 0)} that the dens and beasts in its reach could field</small>` : ''],
       ['Fame', num(s.fame)],
       ['Dominions', alive ? (doms.length ? listOf(doms.map((r) => link('realm', r.id, r.name))) : 'None yet') : `${s.dominions ?? 0} at the end`],
       ['Generals', alive ? (gens.length ? esc(listOf(gens.slice(0, 6).map((c) => fullName(c)))) : '') : ''],
+      ['Assassins', s.sin && s.knives ? `${s.knives} sent <small>${esc(METHODS[s.sin].label.toLowerCase())}</small>` : ''],
       ['Fronts', alive && s.fronts?.length ? listOf(s.fronts.map((f) => `${link('camp', f.id, f.general.name)} <small>against ${esc(sim.realms[f.realm].name)}</small>`)) : alive ? 'None at the moment' : ''],
       ['In reserve', alive && s.reserve ? esc(compLine(s.reserve)) : ''],
       ['Realms taken', num(s.taken)],
@@ -85,6 +94,7 @@ export function heroCard(sim, id) {
     ])
     + traitList(h)
     + trialList(h)
+    + knifeList(h)
     + companyList(sim, h)
     + heartList(sim, h)
     + heroList(sim, h)
@@ -114,6 +124,11 @@ function trialList(h) {
   if (!h.trials?.length) return '';
   const row = (t) => `<li>${link('event', t.event, CARDS[t.card].title)} <small>year ${t.year} · ${esc(CARDS[t.card].answers.find((a) => a.key === t.answer).label)} → ${esc(HERO_TRAITS[t.trait].label)}</small></li>`;
   return `<h4>Trials</h4><ul class="plain">${h.trials.map(row).join('')}</ul>`;
+}
+
+function knifeList(h) {
+  if (!h.knives?.length) return '';
+  return `<h4>Assassins</h4><ul class="plain">${h.knives.map((k) => `<li>${link('event', k.saved ?? k.event, KNIFE[k.outcome])} <small>year ${k.year}</small></li>`).join('')}</ul>`;
 }
 
 const FATE = { with: '', fell: 'died', left: 'left', betrayed: 'betrayed the hero', parted: 'parted at the road’s end' };
@@ -189,7 +204,7 @@ export function demonMatters(sim) {
   for (const h of D.heroes) {
     if (h.status !== 'rising') continue;
     const c = sim.chars[h.ch];
-    out.push({ key: `hero:${h.id}`, group: 'The demon sovereign', scope: `hero:${h.id}`, title: `The road of ${fullName(c)}`, icon: SEAL('star'), status: `${h.feats.length} deed${h.feats.length === 1 ? '' : 's'} · ${withHero(h).length} companion${withHero(h).length === 1 ? '' : 's'} · might ${num(h.might)}`, ids: h.events, show: h.events[h.events.length - 1],
+    out.push({ key: `hero:${h.id}`, group: 'Heroes', scope: `hero:${h.id}`, title: `The road of ${fullName(c)}`, icon: SEAL('star'), status: `${h.feats.length} deed${h.feats.length === 1 ? '' : 's'} · ${withHero(h).length} companion${withHero(h).length === 1 ? '' : 's'} · might ${num(h.might)}`, ids: h.events, show: h.events[h.events.length - 1],
       body: `<p>${link('hero', h.id, fullName(c))} of ${link('realm', h.realm, sim.realms[h.realm].name)} walks out against the sovereign, with the blessing of ${esc(sim.gods[h.god].name)}. Nature: ${esc(NATURES[h.nature].label.toLowerCase())}. Now at ${stopName(h.road[h.road.length - 1])}.</p>` });
   }
   for (const f of sim.calamity?.fires || []) {
@@ -205,6 +220,20 @@ export function demonMatters(sim) {
 const eventSpec = (sym) => ({ t: 'seal', sym, color: CATS.disaster.color });
 
 const compLine = (comp, n = 4) => Object.entries(comp).sort((a, b) => b[1] * powOf(b[0]) - a[1] * powOf(a[0])).slice(0, n).map(([k, c]) => `${num(c)} ${nameOf(k).toLowerCase()}`).join(', ') || 'nothing';
+
+export function castleCard(sim, id) {
+  const f = sovereignOf(sim, id), C = f?.s.castle;
+  if (!C) return '<p>No such castle.</p>';
+  const { s, alive } = f;
+  return `<header class="card-head">${img({ t: 'badge', sym: 'castle', ring: '#4a0a3a', tint: '#4a0a3a' }, 54)}<div><h3>${esc(C.kind)}</h3><p>${C.ruin ? 'In ruins' : C.done != null ? 'Seat of the sovereign' : 'Being built'}</p></div></header>`
+    + rows([
+      ['Master', link('sovereign', s.id, `${s.name} ${s.by}`)],
+      ['Stands in', esc(C.place)],
+      ['Finished', C.done != null ? `Year ${C.done}` : `${Math.round(C.progress * 100)}% built`],
+      ['Held by', s.sin ? esc(SIN[s.sin].servants) : ''],
+      ['Guards standing', alive ? `${s.guards.filter((g) => g.alive).length} of ${s.guards.length}` : ''],
+    ]);
+}
 
 export const frontOf = (sim, id) => {
   const S = sim.demon?.sovereign;

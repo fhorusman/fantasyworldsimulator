@@ -1,3 +1,4 @@
+import { PATHS } from '../sim/assassins.js';
 // Biographies: a card for any notable person, and the records that name them.
 import { STATUS, statusOf } from '../sim/wonders.js';
 import { notable, formsOf } from '../sim/notable.js';
@@ -13,7 +14,7 @@ const BADGE = { hero: ['star', '#a87a00'], demon: ['mask', '#5a1a6a'], mage: ['w
 
 function kindOf(sim, c) {
   if ((c.hero != null && sim.demon?.heroes[c.hero]) || c.companionOf != null) return 'hero';
-  if (c.demon) return 'demon';
+  if (c.demon || c.assassin) return 'demon';
   if (c.mage?.great) return 'mage';
   if (c.role === 'outlaw') return 'outlaw';
   return 'ruler';
@@ -97,6 +98,7 @@ export function personCard(sim, c, historyHtml = '') {
       ['Nickname', c.epithet ? `${esc(cap(c.epithet.text))} <small>for ${esc(c.epithet.why)}</small>` : ''],
       ['Parent', c.parent != null ? who(sim, c.parent) : ''],
       ['Children', children.length ? children.slice(0, 6).map((i) => who(sim, i)).join(', ') + (children.length > 6 ? ` <small>and ${children.length - 6} more</small>` : '') : ''],
+      ['Sent as assassin', c.assassin ? `Year ${c.assassin.year}, against ${link('hero', c.assassin.hero, fullName(sim.chars[sim.demon.heroes[c.assassin.hero].ch]))}${c.assassin.saved != null ? ` <small>saved · ${esc(PATHS[c.assassin.path].toLowerCase())}</small>` : ''}` : ''],
       ['Hero', h ? `${link('hero', h.id, 'The hero’s journey')} <small>${esc(h.status === 'rising' ? 'still on the road' : END[h.end] || h.end)}</small>` : ''],
       ['Companion of', c.companionOf != null ? companionRow(sim, c) : ''],
       ['Slew', slain ? link('sovereign', slain.id, `${slain.name} ${slain.by}`) : ''],

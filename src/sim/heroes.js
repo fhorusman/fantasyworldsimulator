@@ -7,6 +7,7 @@ import { soldiersOf } from './war.js';
 import { newCharacter, fullName, kill } from './realms.js';
 import { travel } from './logistics.js';
 import { huntBy } from './monsters.js';
+import * as assassins from './assassins.js';
 import * as legion from './legion.js';
 import * as sins from './sins.js';
 import * as company from './company.js';
@@ -572,6 +573,15 @@ function endHero(sim, D, S, h, how, api) {
   epicEvent(sim, h, c);
 }
 
+function murdered(sim, D, S, h, api) {
+  h.status = 'slain'; h.end = 'assassinated'; h.endYear = sim.year;
+  ending.decide(sim, D, h, h.end, api);
+  company.disband(sim, D, h);
+  D.heroAfter = sim.year + sim.demonRng.int(1, 3);
+  h.epic = epicText(sim, D, S, h, h.end);
+  epicEvent(sim, h, sim.chars[h.ch]); api.tally(sim, 'heroesLost');
+}
+
 function epicText(sim, D, S, h, how) {
   const c = sim.chars[h.ch], home = sim.settlements[h.home], god = sim.gods[h.god];
   const sov = D.reigns.find((r) => r.id === h.sovereign) || S || { name: 'the sovereign', title: 'demon' };
@@ -593,6 +603,7 @@ function epicText(sim, D, S, h, how) {
     broken: `In year ${sim.year}, ${nm} was beaten by ${sov.name} and let go, to carry the warning home.`,
     fallen: `In year ${sim.year}, ${nm} listened too long to the dark and was lost to it; the blessing passed away.`,
     faded: `In year ${sim.year}, ${nm} died of ${c.cause} with the sovereign still unbeaten, and the gods looked for another.`,
+    assassinated: `In year ${sim.year}, an assassin sent by ${sov.name} reached ${nm} before ${nm} could reach the throne.`,
     beast: `In year ${sim.year}, ${nm} went against a great beast and did not come back.`,
     shared: `In year ${sim.year}, ${nm} stood in the party that brought ${sov.name} down.`,
     summit: `${nm} was cut down by another hero at the summit, and never reached the throne.`,
@@ -606,7 +617,7 @@ function epicText(sim, D, S, h, how) {
 
 function epicEvent(sim, h, c) {
   const id = sim.log({ cat: 'demon', sub: 'epic', title: `The Song of ${fullName(c)}`, text: h.epic, importance: 4, causes: [h.events[0]], realms: [h.realm],
-    fields: [['Hero', fullName(c)], ['Called', `Year ${h.called}`], ['Ended', `Year ${h.endYear}`], ['Outcome', { victory: 'Victory', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', fallen: 'Fell to corruption', faded: 'Died unfulfilled', beast: 'Slain by a great beast', peace: 'The sovereign fell to another', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes', backstab: 'Victory, then betrayal', captured: 'Taken alive by the sovereign', succession: 'Became the next sovereign' }[h.end] || h.end], ...(h.fate ? [['Ending', `${ending.CLASSES[h.fate.cls]}: ${ending.FATES[h.fate.key].label}`], ['Tone', ending.TONES[h.fate.tone]]] : []), ['Deeds', String(h.feats.length)]] });
+    fields: [['Hero', fullName(c)], ['Called', `Year ${h.called}`], ['Ended', `Year ${h.endYear}`], ['Outcome', { victory: 'Victory', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', fallen: 'Fell to corruption', faded: 'Died unfulfilled', beast: 'Slain by a great beast', assassinated: 'Murdered by an assassin', peace: 'The sovereign fell to another', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes', backstab: 'Victory, then betrayal', captured: 'Taken alive by the sovereign', succession: 'Became the next sovereign' }[h.end] || h.end], ...(h.fate ? [['Ending', `${ending.CLASSES[h.fate.cls]}: ${ending.FATES[h.fate.key].label}`], ['Tone', ending.TONES[h.fate.tone]]] : []), ['Deeds', String(h.feats.length)]] });
   h.events.push(id); h.epicEvent = id;
 }
 
@@ -646,6 +657,9 @@ export function year(sim, D, api) {
   // leaders move first, so their parties can walk the same road
   const order = D.heroes.filter((h) => h.status === 'rising').sort((a, b) => (a.party != null) - (b.party != null) || a.id - b.id);
   for (const h of order) if (h.status === 'rising') heroYear(sim, D, D.sovereign, h, api, walkers);
+  // the sovereign's knives
+  const marked = assassins.year(sim, D, api);
+  if (marked) murdered(sim, D, D.sovereign, marked, api);
   // if a decade is about to pass in quiet, whoever is on the road goes now, resting or not
   const T = D.sovereign;
   if (T && sim.year - T.lastAttack >= sins.DECADE) {

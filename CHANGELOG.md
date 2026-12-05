@@ -1,5 +1,16 @@
 # Chronicle Atlas: version history
 
+## 1.23 (5 Dec 2026) - Assassins and redemption
+- A sovereign that has heard of a hero (fame 3 or more; news takes longer from far away) can send an assassin: a
+  corrupted person or one of its sin servants. At most one attempt every few years.
+- The sin sets the method: open challenger, sleep-bringer, seducer, resentful double, war band, hired blade, poisoner.
+- An attempt can kill the hero, cost a companion, buy one, wound the hero, or fail.
+- A corrupted assassin who is stopped is rarely saved. The saved one joins the hero, goes home, hides, atones in a
+  temple or turns bandit, and what became of them is told some years later.
+- Hero, sovereign and person cards, dictionary and a new "Murdered" ending.
+- Fix: a hero who takes the throne no longer keeps a host larger than the new might allows.
+- New: `src/sim/assassins.js`, `test/assassins.mjs`. History differs from 1.22.1.
+
 ## 1.22.1 (5 Dec 2026) - Heroes press the war; the dark grows
 - Hero records are their own chronicle kind and journal group, apart from the demon sovereign's.
 - A Key button shows or hides the map's colour legend; phones start with it hidden.

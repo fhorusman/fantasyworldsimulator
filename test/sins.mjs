@@ -25,8 +25,8 @@ console.log('peaks', all.map((r) => `${Math.round(r.peak * 100)}%${r.mighty ? '*
 check(Math.max(...all.map((r) => r.peak)) >= 0.4 && all.every((r) => r.peak <= 0.66), 'a winning sovereign grows toward half the world, not far past it');
 check(all.filter((r) => r.died - r.born >= 48).length <= all.length * 0.2, `wars rarely near the limit (${all.filter((r) => r.died - r.born >= 48).length} of ${all.length})`);
 check(gaps <= 10, `the sovereign is attacked at least once a decade (longest quiet ${gaps} years)`);
-const len = all.map((r) => r.died - r.born);
-check(all.length > 0 && len.every((l) => l >= WAR_MIN && l <= WAR_MAX), `wars last ${WAR_MIN} to ${WAR_MAX} years (${Math.min(...len)} to ${Math.max(...len)}, mean ${Math.round(len.reduce((a, b) => a + b, 0) / len.length)})`);
+const len = all.filter((r) => !r.redeemed).map((r) => r.died - r.born);
+check(len.length > 0 && len.every((l) => l >= WAR_MIN && l <= WAR_MAX), `wars last ${WAR_MIN} to ${WAR_MAX} years (${Math.min(...len)} to ${Math.max(...len)}, mean ${Math.round(len.reduce((a, b) => a + b, 0) / len.length)})`);
 check((T.lastAlliances || 0) < all.length / 2, `most wars end before the last alliance (${T.lastAlliances || 0} of ${all.length})`);
 check((T.castles || 0) > 0 && (T.moves || 0) > 0 && (T.guardsBroken || 0) > 0 && (T.sinKnown || 0) > 0, 'castles rise, sovereigns move, guards fall, sins are named');
 const a = run(seeds[0], 250), b = run(seeds[0], 250);

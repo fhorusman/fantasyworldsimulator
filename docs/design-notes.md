@@ -435,6 +435,12 @@ Save/load, per-realm population charts, richer building art.
 - Window of weakness: 80% might for 4 years, heroes dare 0.1 sooner. Distrust: 30 years.
 - Way back, per redeemer and year after the third: 0.4%, +0.6% for a sweetheart, +0.004% per point of bond.
 
+## Stage 23: assassins and redemption (v1.23)
+- `src/sim/assassins.js`. Heard: fame 3+, 2 years after calling plus 1 per 600 km. Yearly chance 0.3 x sin, 3-7 years apart.
+- Foil: 0.44 + companions (to 0.25) + might ratio (to 0.2) + paranoid, cautious, named sin; clamp 0.2-0.92.
+- Failed defence weights: slain 0.3, companion shields 0.35, bought (Greed) 0.45, wounded 0.45.
+- Save: 0.1 x traits and nature, kept within 1% to 35%, only for corrupted assassins. Seducers and all others are adults.
+
 ## Stage 22: sins (v1.22)
 - War window 20-50 years; guards 3, a fallen one returns after 12 years at the castle. Duel win chance 0.45 + 1.3 x (ratio - 1), kept in 5%-85%, zero without allies and backing. Throne edge 1.1.
 - Backing: a free allied realm, or a god-believing hero whose home realm is free.

@@ -13,6 +13,7 @@ export const TONES = { tragedy: 'Tragedy', irony: 'Irony', bleak: 'Bleak', comed
 const F = (label, cls, tones, what) => ({ label, cls, tones, what });
 export const FATES = {
   slain: F('Slain', 'bad', ['tragedy', 'bleak'], 'Killed by the sovereign.'),
+  murdered: F('Murdered', 'bad', ['tragedy', 'irony'], 'Killed by an assassin of the sovereign.'),
   broken: F('Beaten and let go', 'bad', ['bleak', 'irony'], 'Beaten by the sovereign and sent home as a warning.'),
   corrupted: F('Corrupted', 'bad', ['tragedy', 'irony'], 'Lost to the dark before the war was won.'),
   succeeded: F('Became the sovereign', 'bad', ['tragedy', 'irony'], 'Won the last fight and was taken by what was left of the enemy.'),
@@ -50,6 +51,7 @@ function set(sim, h, api, key, text, tone = null) {
 }
 
 const QUIET = {
+  assassinated: ['murdered', (n) => `${n} never saw the throne; the throne saw ${n} first.`],
   faded: ['unfulfilled', (n) => `${n} never stood at the throne with the matter settled.`],
   fallen: ['corrupted', (n) => `${n} is remembered in two ways, and the later one is louder.`],
   beast: ['beast', (n) => `The sovereign never had to lift a hand against ${n}.`],

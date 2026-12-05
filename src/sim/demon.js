@@ -264,7 +264,7 @@ function close(sim, D, S, hero, back = false) {
   const c = sim.chars[hero.ch];
   S.alive = false; S.died = sim.year; S.slayer = back ? null : hero.id;
   if (S.ch != null && !back) kill(sim, sim.chars[S.ch], `slain as ${S.title.toLowerCase()} by ${fullName(c)}`);
-  const reign = { id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: S.slayer, redeemed: back, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults, formerHero: S.formerHero, ch: S.ch, heirOf: S.heirOf, sin: S.sin, heir: null, mighty: S.mighty, peak: S.peak, victories: S.victories, castle: S.castle, trail: S.trail, guards: S.guards, known: S.known };
+  const reign = { id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: S.slayer, redeemed: back, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults, formerHero: S.formerHero, ch: S.ch, heirOf: S.heirOf, sin: S.sin, knives: S.knives, heir: null, mighty: S.mighty, peak: S.peak, victories: S.victories, castle: S.castle, trail: S.trail, guards: S.guards, known: S.known };
   D.reigns.push(reign);
   tally(sim, back ? 'sovereignsRedeemed' : 'sovereignsSlain');
   return reign;
@@ -416,6 +416,9 @@ export function year(sim) {
   else if (S) sovereignYear(sim, D, S);
   dominions(sim, D, S);
   heroes.year(sim, D, API);
+  // a throne weakened late in the year (a hero who has just taken it) cannot hold a host sized for the old might
+  const T = D.sovereign;
+  if (T?.reserve) { const over = legion.totalHost(T) - T.power * 1.4; if (over > 0) legion.hurt(T, over); }
   lateYear(sim, D);
 }
 

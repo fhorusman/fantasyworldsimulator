@@ -47,7 +47,9 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 19 | Hero allies, romance, relations between heroes, retreat | 18 | 1.19 | Done |
 | 20 | Tragedy cards and hero traits | 19 | 1.20 | Done |
 | 21 | Hero endings, epilogues, succession by corruption, the world's reaction | 20 | 1.21 | Done |
-| 22 | Seven sins and sovereign movement | 21 | 1.22 | To do |
+| 22 | Seven sins, sovereign movement, sin servants, castle | 21 | 1.22 | Done |
+| 23 | Assassins and redemption | 22 | 1.23 | Done |
+| 24 | Demon dynasty and its aftermath | 23 | 1.24 | To do |
 
 Version 1.0 was the first release.
 
@@ -1334,3 +1336,10 @@ New beast kinds, read as search excerpts. The other kinds come from general know
 ## State after 1.22.1: pacing and the dark's growth
 - `test/sins.mjs` (seeds 42, 99, 5, 600 years): 13 wars of 20 to 40 years (mean 26), longest quiet between attacks 8 years,
   peak share of settled places per sovereign 0 to 58% (4 of 13 at 47% or more). `HALF` = 0.44 stops new wars.
+
+## State after stage 23 (v1.23): assassins and redemption
+- `src/sim/assassins.js` (`METHODS`, `OUTCOMES`, `PATHS`, `attempt`, yearly `year`). Hero `knives`, `S.knives`, character `c.assassin`.
+- `test/assassins.mjs` (seeds 42, 99, 5, 600 years): 58 attempts in 21 wars, 1 hero killed, 4 of 34 corrupted assassins saved.
+- `test/sins.mjs` now leaves redeemed heirs out of the war-length check; `test/demon.mjs` does not count joined assassins as road companions.
+- Open: murders are very rare; escaped assassins do not try again; no map marker for attempts (the record has a place).
+- Next: stage 24 demon dynasty (children 10-20, Lust 100-200, Sloth 1-2; Lust mature at 10, romance and marriage only from 18).

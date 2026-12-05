@@ -1,6 +1,7 @@
 // How a hero's road ends: a bad, normal or good ending chosen from the hero's record, with the tone of the epilogue.
 // Also captivity and what becomes of captives. All numbers are tuning choices. Draws from the sovereign's random
 // stream (`sim.demonRng`).
+import { SIN } from './sins.js';
 import { clamp } from '../core/rng.js';
 import { GOVS } from './defs.js';
 import { fullName, kill, crown } from './realms.js';
@@ -148,7 +149,7 @@ const TOLD = {
 // a beaten hero taken alive: some die of it, some wait for the sovereign to fall
 export function capture(sim, S, h, api) {
   const rng = sim.demonRng, c = sim.chars[h.ch], n = nameOf(sim, h);
-  const key = rng.weighted(CAPTIVE, (k) => ({ enslaved: 3, tortured: 2, trophy: 1.5, devoured: 1.5, crystal: 2 }[k]));
+  const key = rng.weighted(CAPTIVE, (k) => ({ enslaved: 3, tortured: 2, trophy: 1.5, devoured: 1.5, crystal: 2 }[k]) * (SIN[S.sin]?.fate === k ? 4 : 1));
   const text = TOLD[key](n, `${S.name} ${S.by}`);
   if (!LIVING.includes(key)) kill(sim, c, key === 'devoured' ? `devoured by the host of ${S.name}` : `tortured to death by ${S.name}`);
   set(sim, h, api, key, text);

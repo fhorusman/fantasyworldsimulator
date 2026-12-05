@@ -14,13 +14,19 @@ import { summon, mageName } from './mages.js';
 import { fullName, kill } from './realms.js';
 import { destroy } from './settlements.js';
 import { startRampage } from './apex.js';
+import { sinData, worth } from './sins.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const REACH = 650, PULL = 0.9, SEASON = 270, KM_DAY = 22;
 
 // ---- kinds of creature -------------------------------------------------------------------------------------
-const OWN = { brood: { name: 'Dark-born', pow: 1.3 }, thrall: { name: 'Thralls', pow: 1 } };
+const OWN = {
+  brood: { name: 'Dark-born', pow: 1.3 }, thrall: { name: 'Thralls', pow: 1 },
+  // the servants of the sins (src/sim/sins.js)
+  ifrit: { name: 'Ifrits', pow: 2.6 }, sleeper: { name: 'Sleeping demons', pow: 3 }, incubus: { name: 'Succubi and incubi', pow: 1.8 }, leviathan: { name: 'Leviathans', pow: 3.2 },
+  warbehemoth: { name: 'War behemoths', pow: 3.4 }, wendigo: { name: 'Wendigos', pow: 2.4 }, taotie: { name: 'Taotie', pow: 2.8 },
+};
 export const powOf = (k) => OWN[k]?.pow ?? SPECIES[k]?.pow ?? 1;
 export const nameOf = (k) => OWN[k]?.name ?? SPECIES[k]?.name ?? k;
 export const strength = (comp) => Object.entries(comp).reduce((t, [k, n]) => t + n * powOf(k), 0);
@@ -85,7 +91,7 @@ function muster(sim, S, api) {
 
 // ---- roads and paths ---------------------------------------------------------------------------------------
 // the host walks any land; where the target realm has a road network it may use that when it is faster
-function landRoute(sim, a, b) {
+export function landRoute(sim, a, b) {
   const from = a.cell ?? (Math.floor(a.y / CELL) * GW + Math.floor(a.x / CELL)), to = b.cell ?? (Math.floor(b.y / CELL) * GW + Math.floor(b.x / CELL));
   const land = (i) => !isWaterBiome(sim.world.biome[i]);
   if (!land(from) || !land(to)) return null;
@@ -130,6 +136,9 @@ const WARLORD = ['Gruk', 'Mazog', 'Throg', 'Skarn', 'Vorg', 'Ulmak', 'Drazh', 'N
 const EPI = ['the Gorger', 'the Pale', 'Bonegrinder', 'the Burner', 'Skullsplitter', 'the Unfed', 'Rotjaw', 'the Black Tide', 'Ironhide', 'the Hollow'];
 function pickGeneral(sim, S, rng) {
   const busy = new Set(S.fronts.map((f) => f.general.char).filter((x) => x != null));
+  const led = new Set(S.fronts.map((f) => f.general.name));
+  const guard = S.guards.find((g) => g.alive && !led.has(`${g.name} of the ${sinData(S).servants}`));
+  if (guard && rng.chance(0.3)) return { char: null, name: `${guard.name} of the ${sinData(S).servants}`, martial: clamp(rng.range(0.6, 0.9), 0, 1), servant: true };
   const free = S.generals.map((id) => sim.chars[id]).filter((c) => c?.alive && !busy.has(c.id) && !c.captive);
   if (free.length && rng.chance(0.65)) { const c = free.sort((a, b) => b.martial - a.martial)[0]; return { char: c.id, name: fullName(c), martial: c.martial }; }
   return { char: null, name: `${rng.pick(WARLORD)} ${rng.pick(EPI)}`, martial: clamp(rng.range(0.35, 0.85), 0, 1), warlord: true };
@@ -191,10 +200,11 @@ const compTable = (title, comp, before = null) => ({
 
 function launch(sim, D, S, api) {
   const rng = sim.demonRng;
-  const maxFronts = clamp(1 + Math.floor(S.power / 5000) + (S.dominions.length >= 2 ? 1 : 0), 1, 4);
+  const maxFronts = clamp(1 + Math.floor(S.power / 5000) + (S.dominions.length >= 2 ? 1 : 0) + sinData(S).front, 1, 4);
   if (S.fronts.length >= maxFronts) return;
   const reserveStr = strength(S.reserve);
-  if (reserveStr < S.power * 0.12 || !rng.chance(0.5)) return;
+  // an empire that has grown wide is slow to open new wars
+  if (reserveStr < S.power * 0.12 || !rng.chance(0.5 / (1 + 0.18 * S.dominions.length) * (S.wounds ? 0.4 : 1))) return;
   const pts = api.presence(sim, S), taken = new Set(S.fronts.map((f) => f.realm));
   const cands = [];
   for (const r of sim.aliveRealms()) {
@@ -207,7 +217,7 @@ function launch(sim, D, S, api) {
     if (odds >= 0.3) cands.push({ r, d: best, s: at, from, odds }); // hopeless fights are not started; weaker prey is likelier
   }
   if (!cands.length) return;
-  const T = rng.weighted(cands, (c) => clamp(c.odds, 0.3, 2) / (c.d + 80));
+  const T = rng.weighted(cands, (c) => clamp(c.odds, 0.3, 2) * worth(S, c.r, sim) / (c.d + 80));
   const r = T.r, ruler = sim.ruler(r);
   const def0 = Math.max(120, soldiersOf(sim, r)) * (1 + 0.12 * (T.s.walls || 0));
   const e = ruler ? api.evilOf(ruler) : { factor: 1 };

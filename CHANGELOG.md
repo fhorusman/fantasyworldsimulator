@@ -1,5 +1,15 @@
 # Chronicle Atlas: version history
 
+## 1.22 (5 Dec 2026) - Seven sins, sin servants and the sovereign's castle
+- Each sovereign is ruled by one of seven sins, never the same as the last born one. The sin shapes targets, movement,
+  corruption, captive fates and the opening it leaves to heroes. The world learns it only after enough witnesses.
+- Sovereigns move and leave a trail; a wounded one withdraws to its castle.
+- Sin servants fill the host, can lead fronts, and three named ones guard the throne.
+- The sovereign builds a headquarters castle; it stays as a ruin, and a risen hero inherits it.
+- Wars last 20 to 50 years. A hero without allies and backing always fails. In year 50 a last alliance ends the war.
+- Wider empires open fewer wars and face more revolts.
+- New: `src/sim/sins.js`, `test/sins.mjs`. History differs from 1.21.
+
 ## 1.21 (5 Dec 2026) - Endings and succession by corruption
 - Every finished hero now has an ending (bad, normal or good) told in a tone, chosen from the hero's record.
 - Beaten heroes may be taken alive: tortured, devoured, enslaved, kept as a trophy or sealed in crystal. The living may

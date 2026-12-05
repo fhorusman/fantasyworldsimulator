@@ -1322,3 +1322,11 @@ New beast kinds, read as search excerpts. The other kinds come from general know
   `test/demon.mjs` after it. `test/endings.mjs` raises the pull to test them.
 - Simplified: faiths "withdraw" by calling a new hero sooner; rewritten legends are a line added to the epic.
 - For stage 22: `S.sin` (`SINS`) is set only on risen sovereigns and does nothing yet; captive fates are not yet tied to sins.
+
+## State after stage 22 (v1.22): sins, servants, castle
+- `src/sim/sins.js`: `SIN` data, servants, guards, castle, movement. `S.sin`, `S.guards`, `S.castle`, `S.trail`, `S.known`, `S.wounds`.
+- Measured (`test/sins.mjs`, seeds 42, 99, 5, 600 years): 13 wars of 26 to 50 years (mean 36); 3 ended by the last alliance.
+- Open: withdrawal after wounds is rare (1); openings are a duel bonus only (no bribing or baiting actions); the final duel is
+  fought where the sovereign stands, not always at the castle; the castle is a map marker, not a 3D model.
+- Next: stage 23 assassins and redemption; stage 24 demon dynasty (children 10-20, Lust 100-200, Sloth 1-2; Lust mature at 10,
+  romance and marriage only from 18).

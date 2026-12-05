@@ -434,3 +434,7 @@ Save/load, per-realm population charts, richer building art.
 - The news reaches a court after 1 year plus 1 per 600 km; proof is never earlier than the second year.
 - Window of weakness: 80% might for 4 years, heroes dare 0.1 sooner. Distrust: 30 years.
 - Way back, per redeemer and year after the third: 0.4%, +0.6% for a sweetheart, +0.004% per point of bond.
+
+## Stage 22: sins (v1.22)
+- War window 20-50 years; guards 3, a fallen one returns after 12 years at the castle. Duel win chance 0.45 + 1.3 x (ratio - 1), kept in 5%-85%, zero without allies and backing. Throne edge 1.1.
+- Backing: a free allied realm, or a god-believing hero whose home realm is free.

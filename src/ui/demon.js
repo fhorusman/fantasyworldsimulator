@@ -5,7 +5,7 @@ import { fullName } from '../sim/realms.js';
 import { REBIRTH } from '../sim/demon.js';
 import { NATURES, BELIEFS } from '../sim/heroes.js';
 import { CLASSES, TONES, FATES } from '../sim/endings.js';
-import { SINS } from '../sim/succession.js';
+import { SIN, WAR_MIN, WAR_MAX } from '../sim/sins.js';
 import { ANSWERS } from '../sim/reckoning.js';
 import { CARDS } from '../sim/trials.js';
 import { HERO_TRAITS, traitsOf, STRAIN_BREAK } from '../sim/herotraits.js';
@@ -37,7 +37,12 @@ export function sovereignCard(sim, id) {
     + rows([
       [s.formerHero != null ? 'Rose' : 'Born', `Year ${s.born} <small>${esc(s.seat || sim.placeName(s.cell ?? 0))}</small>`],
       ['Once the hero', s.formerHero != null ? heroLink(sim, sim.demon.heroes[s.formerHero]) : ''],
-      ['Ruling sin', s.sin ? esc(SINS[s.sin]) : ''],
+      ['Ruling sin', s.sin ? `${esc(SIN[s.sin].name)} <small>${alive && s.known == null ? 'not yet known to the world' : esc(SIN[s.sin].opening)}</small>` : ''],
+      ['Servants', s.sin ? esc(SIN[s.sin].servants) : ''],
+      ['Guards', s.guards ? esc(s.guards.map((g) => `${g.name}${g.alive ? '' : ' (broken)'}`).join(', ')) : ''],
+      ['Castle', s.castle ? link('castle', s.id, s.castle.kind) : ''],
+      ['Now at', alive && s.trail ? `${esc(s.trail[s.trail.length - 1].name)}${s.wounds ? ' <small>wounded and healing</small>' : ''}` : ''],
+      ['War', alive ? `<small>no throne falls before year ${s.born + WAR_MIN}; none lasts past ${s.born + WAR_MAX}</small>` : ''],
       ['Reign', alive ? `${sim.year - s.born} years and counting` : `${s.died - s.born} years`],
       ['Might', alive ? num(s.power) : num(s.power)],
       ['Host', alive ? `${num(s.host)} <small>of ${num(s.reach || 0)} that the dens and beasts in its reach could field</small>` : ''],
@@ -205,6 +210,20 @@ export function demonMatters(sim) {
 const eventSpec = (sym) => ({ t: 'seal', sym, color: CATS.disaster.color });
 
 const compLine = (comp, n = 4) => Object.entries(comp).sort((a, b) => b[1] * powOf(b[0]) - a[1] * powOf(a[0])).slice(0, n).map(([k, c]) => `${num(c)} ${nameOf(k).toLowerCase()}`).join(', ') || 'nothing';
+
+export function castleCard(sim, id) {
+  const f = sovereignOf(sim, id), C = f?.s.castle;
+  if (!C) return '<p>No such castle.</p>';
+  const { s, alive } = f;
+  return `<header class="card-head">${img({ t: 'badge', sym: 'castle', ring: '#4a0a3a', tint: '#4a0a3a' }, 54)}<div><h3>${esc(C.kind)}</h3><p>${C.ruin ? 'In ruins' : C.done != null ? 'Seat of the sovereign' : 'Being built'}</p></div></header>`
+    + rows([
+      ['Master', link('sovereign', s.id, `${s.name} ${s.by}`)],
+      ['Stands in', esc(C.place)],
+      ['Finished', C.done != null ? `Year ${C.done}` : `${Math.round(C.progress * 100)}% built`],
+      ['Held by', s.sin ? esc(SIN[s.sin].servants) : ''],
+      ['Guards standing', alive ? `${s.guards.filter((g) => g.alive).length} of ${s.guards.length}` : ''],
+    ]);
+}
 
 export const frontOf = (sim, id) => {
   const S = sim.demon?.sovereign;

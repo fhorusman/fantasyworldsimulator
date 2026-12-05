@@ -91,6 +91,14 @@ export function createOverlay(canvas) {
     }
     for (const b of sim.beasts) if (b.alive) dynItems.push({ kind: 'beast', id: b.id, ref: b, x: b.x, y: b.y, group: 'beasts', maxV: Infinity, prio: 92, size: 36, spec: { t: 'badge', sym: b.kind, ring: '#8a1f14', tint: { dragon: '#b32a1a', frostwyrm: '#3f86b8', kraken: '#5a3a8a', behemoth: '#6a4a2a', tyrant: '#b07a2a', hydra: '#3f7a4a', wolf: '#5a6a7a', lion: '#b08a2a', phoenix: '#d2601a', roc: '#7a5a3a', sphinx: '#b89a5a', fox: '#c0702a', warden: '#2f6a3a', stormbird: '#4a5a9a', nian: '#a02a3a', horror: '#3a5a6a' }[b.kind] }, name: b.name });
     for (const f of sim.demon?.sovereign?.fronts || []) dynItems.push({ kind: 'camp', id: f.id, ref: f, x: f.camp?.x ?? f.x, y: f.camp?.y ?? f.y, group: 'beasts', maxV: Infinity, prio: 60, size: 26, spec: { t: 'badge', sym: 'den', ring: '#6b1030', tint: '#6b1030' }, name: f.state === 'marching' ? `Host of ${f.general.name}` : `Camp of ${f.general.name}` });
+    // the sovereign's castle, standing or in ruins
+    for (const S of [...(sim.demon?.reigns || []), ...(sim.demon?.sovereign ? [sim.demon.sovereign] : [])]) {
+      const C = S.castle;
+      if (!C || C.owner !== S.id) continue;
+      if (C.ruin && sim.demon.sovereign?.castle?.cell === C.cell) continue;
+      const tint = C.ruin ? '#6a625c' : C.done != null ? '#4a0a3a' : '#8a5a7a';
+      dynItems.push({ kind: 'castle', id: S.id, ref: C, x: C.x, y: C.y, group: 'beasts', maxV: Infinity, prio: C.ruin ? 35 : 95, size: C.ruin ? 24 : 36, spec: { t: 'badge', sym: 'castle', ring: tint, tint }, name: `${C.ruin ? 'Ruined ' : ''}${C.kind}${C.done == null && !C.ruin ? ' (building)' : ''}` });
+    }
     if (sim.demon?.sovereign) { const S = sim.demon.sovereign; dynItems.push({ kind: 'sovereign', id: S.id, ref: S, x: S.x, y: S.y, group: 'beasts', maxV: Infinity, prio: 99, size: 40, spec: { t: 'badge', sym: 'skull', ring: '#6b1030', tint: '#6b1030' }, name: `${S.name} ${S.by}` }); }
     for (const d of sim.dens) if (d.alive) dynItems.push({ kind: 'den', id: d.id, ref: d, x: d.x, y: d.y, group: 'dens', maxV: TIER_VIEW.village, prio: 28, size: 22, spec: { t: 'badge', sym: 'den', ring: '#7a2a1a' }, name: `${d.species.name} (${d.name})` });
     for (const r of feat.resources) {

@@ -1343,3 +1343,4 @@ New beast kinds, read as search excerpts. The other kinds come from general know
 - `test/sins.mjs` now leaves redeemed heirs out of the war-length check; `test/demon.mjs` does not count joined assassins as road companions.
 - Open: murders are very rare; escaped assassins do not try again; no map marker for attempts (the record has a place).
 - Next: stage 24 demon dynasty (children 10-20, Lust 100-200, Sloth 1-2; Lust mature at 10, romance and marriage only from 18).
+- 1.23.1: odds raised; 8 worlds of 600 years: 12 heroes killed in 114 attempts (10.5%), 39 wars of 20 to 50 years (mean 26).

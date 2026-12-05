@@ -64,12 +64,12 @@ function make(sim, S, h) {
 // the hero's chance to see it coming or fight it off
 export function foilChance(sim, S, h) {
   const loves = company.sweethearts(h).length;
-  let p = 0.44 + Math.min(0.25, 0.05 * company.withHero(h).length) + Math.min(0.2, (h.might / S.power) * 0.22) + METHODS[S.sin].edge;
+  let p = 0.34 + Math.min(0.2, 0.04 * company.withHero(h).length) + Math.min(0.15, (h.might / S.power) * 0.17) + METHODS[S.sin].edge;
   if (has(h, 'paranoid')) p += 0.15;
   if (h.nature === 'cautious') p += 0.1;
   if (S.sin === 'lust') p += (loves ? 0.2 : 0) - (h.nature === 'romancer' ? 0.15 : 0); // true bonds resist it
   if (S.known != null) p += 0.08; // a named sin is watched for
-  return clamp(p, 0.2, 0.92);
+  return clamp(p, 0.2, 0.85);
 }
 
 export function saveChance(h) {
@@ -123,7 +123,7 @@ export function attempt(sim, D, S, h, api) {
     else if (a.turned && rng.chance(0.4)) { result = 'escaped'; tail = 'The hero saw it coming, and the assassin fled.'; slipAway(sim, a.c, rng); }
     else { result = 'killed'; tail = 'The hero saw it coming, and the assassin died there.'; if (a.turned) kill(sim, a.c, `slain trying to murder ${n}`); }
   } else {
-    const w = { slain: 0.3, shield: mates.length ? 0.35 : 0, bought: S.sin === 'greed' && mates.some((x) => !x.lover) ? 0.45 : 0, wounded: 0.45 };
+    const w = { slain: 0.4, shield: mates.length ? 0.35 : 0, bought: S.sin === 'greed' && mates.some((x) => !x.lover) ? 0.45 : 0, wounded: 0.45 };
     result = rng.weighted(Object.keys(w).filter((k) => w[k] > 0), (k) => w[k]);
     if (result === 'slain') tail = `${n} did not live to see the morning.`;
     if (result === 'wounded') { h.might *= 0.9; h.rest = Math.max(h.rest || 0, sim.year + 2); h.doubts += S.sin === 'sloth' || S.sin === 'envy' ? 2 : 1; tail = `${n} lived, badly hurt.`; }

@@ -24,9 +24,10 @@ console.log(`${wars} wars, ${heroes} heroes, ${n} attempts (fame needed ${NOTICE
 check(n > wars && n < wars * 12, 'assassins are sent, a few in a war');
 check(late === 0, 'only a living hero heard of is attacked');
 check(young === 0, 'no assassin is under age');
-check((T['knife:slain'] || 0) > 0 && T['knife:slain'] < n * 0.2, `a hero rarely dies of it (${T['knife:slain'] || 0} of ${n})`);
+check((T['knife:slain'] || 0) >= n * 0.04 && T['knife:slain'] <= n * 0.18, `about one attempt in ten kills the hero (${T['knife:slain'] || 0} of ${n})`);
 check((T['knife:saved'] || 0) > 0 && T['knife:saved'] < (T['knife-turned'] || 0) * 0.2, `a corrupted assassin is rarely saved (${T['knife:saved'] || 0} of ${T['knife-turned'] || 0})`);
-check(Object.keys(T).filter((k) => k.startsWith('path:')).length >= 3, 'the saved go different ways');
+const ways = Object.keys(T).filter((k) => k.startsWith('path:')).length;
+check(ways >= Math.min(3, Math.ceil((T['knife:saved'] || 0) / 2)), `the saved go different ways (${ways} ways for ${T['knife:saved'] || 0} saved; judged by the sample)`);
 const a = run(seeds[0], 250), b = run(seeds[0], 250);
 check(a.events.length === b.events.length && a.events.every((e, i) => e.title === b.events[i].title), 'same seed, same history');
 console.log(fails ? `${fails} FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);

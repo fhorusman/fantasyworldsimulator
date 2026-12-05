@@ -1,5 +1,10 @@
 # Chronicle Atlas: version history
 
+## 1.23.1 (5 Dec 2026) - Deadlier assassins
+- About 1 attempt in 10 now kills the hero (was under 1 in 25). Heroes stop fewer attempts, and an attempt that gets
+  through is likelier to kill. History differs from 1.23.
+- Fix: a realm named after a long-dead person ("Horde of ...") no longer links to that person in later records.
+
 ## 1.23 (5 Dec 2026) - Assassins and redemption
 - A sovereign that has heard of a hero (fame 3 or more; news takes longer from far away) can send an assassin: a
   corrupted person or one of its sin servants. At most one attempt every few years.

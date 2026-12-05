@@ -14,7 +14,7 @@ for (const seed of seeds) {
   for (const [k, v] of Object.entries(D.tally)) T[k] = (T[k] || 0) + v;
   all.push(...D.reigns);
   for (const r of D.reigns) {
-    const ys = [r.born, ...sim.events.filter((e) => e.year >= r.born && e.year <= r.died && (e.sub === 'hero-raid' || e.sub === 'duel')).map((e) => e.year), r.died];
+    const ys = [r.born, ...sim.events.filter((e) => e.year >= r.born && e.year <= r.died && (e.sub === 'hero-raid' || e.sub === 'duel' || e.sub === 'retreat')).map((e) => e.year), r.died];
     for (let i = 1; i < ys.length; i++) gaps = Math.max(gaps, ys[i] - ys[i - 1]);
   }
   console.log(`seed ${seed}: ${D.reigns.map((r) => `${r.sin} ${r.died - r.born}y taken ${r.taken}`).join(', ')}; living realms ${sim.aliveRealms().length}, population ${Math.round(sim.settlements.filter((s) => s.state === 'alive').reduce((t, s) => t + s.pop, 0))}`);

@@ -439,6 +439,7 @@ Save/load, per-realm population charts, richer building art.
 - `src/sim/assassins.js`. Heard: fame 3+, 2 years after calling plus 1 per 600 km. Yearly chance 0.3 x sin, 3-7 years apart.
 - Foil: 0.44 + companions (to 0.25) + might ratio (to 0.2) + paranoid, cautious, named sin; clamp 0.2-0.92.
 - Failed defence weights: slain 0.3, companion shields 0.35, bought (Greed) 0.45, wounded 0.45.
+- 1.23.1: foil is now 0.34 + companions (to 0.2) + might ratio (to 0.15), clamp 0.2-0.85; slain weight 0.4.
 - Save: 0.1 x traits and nature, kept within 1% to 35%, only for corrupted assassins. Seducers and all others are adults.
 
 ## Stage 22: sins (v1.22)

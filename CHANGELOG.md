@@ -1,5 +1,10 @@
 # Chronicle Atlas: version history
 
+## 1.24.7 — Gods, faith and memory
+- Faith events speak by what happened, in strict kinds: festival, mission, martyrdom, schism, a realm adopting a faith, a purge (actor, victim and onlooker), and miracles. Lines and openers name the deity and creed of the record through the new tokens `{god}` and `{faith}`.
+- Memory: a record may now end with a line from someone who remembers the past. Kinds: the same place struck again (near, within 15 years, or far; glad for a repeated festival), a pair of realms at war again (`the third time`), a peace after a long war, and the fall of an old realm. Tokens `{ago}`, `{times}`, `{age}`, `{foe}`. The memory index (`sim._recall`) is voice-only and never touches the history.
+- `test/voice.mjs` counts memory lines and faith records.
+
 ## 1.24.6 — Servants and heirs
 - New strict kinds in the sovereign's voice: its birth (witnesses only, portents and dread), a hero who takes the throne (the new sovereign by sin, and the stunned realm), a sworn general (the named general speaks, in the colour of the sovereign's sin), and a host that eats its own (the named commander and its witnesses).
 - New speaker `named.<sin>`: the named servant of the record.

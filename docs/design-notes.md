@@ -480,3 +480,6 @@ A kind with `strict: true` never borrows words: no templates, no generic leads. 
 
 ### Servants and heirs (v1.24.6)
 The record's own named servant speaks via the `named` role (`named.<sin>`; the name comes from the title in voice.js). Next: god and faith voices, lines that remember a realm's past.
+
+### Gods, faith and memory (v1.24.7)
+Faith kinds are `faith:<festival|mission|martyr|schism|adopt|purge|miracle>`; `{god}` and `{faith}` come from the religion named in the title. Memory is `recallStep()` in voice.js: it keeps the last years of each place and each pair of realms, and returns a kind (`recall:again-near|again-grim|again-glad|rivalry|long-war|old-realm`) with a chance of being heard. Add lines to the matching `recall:*` set in voice-lines.js. Next ideas: memory for rulers and heroes, a plain-records switch in the chronicle UI.

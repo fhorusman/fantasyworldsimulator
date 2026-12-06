@@ -82,12 +82,15 @@ function classify(e) {
     case 'economy': return BURDEN.has(s) ? { fam: 'burden', keys: ['burden'] } : { fam: 'boon', keys: ['boon'] };
     case 'diplomacy': return HOSTILE.has(s) ? { fam: 'hostile', keys: ['hostile'] } : { fam: 'friendly', keys: ['friendly'] };
     case 'trade': return BONDAGE.has(s) ? { fam: 'bondage', keys: ['bondage'] } : { fam: 'market', keys: ['market'] };
-    case 'religion': return { fam: 'faith', keys: ['faith'] };
+    case 'religion': {
+      const t = e.title || '', k = s === 'festival' ? 'festival' : s === 'mission' ? 'mission' : s === 'martyr' ? 'martyr' : s === 'purge' ? 'purge' : /adopts/.test(t) ? 'adopt' : 'schism';
+      return { fam: 'faith', keys: [`faith:${k}`] };
+    }
     case 'settlement': return s === 'depleted' ? { fam: 'fall', keys: ['fall'] } : { fam: 'settle', keys: ['settle'] };
     case 'fall': return { fam: 'fall', keys: ['fall'] };
     case 'rise': return { fam: 'rise', keys: ['rise'] };
     case 'court': return { fam: 'gossip', keys: FAMILIES[`gossip:${s}`] ? [`gossip:${s}`, 'gossip'] : ['gossip'] };
-    case 'craft': case 'legend': return { fam: 'wonder', keys: ['wonder'] };
+    case 'craft': case 'legend': return s === 'miracle' && c === 'legend' ? { fam: 'faith', keys: ['faith:miracle'] } : { fam: 'wonder', keys: ['wonder'] };
     case 'demon': return RELIEF.has(s) ? { fam: 'relief', keys: ['relief'] } : { fam: 'dread', keys: DREAD_GROUP[s] ? [`dread:${DREAD_GROUP[s]}`, 'dread'] : ['dread'] };
     case 'hero': return { fam: 'hero', keys: HERO_GROUP[s] ? [`hero:${HERO_GROUP[s]}`] : ['hero'] };
     default: return { fam: 'plain', keys: ['plain'] };
@@ -241,7 +244,18 @@ function pools(keys, slot, bucket) {
 function names(sim, e, ids, cls) {
   const nm = (i) => (i != null && sim.realms[i] ? sim.realms[i].name : null);
   const s0 = e.settlements?.length ? sim.settlements[e.settlements[0]] : null;
-  return { actor: nm(ids.actor), victim: nm(ids.victim), place: s0?.name || null, what: whatOf(e, cls) };
+  const out = { actor: nm(ids.actor), victim: nm(ids.victim), place: s0?.name || null, what: whatOf(e, cls) };
+  if (cls.fam === 'faith') {
+    const t = `${e.title || ''} ${e.plain || e.text || ''}`;
+    const rels = [...sim.religions].sort((a, b) => b.name.length - a.name.length);
+    let rel = rels.find((r) => t.includes(r.name));
+    const miracle = /Miracle of (.+?) at/.exec(e.title || '');
+    if (!rel) rel = sim.religions[sim.realms[ids.actor]?.religion];
+    out.faith = rel?.name || 'the faith';
+    out.god = miracle ? miracle[1] : rel ? sim.gods[rel.god]?.name || 'the god' : 'the god';
+    if (!miracle && rel && /^(Feast|Festival)/.test(e.title || '')) out.god = /(?:Feast|Festival) of (.+?) at/.exec(e.title || '')?.[1] || out.god;
+  }
+  return out;
 }
 
 // A spoken line from `pov`, or null when no line in the pool fits
@@ -347,7 +361,7 @@ function raidedPlace(sim, e, ids) {
 }
 
 // returns { lead, tail } to be put around a record, or null to leave it as written
-export function voice(sim, e) {
+function voiceCore(sim, e) {
   if (!VOICE.on) return null;
   const cls = classify(e);
   cls.kind = `${e.cat}:${e.sub}`;
@@ -409,7 +423,7 @@ export function voice(sim, e) {
     for (let t = mag - 1; !list.length && t >= 0; t--) list = pools(cls.keys, 'lead', t);
     const own = new Set(list).size;
     if (!list.length || (!FAMILIES[cls.keys[0]]?.strict && roll(sim, 2, `${cls.fam}:leadtpl`) < (own >= 8 ? 0.15 : own >= 4 ? 0.4 : 0.6))) list = LEAD_TEMPLATES[mag];
-    lead = fillWhat(choose(sim, `${list === LEAD_TEMPLATES[mag] ? 'lead-tpl' : memoLead}:${mag}`, 1, list) || '', nm.what);
+    lead = fillWhat(choose(sim, `${list === LEAD_TEMPLATES[mag] ? 'lead-tpl' : memoLead}:${mag}`, 1, list) || '', nm.what).replace(/\{(god|faith)\}/g, (_, k) => nm[k] || 'the faith');
   }
 
   // ---- voices: one for each side, more of them as the event grows
@@ -424,4 +438,59 @@ export function voice(sim, e) {
     if (line) said.push(line);
   }
   return { lead, tail: said.join(' ') };
+}
+
+
+// ---- memory: a realm, a place and a pair of enemies remember what came before ----------------------------------
+const PLACE_GRIM = new Set(['disaster', 'beast', 'raid', 'unrest', 'battle']);
+const CARD = ['', 'once', 'twice', 'three times', 'four times', 'five times', 'six times', 'seven times', 'eight times', 'nine times', 'ten times'];
+const timesWord = (n) => CARD[n] || `${n} times`;
+const yearsWord = (n) => `${n} year${n === 1 ? '' : 's'}`;
+
+// returns what the record has in common with the past, then remembers the record
+function recallStep(sim, e, cls, ids) {
+  const R = (sim._recall ||= { place: new Map(), wars: new Map(), start: new Map() });
+  const year = sim.year, s0 = e.settlements?.length ? e.settlements[0] : null;
+  let found = null;
+  const place = s0 != null && (PLACE_GRIM.has(cls.fam) ? `${cls.fam}:${s0}` : cls.fam === 'faith' && e.sub === 'festival' ? `fest:${s0}` : null);
+  if (place) {
+    const seen = R.place.get(place) || [];
+    const last = seen[seen.length - 1];
+    if (last != null && year - last >= 3 && year - last <= 90) found = { kind: cls.fam === 'faith' ? 'again-glad' : year - last < 15 ? 'again-near' : 'again-grim', ago: yearsWord(year - last), p: 0.5 };
+    R.place.set(place, [...seen, year].slice(-6));
+  }
+  const pair = e.realms?.length >= 2 && e.realms[0] !== e.realms[1] ? [e.realms[0], e.realms[1]].sort((a, b) => a - b).join('-') : null;
+  if (pair && cls.fam === 'war') {
+    const n = (R.wars.get(pair) || 0) + 1;
+    R.wars.set(pair, n);
+    if (!R.start.has(pair)) R.start.set(pair, year);
+    if (n >= 2 && !found) found = { kind: 'rivalry', times: timesWord(n), p: 0.55 };
+  }
+  if (pair && cls.fam === 'peace' && R.start.has(pair)) {
+    const years = year - R.start.get(pair);
+    R.start.delete(pair);
+    if (years >= 5 && !found) found = { kind: 'long-war', ago: yearsWord(years), p: 0.75 };
+  }
+  if (cls.fam === 'fall' && !found) {
+    const r = sim.realms[e.realms?.[0]];
+    const age = r && Number.isFinite(r.founded) ? year - r.founded : 0;
+    if (age >= 60) found = { kind: 'old-realm', age: yearsWord(age), p: 0.7 };
+  }
+  return found;
+}
+
+export function voice(sim, e) {
+  const r = voiceCore(sim, e);
+  if (!r) return r;
+  const cls = classify(e);
+  cls.kind = `${e.cat}:${e.sub}`;
+  const ids = sides(e, cls.fam);
+  const found = recallStep(sim, e, cls, ids);
+  if (!found || roll(sim, 41, `${cls.fam}:recall`) >= found.p) return r;
+  const tl = toll(e.text), mag = magnitude(e, cls, tl);
+  const nm = { ...names(sim, e, ids, cls), ago: found.ago, times: found.times, age: found.age };
+  nm.foe = nm.victim || nm.actor || 'their old enemy';
+  const rcls = { fam: 'recall', keys: [`recall:${found.kind}`], kind: cls.kind, valence: null };
+  const line = voiceOf(sim, rcls, ids, 'witness', mag >= 2 ? 'hi' : 'lo', nm, tl, 44, new Set());
+  return line ? { lead: r.lead, tail: r.tail ? `${r.tail} ${line}` : line } : r;
 }

@@ -471,3 +471,15 @@ Save/load, per-realm population charts, richer building art.
 - Choice: a hash of the world seed, the record's number and the pool's key. No simulation random numbers are used.
 - Known limits: templates read best for events already past, so war declarations use only own lines; a war's cause event is
   sometimes an older, different quarrel (playtest v1.24, B1), so only a raid by the foe on the actor names a town.
+
+### Personal voices (v1.24.4)
+Tags after the role pick who may speak: `ruler.<temper|trait|mood|creed|strained|old|young>`, `hero.<nature|belief|trait|situation|renowned|novice|alone|allied>`, `sovereign.<sin>`. All tags must match; more tags = more weight. Add lines to `src/sim/voice-lines.js` (bottom section). Hero records find their hero by name in the title; sovereign lines use `sim.demon.sovereign`. Next: servants/children by name, god and faith voices, lines that remember a realm's past.
+
+### Strict voices (v1.24.5)
+A kind with `strict: true` never borrows words: no templates, no generic leads. Hero records are routed by `heroKind()` in voice.js (by outcome, not by cast). `SUB_VALENCE` marks kinds glad or grim; VALENCE sets (pos, neg, grim) filter tagged lines and template tones. Add lines with a tone that fits the whole event, since a line the event cannot hold is dropped.
+
+### Servants and heirs (v1.24.6)
+The record's own named servant speaks via the `named` role (`named.<sin>`; the name comes from the title in voice.js). Next: god and faith voices, lines that remember a realm's past.
+
+### Gods, faith and memory (v1.24.7)
+Faith kinds are `faith:<festival|mission|martyr|schism|adopt|purge|miracle>`; `{god}` and `{faith}` come from the religion named in the title. Memory is `recallStep()` in voice.js: it keeps the last years of each place and each pair of realms, and returns a kind (`recall:again-near|again-grim|again-glad|rivalry|long-war|old-realm`) with a chance of being heard. Add lines to the matching `recall:*` set in voice-lines.js. Next ideas: memory for rulers and heroes, a plain-records switch in the chronicle UI.

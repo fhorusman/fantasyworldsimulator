@@ -1,5 +1,27 @@
 # Chronicle Atlas: version history
 
+## 1.24.7 — Gods, faith and memory
+- Faith events speak by what happened, in strict kinds: festival, mission, martyrdom, schism, a realm adopting a faith, a purge (actor, victim and onlooker), and miracles. Lines and openers name the deity and creed of the record through the new tokens `{god}` and `{faith}`.
+- Memory: a record may now end with a line from someone who remembers the past. Kinds: the same place struck again (near, within 15 years, or far; glad for a repeated festival), a pair of realms at war again (`the third time`), a peace after a long war, and the fall of an old realm. Tokens `{ago}`, `{times}`, `{age}`, `{foe}`. The memory index (`sim._recall`) is voice-only and never touches the history.
+- `test/voice.mjs` counts memory lines and faith records.
+
+## 1.24.6 — Servants and heirs
+- New strict kinds in the sovereign's voice: its birth (witnesses only, portents and dread), a hero who takes the throne (the new sovereign by sin, and the stunned realm), a sworn general (the named general speaks, in the colour of the sovereign's sin), and a host that eats its own (the named commander and its witnesses).
+- New speaker `named.<sin>`: the named servant of the record.
+- `test/voice.mjs`: bittersweet endings are exempt from the glad-word check.
+
+## 1.24.5 — Strict voices
+- Fix: the Song of a fallen hero no longer carries hopeful chatter or the dead hero's own boast. Hero records are routed by what the record says happened (epic by its outcome, duels by win or loss, death, fall to the dark, capture, defeat, triumph) into their own strict families.
+- Strict kinds use only their own hand-written lines, with no borrowed templates or generic leads. A dead hero speaks only in lines tagged `hero.slain`.
+- Events are now glad or grim by what happened (SUB_VALENCE): a ruin, curse or failed hunt takes only grim feelings; a slain dragon or a forged weapon takes no grieving or fearful ones.
+- `test/voice.mjs` checks that dead heroes stay silent in their own song and grim songs have no glad word.
+
+## 1.24.4 — Personal voices
+- A speaker now speaks by status, state and personality. Lines can name tags after the role: `ruler.proud.strained/shame|…`, `hero.vengeful/rage|…`, `sovereign.wrath|…`. Rulers: temper, any trait, mood, creed, strained, old, young. Heroes: nature, belief, trait, situation, renowned/novice, alone/allied. Sovereign: its sin.
+- A line naming more of the speaker is likelier to be heard; templates take the feelings the personality leans to (PERSONA_TONES), limited by the event's valence.
+- New families: hero:{deed,call,war,loss,love,bond,trial,end} (first person, by name), dread:{war,corrupt,kin,plot} (sovereign by sin, servants), gossip:{decision,trait,epithet,breakdown} in the ruler's own words; ~120 ruler lines added to war, battle, raid, disaster, peace, burden, unrest and court, and `war:declare` personal lines.
+- History unchanged for the same seed; `test/voice.mjs` also counts personal speakers.
+
 ## 1.24.3 (6 Dec 2026) - The chronicle finds its voice
 The records read like a ledger ("X declared war upon Y. The cause: ..."). Now every record is wrapped in a reaction and
 in the words of the people it touched, so the history reads as a story. Same seed, same history: `test/voice.mjs`

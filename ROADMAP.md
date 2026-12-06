@@ -1357,3 +1357,18 @@ Built in v1.24 (`src/sim/dynasty.js`). Design notes in `docs/design-notes.md`.
 - Balance, 5 worlds of 500 years: wars 399, living realms 26, settlements 416, population 3.84M.
 - `test/assassins.mjs` on its default 3 seeds fails "rarely saved" (0 of 27 saved); on seeds 3,4,8,9,10,12 all pass (6 of 46).
 - Open: realms founded by the children may be too common (about 4 wars in 10); their lasting was not measured.
+
+## Voice (v1.24.3): story lines for the chronicle
+Built in `src/sim/voice.js` (engine) and `src/sim/voice-lines.js` (words). Hook: `Sim.log()` calls `voice(sim, e)`, which
+returns `{ lead, tail }` placed around the dry text.
+- Add words: add a line to a family in `FAMILIES` (`'role/tone|text'`, `ruler.fury|` for a temper), by pov (`actor`,
+  `victim`, `witness`) and size (`lo` for sizes 0-1, `hi` for 2-3). A sub-family such as `'disaster:flood'` adds to its
+  family; `exclusive: true` makes it speak only in its own words. New feelings go in `TONES`, new speakers in `ROLES`.
+- Add a kind of record: map it in `classify` (`cat:sub` to a family) and `WHAT_SUB` (what to call it, "the flood").
+- A record can pass `voice: { actor, foe, winner, loser, cause }` to `sim.log()` to say who is who; war declarations,
+  battles and peaces already do. Tokens in lines: `{what} {What} {actor} {victim} {place} {toll}`.
+- Rules: words only, no `sim.rng`, no change to the simulation; `node test/voice.mjs [seeds] [years]` must pass.
+- Next steps (each its own small stage): heroes and their deeds (lines by hero traits and by the hero's own voice);
+  court traits and decisions with the ruler's own words; the demon sovereign's servants; gods, miracles and rites (with
+  the religion stages); a "plain records" switch in the chronicle view that shows `event.plain`; lines that look at a
+  realm's past (a second raid, a third war, an old enemy); more own words for the busiest kinds (battles, raids, tax).

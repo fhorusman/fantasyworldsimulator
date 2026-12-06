@@ -9,6 +9,7 @@ import * as religion from './religion.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
+import { voice } from './voice.js';
 import * as demography from './demography.js';
 import * as diplomacy from './diplomacy.js';
 import * as war from './war.js';
@@ -195,8 +196,10 @@ export class Sim {
 
   // ---- chronicle ------------------------------------------------------------
   log(e) {
+    // the chronicle's voice wraps the dry record in a reaction and a spoken line; the record itself stays whole (see voice.js)
+    const v = voice(this, e.cat === 'demon' && HERO_SUBS.has(e.sub) ? { ...e, cat: 'hero' } : e);
     const ev = {
-      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy(e.text),
+      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy(v ? [v.lead, e.text, v.tail].filter(Boolean).join(' ') : e.text), plain: v ? tidy(e.text) : undefined,
       x: e.x ?? null, y: e.y ?? null, fields: (e.fields || []).map((f) => (Array.isArray(f) ? [f[0], tidy(f[1])] : f)), tables: e.tables?.length ? e.tables : NO_TABLES,
       causes: [...new Set((e.causes || []).filter((c) => c != null && c >= 0 && c < this.events.length))],
       effects: [], realms: [...new Set((e.realms || []).filter((r) => r != null))],

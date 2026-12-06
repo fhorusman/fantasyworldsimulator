@@ -1,5 +1,25 @@
 # Chronicle Atlas: version history
 
+## 1.24.3 (6 Dec 2026) - The chronicle finds its voice
+The records read like a ledger ("X declared war upon Y. The cause: ..."). Now every record is wrapped in a reaction and
+in the words of the people it touched, so the history reads as a story. Same seed, same history: `test/voice.mjs`
+checks that events, places, realms and causes are identical with the voice on and off, and that two runs give the same words.
+- New `src/sim/voice.js` (engine) and `src/sim/voice-lines.js` (words), used by `sim.log()`. It only adds words and
+  never draws from the simulation's random numbers. The original record stays whole inside the story (kept as `plain`).
+- Every record is voiced (42 families of words cover all 222 kinds of record).
+- Anyone may speak: ruler, noble, general, soldier, priest, merchant, peasant, elder, child, rebel, raider, mage, bard.
+  A speaker is named by who they are and whose side they stand on ("A farmer of Hartefield wept: ...").
+- Two points of view: a war, battle, raid, tribute, insult, uprising or peace gives one voice to the one who did it (or
+  won) and one to the one it was done to (or lost). One-sided events (disasters, beasts, famine) give a victim and a witness.
+- The size of the event changes the words: deaths read from the record, army size, importance. A flood that killed 61 is
+  narrated differently from one that killed 10,630, and its speakers sound different (a shrug, then grief and awe).
+- A ruler's words follow their temper (fury, cold, soft), taken from their traits. Wars speak to their cause (22 kinds);
+  a vengeance war names the town that was raided.
+- Variety: about 800 hand-written lines, plus reactions built from about 100 templates that name what happened ("the flood",
+  "the new tax"). A line heard lately for the same kind of record is skipped. Measured over 9,000 to 10,000 records: about
+  3,000 different spoken lines, about 3 uses each, a line heard again within 3 records of the same kind 0.1% of the time.
+- Not yet: a "plain records" switch in the chronicle view (the plain text is kept in `event.plain`).
+
 ## 1.24.2 (6 Dec 2026) - Performance and memory
 Same seed, same history: every change below was checked against 1.24.1 on seeds 3, 7, 42 and 1234 (identical
 records, realms, places and borders).

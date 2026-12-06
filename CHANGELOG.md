@@ -1,5 +1,10 @@
 # Chronicle Atlas: version history
 
+## 1.24.6 — Servants and heirs
+- New strict kinds in the sovereign's voice: its birth (witnesses only, portents and dread), a hero who takes the throne (the new sovereign by sin, and the stunned realm), a sworn general (the named general speaks, in the colour of the sovereign's sin), and a host that eats its own (the named commander and its witnesses).
+- New speaker `named.<sin>`: the named servant of the record.
+- `test/voice.mjs`: bittersweet endings are exempt from the glad-word check.
+
 ## 1.24.5 — Strict voices
 - Fix: the Song of a fallen hero no longer carries hopeful chatter or the dead hero's own boast. Hero records are routed by what the record says happened (epic by its outcome, duels by win or loss, death, fall to the dark, capture, defeat, triumph) into their own strict families.
 - Strict kinds use only their own hand-written lines, with no borrowed templates or generic leads. A dead hero speaks only in lines tagged `hero.slain`.

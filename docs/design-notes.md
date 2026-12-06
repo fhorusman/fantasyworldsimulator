@@ -477,3 +477,6 @@ Tags after the role pick who may speak: `ruler.<temper|trait|mood|creed|strained
 
 ### Strict voices (v1.24.5)
 A kind with `strict: true` never borrows words: no templates, no generic leads. Hero records are routed by `heroKind()` in voice.js (by outcome, not by cast). `SUB_VALENCE` marks kinds glad or grim; VALENCE sets (pos, neg, grim) filter tagged lines and template tones. Add lines with a tone that fits the whole event, since a line the event cannot hold is dropped.
+
+### Servants and heirs (v1.24.6)
+The record's own named servant speaks via the `named` role (`named.<sin>`; the name comes from the title in voice.js). Next: god and faith voices, lines that remember a realm's past.

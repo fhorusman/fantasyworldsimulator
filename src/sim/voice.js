@@ -57,8 +57,8 @@ for (const [g, list] of Object.entries({
 })) for (const k of list) HERO_GROUP[k] = g;
 const DREAD_GROUP = {};
 for (const [g, list] of Object.entries({
-  war: ['war', 'war-won', 'battle', 'camp', 'move', 'castle'], corrupt: ['corruption', 'cult', 'courts', 'stain', 'general', 'cannibal', 'renegade'],
-  kin: ['birth', 'dynasty', 'consort', 'brood-after', 'succeeded'], plot: ['assassin-sent', 'coup', 'rumour', 'surfaced', 'woke', 'sin-known', 'shunned', 'handover'],
+  war: ['war', 'war-won', 'battle', 'camp', 'move', 'castle'], corrupt: ['corruption', 'cult', 'courts', 'stain', 'renegade'],
+  birth: ['birth'], succeeded: ['succeeded'], general: ['general'], cannibal: ['cannibal'], kin: ['dynasty', 'consort', 'brood-after'], plot: ['assassin-sent', 'coup', 'rumour', 'surfaced', 'woke', 'sin-known', 'shunned', 'handover'],
 })) for (const k of list) DREAD_GROUP[k] = g;
 const RELIEF = new Set(['freed', 'repelled', 'celebration', 'fading', 'fall', 'denial-ends', 'proof']);
 const HUNT = new Set(['failed-hunt', 'conquest', 'rampage-end', 'return']);
@@ -256,8 +256,9 @@ function voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
   for (const raw of pools(cls.keys, pov, bucket)) {
     if (skip.has(raw)) continue;
     const p = parse(raw);
-    const have = p.role === 'ruler' ? rt : p.role === 'hero' ? ht : p.role === 'sovereign' ? st : null;
-    if ((p.role === 'ruler' || p.role === 'hero' || p.role === 'sovereign') && (!have || !subset(p.tags, have))) continue;
+    const have = p.role === 'ruler' ? rt : p.role === 'hero' ? ht : p.role === 'sovereign' || p.role === 'named' ? st : null;
+    if (p.role === 'named' && !cls.named) continue;
+    if ((p.role === 'ruler' || p.role === 'hero' || p.role === 'sovereign' || p.role === 'named') && (!have || !subset(p.tags, have))) continue;
     if (p.role === 'hero' && DEAD.has(cls.hero?.status) && !p.tags.includes(cls.hero.status)) continue; // the dead say nothing, unless it is their last word
     if (val && p.tone && !val.has(p.tone)) continue; // a grim event has no cheerful word, a glad one no grieving word
     if (/\{toll\}/.test(p.text) && tl == null) continue;
@@ -272,7 +273,7 @@ function voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
     const base = parse(list[hash2(seedOf(sim), sim.events.length * 16 + salt + 3, hashStr(`${cls.fam}:${pov}:base`)) % list.length]);
     let tone = base.tone || (base.role === 'ruler' ? MOOD_TONE[mood] : null) || 'plain';
     // a personality leans toward certain feelings, so long as the event allows them
-    const bt = base.role === 'ruler' ? rt : base.role === 'hero' ? ht : base.role === 'sovereign' ? st : null;
+    const bt = base.role === 'ruler' ? rt : base.role === 'hero' ? ht : base.role === 'sovereign' || base.role === 'named' ? st : null;
     if (bt && roll(sim, salt + 5, `${cls.fam}:persona`) < 0.6) {
       const val = VALENCE[cls.valence || FAMILY_VALENCE[cls.keys[0]] || FAMILY_VALENCE[cls.fam]];
       const opts = [...bt].flatMap((t) => PERSONA_TONES[t] || []).filter((t) => !val || val.has(t));
@@ -316,6 +317,9 @@ function render(sim, p, pov, realm, ruler, mood, nm, tl, salt, cls, rt) {
   } else if (p.role === 'hero') {
     who = fullName(sim.chars[cls.hero.ch]);
     verbs = TONES[p.tone || 'plain'];
+  } else if (p.role === 'named') {
+    who = cls.named;
+    verbs = TONES[p.tone || 'cold'];
   } else if (p.role === 'sovereign') {
     who = cls.sov.name;
     verbs = TONES[p.tone || 'cold'];
@@ -354,6 +358,7 @@ export function voice(sim, e) {
   const v = e.voice || {};
   const bucket = mag >= 2 ? 'hi' : 'lo';
   const memoLead = `${cls.fam}:lead:${mag}`;
+  cls.named = e.sub === 'general' ? /^(.+?) swears to/.exec(e.title || '')?.[1] : e.sub === 'cannibal' ? /host of (.+?) eats/.exec(e.title || '')?.[1] : null;
   if (cls.fam === 'hero' || cls.fam === 'dread') { cls.hero = cls.fam === 'hero' ? findHero(sim, e) : null; if (cls.fam === 'hero') { const k = heroKind(e, cls.hero); if (k && FAMILIES[`hero:${k}`]) cls.keys = [`hero:${k}`]; } cls.sov = sim.demon?.sovereign || null; }
   { const k = `${e.cat}:${e.sub}`; cls.valence = SUB_VALENCE.pos.includes(k) ? 'pos' : SUB_VALENCE.neg.includes(k) ? 'grim' : null; }
   const said = [], skip = new Set();

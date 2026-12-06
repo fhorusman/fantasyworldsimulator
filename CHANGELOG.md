@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.24.4 — Personal voices
+- A speaker now speaks by status, state and personality. Lines can name tags after the role: `ruler.proud.strained/shame|…`, `hero.vengeful/rage|…`, `sovereign.wrath|…`. Rulers: temper, any trait, mood, creed, strained, old, young. Heroes: nature, belief, trait, situation, renowned/novice, alone/allied. Sovereign: its sin.
+- A line naming more of the speaker is likelier to be heard; templates take the feelings the personality leans to (PERSONA_TONES), limited by the event's valence.
+- New families: hero:{deed,call,war,loss,love,bond,trial,end} (first person, by name), dread:{war,corrupt,kin,plot} (sovereign by sin, servants), gossip:{decision,trait,epithet,breakdown} in the ruler's own words; ~120 ruler lines added to war, battle, raid, disaster, peace, burden, unrest and court, and `war:declare` personal lines.
+- History unchanged for the same seed; `test/voice.mjs` also counts personal speakers.
+
 ## 1.24.3 (6 Dec 2026) - The chronicle finds its voice
 The records read like a ledger ("X declared war upon Y. The cause: ..."). Now every record is wrapped in a reaction and
 in the words of the people it touched, so the history reads as a story. Same seed, same history: `test/voice.mjs`

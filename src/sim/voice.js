@@ -19,8 +19,10 @@
 // - A line is not used again until most of the others in its pool have been (a window of recent lines is kept).
 // - To add words, see `voice-lines.js`. To cover a new kind of record, add it to `classify`.
 import { hash2, hashStr } from '../core/rng.js';
-import { titleFor } from './realms.js';
-import { ROLES, TONES, RULER_SAYS, FAMILIES, WAR, WAR_GENERIC, TEMPLATES, MOOD_TONE, LEAD_TEMPLATES } from './voice-lines.js';
+import { titleFor, fullName } from './realms.js';
+import { traitsOf } from './herotraits.js';
+import { RACES } from './defs.js';
+import { ROLES, TONES, RULER_SAYS, FAMILIES, WAR, WAR_GENERIC, TEMPLATES, MOOD_TONE, LEAD_TEMPLATES, PERSONA_TONES, VALENCE, FAMILY_VALENCE, STATE_SAYS } from './voice-lines.js';
 
 export const VOICE = { on: true };
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -45,6 +47,19 @@ const BURDEN = new Set(['tax', 'default', 'debase', 'bankrupt', 'brigands', 'cap
 const HOSTILE = new Set(['tribute', 'insult', 'broken', 'protest', 'reparations', 'protection-end']);
 const BONDAGE = new Set(['slavetrade', 'revolt', 'revolt-end', 'revolt-turn', 'crush', 'abolition']);
 const BEAST = new Set(['beast-raid', 'rampage']);
+const HERO_GROUP = {};
+for (const [g, list] of Object.entries({
+  deed: ['hero-deed'], call: ['hero-called'], war: ['hero-raid', 'duel', 'hero-duel', 'epic', 'retreat', 'sacrifice', 'guard'],
+  loss: ['hero-death', 'hero-fall', 'companion-fell', 'parting', 'betrayal', 'backstab', 'sabotage', 'assassin', 'assassin-saved', 'assassin-after', 'hero-captive', 'hero-captive-death', 'breaking', 'child-strikes', 'child-turns', 'unmasked'],
+  love: ['romance', 'sworn-hearts', 'harem', 'harem-broken', 'heart-rivals', 'heart-split'],
+  bond: ['companion', 'heroes-friend', 'heroes-party', 'heroes-rival', 'heroes-enemy', 'hero-meeting', 'party-split', 'summit'],
+  trial: ['trial', 'redemption', 'redemption-refused'], end: ['hero-crowned', 'hero-freed', 'disguise'],
+})) for (const k of list) HERO_GROUP[k] = g;
+const DREAD_GROUP = {};
+for (const [g, list] of Object.entries({
+  war: ['war', 'war-won', 'battle', 'camp', 'move', 'castle'], corrupt: ['corruption', 'cult', 'courts', 'stain', 'general', 'cannibal', 'renegade'],
+  kin: ['birth', 'dynasty', 'consort', 'brood-after', 'succeeded'], plot: ['assassin-sent', 'coup', 'rumour', 'surfaced', 'woke', 'sin-known', 'shunned', 'handover'],
+})) for (const k of list) DREAD_GROUP[k] = g;
 const RELIEF = new Set(['freed', 'repelled', 'celebration', 'fading', 'fall', 'denial-ends', 'proof']);
 const HUNT = new Set(['failed-hunt', 'conquest', 'rampage-end', 'return']);
 // families whose people all belong to one realm (the one the record names first)
@@ -71,10 +86,10 @@ function classify(e) {
     case 'settlement': return s === 'depleted' ? { fam: 'fall', keys: ['fall'] } : { fam: 'settle', keys: ['settle'] };
     case 'fall': return { fam: 'fall', keys: ['fall'] };
     case 'rise': return { fam: 'rise', keys: ['rise'] };
-    case 'court': return { fam: 'gossip', keys: ['gossip'] };
+    case 'court': return { fam: 'gossip', keys: FAMILIES[`gossip:${s}`] ? [`gossip:${s}`, 'gossip'] : ['gossip'] };
     case 'craft': case 'legend': return { fam: 'wonder', keys: ['wonder'] };
-    case 'demon': return RELIEF.has(s) ? { fam: 'relief', keys: ['relief'] } : { fam: 'dread', keys: ['dread'] };
-    case 'hero': return { fam: 'hero', keys: ['hero'] };
+    case 'demon': return RELIEF.has(s) ? { fam: 'relief', keys: ['relief'] } : { fam: 'dread', keys: DREAD_GROUP[s] ? [`dread:${DREAD_GROUP[s]}`, 'dread'] : ['dread'] };
+    case 'hero': return { fam: 'hero', keys: HERO_GROUP[s] ? [`hero:${HERO_GROUP[s]}`, 'hero'] : ['hero'] };
     default: return { fam: 'plain', keys: ['plain'] };
   }
 }
@@ -104,6 +119,40 @@ function sides(e, fam) {
   if (fam === 'raid' && R.length < 2) { victim = R[0]; actor = null; }
   return { actor, victim, witness: R[0] };
 }
+
+// ---- the speaker: status, personality and state, as tags ------------------------------------------------------
+function rulerTags(sim, realm, c) {
+  const t = new Set([moodOfChar(c), ...(c.traits || [])]);
+  if (c.mood) t.add(c.mood);
+  if (c.creed) t.add(c.creed);
+  if ((c.stress || 0) >= 20) t.add('strained');
+  const life = RACES[realm.race]?.life?.[0] || 60, age = sim.age(c);
+  if (age > life * 0.8) t.add('old'); else if (age < (RACES[realm.race]?.adult || 16) + 10) t.add('young');
+  return t;
+}
+function moodOfChar(c) { for (const k of c?.traits || []) if (MOOD_OF_TRAIT[k]) return MOOD_OF_TRAIT[k]; return 'cold'; }
+function heroTags(h) {
+  const t = new Set([h.nature, h.belief, h.status, ...traitsOf(h).map((x) => x.key)]);
+  if ((h.renown || 0) >= 20) t.add('renowned'); else if ((h.renown || 0) < 4) t.add('novice');
+  if (h.allies?.length) t.add('allied'); else t.add('alone');
+  return t;
+}
+// the hero a record is about: the one whose name comes first in its title (or its text)
+function findHero(sim, e) {
+  const heroes = sim.demon?.heroes;
+  if (!heroes?.length) return null;
+  let best = null, at = Infinity;
+  for (const h of heroes) {
+    const c = sim.chars[h.ch];
+    if (!c) continue;
+    const name = fullName(c);
+    let i = (e.title || '').indexOf(name);
+    if (i < 0) { i = (e.text || '').indexOf(name); if (i >= 0) i += 1000; }
+    if (i >= 0 && i < at) { best = h; at = i; }
+  }
+  return best;
+}
+const subset = (tags, have) => tags.every((x) => have.has(x));
 
 // ---- how big it was ----------------------------------------------------------------------------------
 const num = (s) => Number(String(s).replace(/,/g, ''));
@@ -149,9 +198,9 @@ const parsed = new Map();
 function parse(raw) {
   let p = parsed.get(raw);
   if (!p) {
-    const m = /^([a-z]+)(?:\.(fury|cold|soft))?(?:\/([a-z]+))?\|(.*)$/s.exec(raw);
+    const m = /^([a-z]+)((?:\.[a-z]+)*)(?:\/([a-z]+))?\|(.*)$/s.exec(raw);
     if (!m) throw new Error(`voice line has no speaker: ${raw}`);
-    p = { role: m[1], mood: m[2] || null, tone: m[3] || null, text: m[4] };
+    p = { role: m[1], tags: m[2].split('.').filter(Boolean), tone: m[3] || null, text: m[4] };
     parsed.set(raw, p);
   }
   return p;
@@ -181,28 +230,38 @@ function voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
   const realm = realmId != null ? sim.realms[realmId] : null;
   const ruler = realm ? sim.ruler(realm) : null;
   const mood = moodOf(sim, realmId);
-  const list = pools(cls.keys, pov, bucket).filter((raw) => {
-    if (skip.has(raw)) return false;
+  const rt = ruler ? rulerTags(sim, realm, ruler) : null, ht = cls.hero ? heroTags(cls.hero) : null, st = cls.sov ? new Set([cls.sov.sin]) : null;
+  const list = [];
+  for (const raw of pools(cls.keys, pov, bucket)) {
+    if (skip.has(raw)) continue;
     const p = parse(raw);
-    if (p.role === 'ruler' && (!ruler || (p.mood && p.mood !== mood))) return false;
-    if (/\{toll\}/.test(p.text) && tl == null) return false;
-    if (/\{place\}/.test(p.text) && !nm.place) return false;
-    return true;
-  });
+    const have = p.role === 'ruler' ? rt : p.role === 'hero' ? ht : p.role === 'sovereign' ? st : null;
+    if ((p.role === 'ruler' || p.role === 'hero' || p.role === 'sovereign') && (!have || !subset(p.tags, have))) continue;
+    if (/\{toll\}/.test(p.text) && tl == null) continue;
+    if (/\{place\}/.test(p.text) && !nm.place) continue;
+    for (let w = 0; w < 1 + p.tags.length * 2; w++) list.push(raw); // a line that names more of the speaker is likelier to be heard
+  }
   if (!list.length) return null;
   // a kind with few lines of its own borrows the speaker and feeling of one of them and says it about this event
   const unique = new Set(list).size;
   const pTemplate = cls.fam === 'war' ? 0 : unique >= 24 ? 0.2 : unique >= 14 ? 0.4 : unique >= 7 ? 0.6 : 0.78; // a war not yet fought has nothing to look back on
   if (roll(sim, salt + 3, `${cls.fam}:${pov}:tpl`) < pTemplate) {
     const base = parse(list[hash2(seedOf(sim), sim.events.length * 16 + salt + 3, hashStr(`${cls.fam}:${pov}:base`)) % list.length]);
-    let tone = base.tone || MOOD_TONE[base.mood || mood] || 'plain';
+    let tone = base.tone || (base.role === 'ruler' ? MOOD_TONE[mood] : null) || 'plain';
+    // a personality leans toward certain feelings, so long as the event allows them
+    const bt = base.role === 'ruler' ? rt : base.role === 'hero' ? ht : base.role === 'sovereign' ? st : null;
+    if (bt && roll(sim, salt + 5, `${cls.fam}:persona`) < 0.6) {
+      const val = VALENCE[FAMILY_VALENCE[cls.keys[0]] || FAMILY_VALENCE[cls.fam]];
+      const opts = [...bt].flatMap((t) => PERSONA_TONES[t] || []).filter((t) => !val || val.has(t));
+      if (opts.length) tone = opts[hash2(seedOf(sim), sim.events.length * 16 + salt + 5, hashStr(`${cls.fam}:ptone`)) % opts.length];
+    }
     if (tone === 'joy' && pov === 'actor' && HARD.has(cls.fam)) tone = 'pride'; // the one who does harm does not say the street is smiling
     const text = choose(sim, `tpl:${cls.fam}:${tone}`, salt + 3, TEMPLATES[tone] || TEMPLATES.plain);
-    return render(sim, { role: base.role, mood: base.mood, tone: base.tone, text }, pov, realm, ruler, mood, nm, tl, salt);
+    return render(sim, { role: base.role, tags: base.tags, tone, text }, pov, realm, ruler, mood, nm, tl, salt, cls, rt);
   }
   const raw = choose(sim, `${cls.fam}:${pov}:${bucket}`, salt, list);
   skip.add(raw);
-  return render(sim, parse(raw), pov, realm, ruler, mood, nm, tl, salt);
+  return render(sim, parse(raw), pov, realm, ruler, mood, nm, tl, salt, cls, rt);
 }
 
 const quoteOf = (line) => (/“(.*)”$/s.exec(line) || [])[1] || line;
@@ -219,12 +278,23 @@ function voiceOf(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
   return line;
 }
 
-function render(sim, p, pov, realm, ruler, mood, nm, tl, salt) {
+function render(sim, p, pov, realm, ruler, mood, nm, tl, salt, cls, rt) {
   const text = fillWhat(p.text, nm.what).replace(/\{(\w+)\}/g, (_, k) => (k === 'toll' ? tollWord(tl) : nm[k] ?? `{${k}}`));
   let who, verbs;
   if (p.role === 'ruler') {
     who = `the ${titleFor(realm, ruler)}`;
-    verbs = p.tone ? TONES[p.tone] : RULER_SAYS[mood];
+    if (p.tone) verbs = TONES[p.tone];
+    else {
+      // a ruler in a state carries a line in that state; otherwise by temper
+      const states = ['broken', 'revel', 'devout', 'purge', 'warlike', 'guarded', 'strained'].filter((k) => rt?.has(k));
+      verbs = states.length && roll(sim, salt + 6, 'state-verb') < 0.55 ? STATE_SAYS[states[hash2(seedOf(sim), sim.events.length * 16 + salt + 6, 7) % states.length]] : RULER_SAYS[mood];
+    }
+  } else if (p.role === 'hero') {
+    who = fullName(sim.chars[cls.hero.ch]);
+    verbs = TONES[p.tone || 'plain'];
+  } else if (p.role === 'sovereign') {
+    who = cls.sov.name;
+    verbs = TONES[p.tone || 'cold'];
   } else {
     const role = ROLES[p.role];
     who = choose(sim, `who:${p.role}`, salt + 1, role.says);
@@ -232,7 +302,7 @@ function render(sim, p, pov, realm, ruler, mood, nm, tl, salt) {
     if (side) who += ` of ${side}`;
     verbs = TONES[p.tone || 'plain'];
   }
-  return `${cap(who)} ${choose(sim, `verb:${p.role}:${p.tone || mood}`, salt + 2, verbs)}: “${text}”`;
+  return `${cap(who)} ${choose(sim, `verb:${p.role}:${p.tone || mood}:${verbs === TONES.plain ? 'p' : verbs[0]}`, salt + 2, verbs)}: “${text}”`;
 }
 
 // ---- war declarations -------------------------------------------------------------------------------------
@@ -260,6 +330,7 @@ export function voice(sim, e) {
   const v = e.voice || {};
   const bucket = mag >= 2 ? 'hi' : 'lo';
   const memoLead = `${cls.fam}:lead:${mag}`;
+  if (cls.fam === 'hero' || cls.fam === 'dread') { cls.hero = cls.fam === 'hero' ? findHero(sim, e) : null; cls.sov = sim.demon?.sovereign || null; }
   const said = [], skip = new Set();
   let lead = '';
 
@@ -274,15 +345,26 @@ export function voice(sim, e) {
     if (aRuler) {
       const mood = moodOf(sim, ids.actor);
       const own = w.say[mood] || w.say.cold, general = WAR_GENERIC[mood] || WAR_GENERIC.cold;
+      const rtags = rulerTags(sim, aRealm, aRuler);
+      const personal = FAMILIES['war:declare'].actor.hi.filter((raw) => subset(parse(raw).tags, rtags));
       const heard = sim._voiceKind || (sim._voiceKind = new Map()), recent = heard.get('war:say') || [];
-      let line = '';
+      let line = '', full = '';
       for (let a = 0; a < 12; a++) {
-        const useOwn = roll(sim, 5 + a, `war:${v.cause}:own`) < 0.55;
-        line = fillWar(choose(sim, useOwn ? `war:${v.cause}:say:${mood}` : `war:general:${mood}`, 5 + a * 41, useOwn ? own : general), '', nm);
+        const r = roll(sim, 5 + a, `war:${v.cause}:own`);
+        if (personal.length && r < 0.5) {
+          // a line only this ruler's character would speak: their traits, mood and state
+          const pick = choose(sim, `war:personal`, 5 + a * 41, personal.flatMap((raw) => Array(1 + parse(raw).tags.length).fill(raw)));
+          full = render(sim, parse(pick), 'actor', aRealm, aRuler, mood, nm, tl, 6 + a, cls, rtags);
+          line = quoteOf(full);
+        } else {
+          const useOwn = r < 0.75;
+          line = fillWar(choose(sim, useOwn ? `war:${v.cause}:say:${mood}` : `war:general:${mood}`, 5 + a * 41, useOwn ? own : general), '', nm);
+          full = `${cap(`the ${titleFor(aRealm, aRuler)}`)} ${choose(sim, `verb:ruler:${mood}`, 6, RULER_SAYS[mood])}: “${line}”`;
+        }
         if (!recent.includes(line)) break;
       }
       heard.set('war:say', [...recent, line].slice(-14));
-      said.push(`${cap(`the ${titleFor(aRealm, aRuler)}`)} ${choose(sim, `verb:ruler:${mood}`, 6, RULER_SAYS[mood])}: “${line}”`);
+      said.push(full);
     }
     if (roll(sim, 7, 'war:answer') < (mag >= 3 ? 1 : 0.7)) {
       const reply = voiceOf(sim, cls, ids, 'victim', 'hi', nm, tl, 8, skip);
@@ -301,13 +383,14 @@ export function voice(sim, e) {
   }
 
   // ---- voices: one for each side, more of them as the event grows
-  const povs = FAMILIES[cls.keys[cls.keys.length - 1]].povs || ['witness'];
+  const povs = (cls.keys.map((k) => FAMILIES[k]).find((f) => f?.povs) || {}).povs || ['witness'];
   const r = roll(sim, 3, `${cls.fam}:count`);
   const want = mag === 0 ? (r < 0.5 ? 0 : 1) : mag === 1 ? (r < 0.15 ? 0 : r < 0.75 ? 1 : 2) : mag === 2 ? (r < 0.4 ? 1 : 2) : (r < 0.12 ? 1 : 2);
   const order = [...povs];
   if (order.length > 1 && roll(sim, 4, `${cls.fam}:first`) < 0.5) order.reverse(); // sometimes the other side speaks first
   for (let i = 0; i < want; i++) {
-    const line = voiceOf(sim, cls, ids, order[i % order.length], bucket, nm, tl, 10 + i * 4, skip);
+    const pov = order[i % order.length];
+    const line = voiceOf(sim, cls, ids, pov, bucket, nm, tl, 10 + i * 4, skip) || (pov !== 'witness' && povs.includes('witness') ? voiceOf(sim, cls, ids, 'witness', bucket, nm, tl, 12 + i * 4, skip) : null);
     if (line) said.push(line);
   }
   return { lead, tail: said.join(' ') };

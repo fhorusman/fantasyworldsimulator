@@ -471,3 +471,6 @@ Save/load, per-realm population charts, richer building art.
 - Choice: a hash of the world seed, the record's number and the pool's key. No simulation random numbers are used.
 - Known limits: templates read best for events already past, so war declarations use only own lines; a war's cause event is
   sometimes an older, different quarrel (playtest v1.24, B1), so only a raid by the foe on the actor names a town.
+
+### Personal voices (v1.24.4)
+Tags after the role pick who may speak: `ruler.<temper|trait|mood|creed|strained|old|young>`, `hero.<nature|belief|trait|situation|renowned|novice|alone|allied>`, `sovereign.<sin>`. All tags must match; more tags = more weight. Add lines to `src/sim/voice-lines.js` (bottom section). Hero records find their hero by name in the title; sovereign lines use `sim.demon.sovereign`. Next: servants/children by name, god and faith voices, lines that remember a realm's past.

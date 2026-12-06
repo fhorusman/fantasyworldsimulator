@@ -1372,3 +1372,6 @@ returns `{ lead, tail }` placed around the dry text.
   court traits and decisions with the ruler's own words; the demon sovereign's servants; gods, miracles and rites (with
   the religion stages); a "plain records" switch in the chronicle view that shows `event.plain`; lines that look at a
   realm's past (a second raid, a third war, an old enemy); more own words for the busiest kinds (battles, raids, tax).
+
+### Personal voices (v1.24.4)
+Tags after the role pick who may speak: `ruler.<temper|trait|mood|creed|strained|old|young>`, `hero.<nature|belief|trait|situation|renowned|novice|alone|allied>`, `sovereign.<sin>`. All tags must match; more tags = more weight. Add lines to `src/sim/voice-lines.js` (bottom section). Hero records find their hero by name in the title; sovereign lines use `sim.demon.sovereign`. Next: servants/children by name, god and faith voices, lines that remember a realm's past.

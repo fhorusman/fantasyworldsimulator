@@ -7,6 +7,7 @@
 import { generateTerrain } from '../src/gen/terrain.js';
 import { generateFeatures } from '../src/gen/features.js';
 import { createSim } from '../src/sim/engine.js';
+import { fullName as fullNameOf } from '../src/sim/realms.js';
 import { VOICE } from '../src/sim/voice.js';
 
 const seeds = (process.argv[2] || '3,11').split(',').map(Number), years = Number(process.argv[3] || 150);
@@ -20,6 +21,7 @@ const run = (seed, on) => {
 let bad = 0;
 const fail = (m) => { bad++; console.log('FAIL', m); };
 const quotes = (t) => [...t.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
+const own = { hero: 0, sovereign: 0, ruler: 0, heroRecs: 0, demonRecs: 0, courtRecs: 0 };
 const total = { records: 0, voiced: 0, spoken: 0, twoSided: 0, near: 0, close: 0 };
 const uses = new Map();
 
@@ -38,6 +40,12 @@ for (const seed of seeds) {
     const q = quotes(e.text.replace(e.plain, ''));
     total.spoken += q.length;
     if (q.length > 1) total.twoSided++;
+    // the personal speakers: a hero by name, the sovereign by name, a ruler by title
+    const said = e.text.replace(e.plain, '');
+    if (e.cat === 'hero') { own.heroRecs++; for (const h of a.demon?.heroes || []) { const c = a.chars[h.ch]; if (c && said.includes(`${fullNameOf(c)} `) && q.length) { own.hero++; break; } } }
+    if (e.cat === 'demon') { own.demonRecs++; const sv = (a.demon?.sovereign?.name || '').split(' ')[0]; if (sv && said.includes(`${sv} `) && new RegExp(`${sv}[^“.]{0,40}: “`).test(said)) own.sovereign++; }
+    if (e.cat === 'court') own.courtRecs++;
+    if (/\b[Tt]he [A-Z][^“:.]{2,50}: “/.test(said)) own.ruler++;
     const kind = `${e.cat}:${e.sub}`, win = recent.get(kind) || [];
     for (const x of q) {
       if (win.slice(-3).includes(x)) { total.close++; if (total.close <= 3) console.log(`close repeat: "${x.slice(0, 50)}" in ${kind}`); }
@@ -55,6 +63,9 @@ console.log(`${total.near} lines (${(100 * total.near / total.spoken).toFixed(2)
 if (total.near > total.spoken * 0.02) fail('too many near repeats');
 console.log(`${total.close} lines (${(100 * total.close / total.spoken).toFixed(2)}%) heard again within 3 lines of the same kind`);
 if (total.close > total.spoken * 0.003) fail('too many close repeats');
+console.log(`personal voices: ${own.hero}/${own.heroRecs} hero records name the hero, ${own.sovereign}/${own.demonRecs} demon records speak as the sovereign, ${own.ruler} rulers speak (${own.courtRecs} court records)`);
+if (own.heroRecs > 20 && own.hero < own.heroRecs * 0.05) fail('heroes hardly ever speak for themselves');
+if (own.ruler < total.records * 0.02) fail('rulers hardly ever speak');
 if (total.voiced !== total.records) fail('not every record is voiced');
 console.log(bad ? `${bad} FAILED` : 'ok');
 process.exit(bad ? 1 : 0);

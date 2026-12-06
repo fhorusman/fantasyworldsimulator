@@ -471,6 +471,27 @@ function recallStep(sim, e, cls, ids) {
     R.start.delete(pair);
     if (years >= 5 && !found) found = { kind: 'long-war', ago: yearsWord(years), p: 0.75 };
   }
+  // a hero back at a place they have walked before
+  if (cls.fam === 'hero' && cls.hero && s0 != null && ['hero-deed', 'hero-raid', 'hero-meeting', 'companion'].includes(e.sub)) {
+    const k = `hero:${cls.hero.id}:${s0}`, seen = R.place.get(k) || [], last = seen[seen.length - 1];
+    if (last != null && year - last >= 2 && !found) found = { kind: 'hero-return', ago: yearsWord(year - last), p: 0.6 };
+    R.place.set(k, [...seen, year].slice(-4));
+  }
+  // a crown shaken again and again
+  if (cls.fam === 'unrest' && e.realms?.length) {
+    const k = `unrest:${e.realms[0]}`, seen = (R.place.get(k) || []).filter((y) => year - y <= 40);
+    if (seen.length >= 1 && !found) found = { kind: 'crown-shaken', times: timesWord(seen.length + 1), ago: yearsWord(year - seen[0]), p: 0.55 };
+    R.place.set(k, [...seen, year]);
+  }
+  // a ruler who breaks down again
+  if (cls.fam === 'gossip' && e.sub === 'breakdown' && e.realms?.length) {
+    const rl = sim.realms[e.realms[0]], c = rl ? sim.ruler(rl) : null;
+    if (c) {
+      const k = `breakdown:${c.id}`, seen = R.place.get(k) || [], last = seen[seen.length - 1];
+      if (last != null && year - last >= 1 && year - last <= 40 && !found) found = { kind: 'ruler-again', ago: yearsWord(year - last), p: 0.7 };
+      R.place.set(k, [...seen, year].slice(-3));
+    }
+  }
   if (cls.fam === 'fall' && !found) {
     const r = sim.realms[e.realms?.[0]];
     const age = r && Number.isFinite(r.founded) ? year - r.founded : 0;
@@ -485,8 +506,10 @@ export function voice(sim, e) {
   const cls = classify(e);
   cls.kind = `${e.cat}:${e.sub}`;
   const ids = sides(e, cls.fam);
+  if (cls.fam === 'hero') cls.hero = findHero(sim, e);
   const found = recallStep(sim, e, cls, ids);
   if (!found || roll(sim, 41, `${cls.fam}:recall`) >= found.p) return r;
+  (sim._recallKinds ||= {})[found.kind] = (sim._recallKinds[found.kind] || 0) + 1;
   const tl = toll(e.text), mag = magnitude(e, cls, tl);
   const nm = { ...names(sim, e, ids, cls), ago: found.ago, times: found.times, age: found.age };
   nm.foe = nm.victim || nm.actor || 'their old enemy';

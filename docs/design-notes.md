@@ -483,3 +483,6 @@ The record's own named servant speaks via the `named` role (`named.<sin>`; the n
 
 ### Gods, faith and memory (v1.24.7)
 Faith kinds are `faith:<festival|mission|martyr|schism|adopt|purge|miracle>`; `{god}` and `{faith}` come from the religion named in the title. Memory is `recallStep()` in voice.js: it keeps the last years of each place and each pair of realms, and returns a kind (`recall:again-near|again-grim|again-glad|rivalry|long-war|old-realm`) with a chance of being heard. Add lines to the matching `recall:*` set in voice-lines.js. Next ideas: memory for rulers and heroes, a plain-records switch in the chronicle UI.
+
+### Plain switch and people's memory (v1.24.8)
+The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `plain` when the switch is on). New memory kinds in voice.js `recallStep()`: `hero-return`, `crown-shaken`, `ruler-again`. Next ideas: memory for gods and creeds, a voice for the census and trade panels.

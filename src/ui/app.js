@@ -10,6 +10,7 @@ import { ICON_GROUPS, LAYERS } from '../render/overlay.js';
 import { BIOME_FLAT, MODES, STYLES } from '../render/terrain.js';
 import { CORNERS, CORNER_COLORS } from '../sim/crafts.js';
 import { useWorld, withRulers } from './people.js';
+import { view, setPlain } from './view.js';
 import { esc, short, cap, img, swatch } from './html.js';
 import { inspect, locate } from './inspector.js';
 import { realmsPanel, godsPanel, censusPanel, drawCharts } from './panels.js';
@@ -347,6 +348,8 @@ function start() {
   $('retry').addEventListener('click', () => { $('retry').hidden = true; build(randomSeed()); });
   $('seedtoggle').addEventListener('click', () => { const on = $('bar').classList.toggle('seedopen'); $('seedtoggle').setAttribute('aria-pressed', String(on)); layout(); });
   $('layerbtn').addEventListener('click', () => openLayers(!layersOpen));
+  $('plainbtn').setAttribute('aria-pressed', String(view.plain));
+  $('plainbtn').addEventListener('click', () => { setPlain(!view.plain); $('plainbtn').setAttribute('aria-pressed', String(view.plain)); renderPanel(true); });
   $('sidebtn').addEventListener('click', () => { openSide(!sideOpen); renderPanel(); });
   $('tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
   $('zin').addEventListener('click', () => map.zoomBy(0.5));

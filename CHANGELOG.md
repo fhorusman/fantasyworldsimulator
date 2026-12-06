@@ -1,5 +1,10 @@
 # Chronicle Atlas: version history
 
+## 1.24.8 — Loose ends: plain records, people's memory, tests
+- New `Plain` button in the toolbar: shows each chronicle entry as the bare record (`event.plain`) without the spoken reactions; the choice is remembered. New `src/ui/view.js`, a dictionary entry and a tooltip. `test/plain.cjs` checks it in a browser (`CHROME=/path/to/chrome node test/plain.cjs`).
+- Memory of people: a hero back at a town they walked before, a crown shaken again within 40 years (`{times}`), a ruler breaking down again.
+- `test/voice.mjs`: the sovereign counter now reads the names of every reign (it reported 0 before; it now reports the sovereign's own lines) and fails if the sovereign never speaks; it prints how often each kind of memory fires.
+
 ## 1.24.7 — Gods, faith and memory
 - Faith events speak by what happened, in strict kinds: festival, mission, martyrdom, schism, a realm adopting a faith, a purge (actor, victim and onlooker), and miracles. Lines and openers name the deity and creed of the record through the new tokens `{god}` and `{faith}`.
 - Memory: a record may now end with a line from someone who remembers the past. Kinds: the same place struck again (near, within 15 years, or far; glad for a repeated festival), a pair of realms at war again (`the third time`), a peace after a long war, and the fall of an old realm. Tokens `{ago}`, `{times}`, `{age}`, `{foe}`. The memory index (`sim._recall`) is voice-only and never touches the history.

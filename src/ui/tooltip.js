@@ -10,6 +10,7 @@ import { BIOMES, CELL } from '../gen/constants.js';
 import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
 import { esc, num, cap } from './html.js';
 import { sexSign } from './people.js';
+import { said } from './view.js';
 import { notable } from '../sim/notable.js';
 import { fullName } from '../sim/realms.js';
 import { traitNames } from '../sim/rulers.js';
@@ -49,7 +50,7 @@ export function describeItem(sim, item) {
       const who = r.alive ? sim.ruler(r) : null;
       return note(r.name, r.alive ? `${who ? `${sim.rulerTitle(r)} ${sexSign(who.female)} rules ` : ''}${num(r.population)} people in ${num(r.places)} settlement${r.places === 1 ? '' : 's'}.${who?.traits?.length ? ` Ruler: ${traitNames(who).join(', ').toLowerCase()}.` : ''}` : `Fell in year ${r.fallen}.`, `${r.gov} of the ${RACES[r.race].name}`);
     }
-    case 'event': { const e = sim.events[item.id]; return note(e.title, clip(e.text), `Year ${e.year} · ${CATS[e.cat].label}`); }
+    case 'event': { const e = sim.events[item.id]; return note(e.title, clip(said(e)), `Year ${e.year} · ${CATS[e.cat].label}`); }
     case 'sovereign': { const f = sim.demon?.sovereign?.id === item.id ? sim.demon.sovereign : sim.demon?.reigns.find((r) => r.id === item.id); return f ? note(`${f.name} ${f.by}`, f.died != null ? `${f.title}, slain in year ${f.died}.` : `${f.title} of might ${num(f.power)}. It corrupts rulers and feeds on the people of its dominions, and only a blessed hero can kill it.`, 'The demon sovereign') : null; }
     case 'castle': { const s = sim.demon?.sovereign?.id === item.id ? sim.demon.sovereign : sim.demon?.reigns.find((r) => r.id === item.id), C = s?.castle; return C ? note(C.kind, C.ruin ? `The ruined seat of ${s.name}.` : C.done != null ? `The seat of ${s.name}, held by its servants.` : `Being built for ${s.name}: ${Math.round(C.progress * 100)}% done.`, 'Demon sovereign') : null; }
     case 'camp': { const S = sim.demon?.sovereign, f = S?.fronts?.find((x) => x.id === item.id); return f ? note(`Host of ${f.general.name}`, `${f.state === 'marching' ? 'Marching on' : 'Camped before'} ${sim.realms[f.realm].name}, ${num(strength(f.army))} strong.`, 'Demon sovereign') : note('Camp', 'Struck.'); }

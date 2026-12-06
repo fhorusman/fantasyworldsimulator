@@ -1,5 +1,6 @@
 // Detail cards for anything that can be clicked.
 import { GOVS, RACES, TIERS, CATS, tierName } from '../sim/defs.js';
+import { said } from './view.js';
 import { fullName, titleFor } from '../sim/realms.js';
 import { soldiersOf } from '../sim/war.js';
 import { cover, coverWord, stretchWord, postings, militia, STANDS, ROOT_POP, ROOT_YEARS, OVERSTRETCHED } from '../sim/frontiers.js';
@@ -28,7 +29,7 @@ import { sexIcon, useWorld, withRulers } from './people.js';
 import { personCard, timelineOf } from './legends.js';
 
 const about = (e) => ({ year: e.year, realms: e.realms });
-export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(e.text, about(e))}</span>` : ''}</span></button>`;
+export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
 
 // the latest few records; the rest are read page by page in the chronicle
 const PREVIEW = 8;
@@ -173,7 +174,7 @@ function event(sim, e) {
   const effects = e.effects.map((i) => sim.events[i]);
   return header(img(eventSpec(e), 46), e.title, `Year ${e.year} · ${esc(CATS[e.cat].label)}`, withRulers(e.title, about(e)))
     + (e.x != null ? '<div class="actions"><button type="button" class="btn" data-act="locate">Show on map</button></div>' : '')
-    + `<p class="story">${withRulers(e.text, about(e))}</p>`
+    + `<p class="story">${withRulers(said(e), about(e))}</p>`
     + rows(e.fields.map(([k, v]) => [k, withRulers(v, about(e))]))
     + e.tables.filter((t) => t.rows.length).map((t) => table(t.title, t.head, t.rows.map((r) => r.map((c) => (typeof c === 'string' ? { html: withRulers(c, about(e)) } : c))))).join('')
     + (causes.length ? `<h4>Caused by</h4><div class="evs">${causes.map((c) => eventRow(c, { snippet: false })).join('')}</div>` : '')

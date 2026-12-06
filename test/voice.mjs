@@ -21,6 +21,7 @@ const run = (seed, on) => {
 let bad = 0;
 const fail = (m) => { bad++; console.log('FAIL', m); };
 const quotes = (t) => [...t.matchAll(/“([^”]+)”/g)].map((m) => m[1]);
+const a_kinds = {};
 const own = { hero: 0, sovereign: 0, ruler: 0, heroRecs: 0, demonRecs: 0, courtRecs: 0 };
 const total = { records: 0, voiced: 0, spoken: 0, twoSided: 0, near: 0, close: 0 };
 const uses = new Map();
@@ -30,6 +31,7 @@ for (const seed of seeds) {
   const shape = (s) => s.events.map((e) => `${e.id}|${e.year}|${e.cat}|${e.sub}|${e.title}|${e.settlements.join(',')}|${e.realms.join(',')}|${e.causes.join(',')}`).join('\n');
   if (shape(off) !== shape(a)) fail(`seed ${seed}: the voice changed the history`);
   if (a.events.map((e) => e.text).join('\n') !== b.events.map((e) => e.text).join('\n')) fail(`seed ${seed}: the voice differs between two runs`);
+  for (const [k, n] of Object.entries(a._recallKinds || {})) a_kinds[k] = (a_kinds[k] || 0) + n;
   const recent = new Map();
   for (const e of a.events) {
     total.records++;
@@ -43,7 +45,7 @@ for (const seed of seeds) {
     // the personal speakers: a hero by name, the sovereign by name, a ruler by title
     const said = e.text.replace(e.plain, '');
     if (e.cat === 'hero') { own.heroRecs++; for (const h of a.demon?.heroes || []) { const c = a.chars[h.ch]; if (c && said.includes(`${fullNameOf(c)} `) && q.length) { own.hero++; break; } } }
-    if (e.cat === 'demon') { own.demonRecs++; const sv = (a.demon?.sovereign?.name || '').split(' ')[0]; if (sv && said.includes(`${sv} `) && new RegExp(`${sv}[^“.]{0,40}: “`).test(said)) own.sovereign++; }
+    if (e.cat === 'demon') { own.demonRecs++; const names = new Set([...(a.demon?.reigns || []).map((r) => r.name), a.demon?.sovereign?.name].filter(Boolean).map((n) => n.split(' ')[0])); if ([...names].some((n) => new RegExp(`(^|[ .])${n}[^“.]{0,40}: “`).test(said))) own.sovereign++; }
     if (e.cat === 'court') own.courtRecs++;
     if (/\b\d+ years? (ago|of war)|\b(twice|\w+ times) (we have|that we)|stood for \d+ years|lasted/.test(said)) own.recall = (own.recall || 0) + 1;
     if (e.cat === 'religion' && !/\{|undefined/.test(said)) own.faith = (own.faith || 0) + 1;
@@ -72,8 +74,10 @@ if (total.near > total.spoken * 0.02) fail('too many near repeats');
 console.log(`${total.close} lines (${(100 * total.close / total.spoken).toFixed(2)}%) heard again within 3 lines of the same kind`);
 if (total.close > total.spoken * 0.003) fail('too many close repeats');
 console.log(`personal voices: ${own.hero}/${own.heroRecs} hero records name the hero, ${own.sovereign}/${own.demonRecs} demon records speak as the sovereign, ${own.ruler} rulers speak (${own.courtRecs} court records)`);
+console.log('memory kinds:', JSON.stringify(a_kinds));
 console.log(`memory: ${own.recall || 0} records look back at the past; faith records voiced: ${own.faith || 0}`);
 if (!own.recall) fail('no record ever remembers the past');
+if (own.demonRecs > 40 && own.sovereign === 0) fail('the sovereign never speaks');
 if (own.heroRecs > 20 && own.hero < own.heroRecs * 0.05) fail('heroes hardly ever speak for themselves');
 if (own.ruler < total.records * 0.02) fail('rulers hardly ever speak');
 if (total.voiced !== total.records) fail('not every record is voiced');

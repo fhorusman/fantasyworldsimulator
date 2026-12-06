@@ -8,6 +8,7 @@ Say "continue with stage N". `CLAUDE.md` gives the commands and rules. One stage
 
 Every stage ends with: tests pass, new terms added to the dictionary and tooltips (from stage 2 on),
 page rebuilt and republished, this file and CHANGELOG.md updated, a git commit tagged `v<version>`.
+From stage 1.25 on, each stage also gives its new events voices and memory (see "Voice (v1.24.3)" and the design notes): strict families in `src/sim/voice-lines.js` for what it adds (gods, sites, relics, orders, saints and so on), a recall kind in `recallStep()` where the new history can be looked back on, and `node test/voice.mjs` passing.
 
 ## Version numbers
 Every checkpoint is labelled. Stage N is released as version 1.N; a fix between stages is 1.N.1.

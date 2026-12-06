@@ -360,7 +360,7 @@ export function recover(sim) {
     for (let i = 0; i < N; i++) {
       if (!sim.cleared[i]) continue;
       const [x, y] = cellCenterKm(i);
-      if (!sim.settlements.some((s) => s.state === 'alive' && Math.abs(s.x - x) < 45 && Math.abs(s.y - y) < 45) && sim.rng.chance(0.45)) {
+      if (!sim.anyPlaceInBox(x, y, 45) && sim.rng.chance(0.45)) {
         sim.cleared[i] = 0; world.biome[i] = world.baseBiome[i]; changed = true;
       }
     }

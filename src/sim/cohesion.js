@@ -71,7 +71,7 @@ export function init(sim) {
 export function measure(sim) {
   if (!sim.union) init(sim);
   const U = sim.union;
-  if (U.ownerVersion !== sim.version.owner || sim.year % 4 === 0) label(sim);
+  if (U.ownerVersion !== sim.version.owner) label(sim); // patches follow from ownership alone
   const parent = Array.from({ length: U.size.length }, (_, i) => i);
   const rivers = riverLinks(sim, U.comp), roads = roadLinks(sim);
   for (const [a, b] of rivers) join(parent, a, b);

@@ -23,7 +23,7 @@ export function soldiersOf(sim, realm) {
   if (!realm.alive) return 0;
   let n = 0;
   const mob = RACES[realm.race].mob;
-  for (const s of sim.settlements) if (s.state === 'alive' && s.realm === realm.id) n += s.type === 'fort' ? s.pop * 0.55 : hands(s) * mob; // the working age fills the ranks
+  for (const s of sim.placesIndex().get(realm.id) ?? []) n += s.type === 'fort' ? s.pop * 0.55 : hands(s) * mob; // the working age fills the ranks
   if (realm.race === 'undead') return Math.round(n + (realm.risen || 0));
   n *= (0.72 + realm.stability / 320) * (1 - Math.min(0.75, realm.losses)) * (realm.levy ?? 1); // the levy: how many the treasury keeps under arms
   n += realm.hired || 0; // hired companies (stage 11) fight beside the levy
@@ -300,8 +300,8 @@ function raid(sim, A, D, cause, target = null) {
 
 function nearestOwn(sim, realm, target, except = null) {
   let d = 1e9, from = null;
-  for (const s of sim.settlements) {
-    if (s.state !== 'alive' || s.realm !== realm.id || s === except) continue;
+  for (const s of sim.placesIndex().get(realm.id) ?? []) {
+    if (s === except) continue;
     const v = Math.hypot(s.x - target.x, s.y - target.y);
     if (v < d) { d = v; from = s; }
   }

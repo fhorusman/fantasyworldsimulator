@@ -149,6 +149,7 @@ export function startWar(sim, A, D, { type = 'conquest', cb = 'ambition', cause 
   war.event = sim.log({
     route: front.ok ? front.travel.path : null,
     cat: 'war', sub: great ? 'great' : type, title: `${great ? 'Great War declared' : 'War declared'}: ${war.name}`,
+    voice: { cause: war.cause, actor: A.id, foe: D.id },
     text: `${rulerLine(sim, A)} of ${A.name} declared war upon ${D.name}. The cause: ${cb}.${notes?.text || ''}${att.length > 1 || def.length > 1 ? ` ${listOf(att.map((i) => sim.realms[i].name))} now ${att.length > 1 ? 'stand' : 'stands'} against ${listOf(def.map((i) => sim.realms[i].name))}.` : ''}`,
     settlements: target ? [target.id] : [], realms: all, causes, importance: great ? 5 : 4,
     fields: [['War', war.name], ['Cause', cb], ['Kind of cause', CAUSES[war.cause].label], ['Front', target.name], ...(front.ok ? [['Road to the front', front.text], ['Supply', front.supply]] : []), ['Attacking host', fmt(sum(att))], ['Defending host', fmt(sum(def))], ...(mercs.length ? [['Mercenaries', mercs.join(', ')]] : []), ...(notes?.fields || [])],
@@ -371,6 +372,7 @@ function seaBattle(sim, war, side, A, t, voyage, defenders, surface) {
   const unit = (r) => (r.race === 'merfolk' ? 'war pods' : 'ships');
   const id = sim.log({
     cat: 'battle', sub: 'Sea battle', title: title.replace(/^s/, 'S'),
+    voice: { winner: winner.id, loser: loser.id },
     text: `Off ${t.name}, ${label(A, gA)} of ${A.name} met ${label(D, gD)} of ${D.name} with ${fmt(sa)} ${unit(A)} against ${fmt(sd)}. ${outcome}`,
     x: mid[0], y: mid[1], settlements: [t.id], realms: [...new Set([A.id, ...defenders.map((r) => r.id)])], causes: [war.event], importance: sa + sd > 300 ? 4 : 2, route: path,
     fields: [['War', war.name], ['Theme', 'Sea battle'], ['Victor', winner.name], ['Result', outcome], ['Voyage', voyage.text]],
@@ -613,6 +615,7 @@ function battle(sim, war, side) {
   const title = `${earlier ? `${['Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'][earlier - 1] || 'Another'} ` : ''}${noun} of ${t.name}`;
   const id = sim.log({
     cat: 'battle', sub: kind, title,
+    voice: { winner: winner.id, loser: loser.id },
     text: `At ${place}, ${label(A, gA)} led ${fmt(nA)} warriors against ${fmt(nD)} defenders under ${label(D, gD)}. ${winner.name} carried the day.${turned ? ` The sorcery of ${mageName(turned.c)} decided it.` : ''} ${outcome}${deaths.length ? ` ${deaths.map((q) => `${label(q.realm, q.g)} was slain`).join(' and ')}.` : ''}${taken.length ? ` ${taken.map((q) => `${label(q.realm, q.g)} was taken captive`).join(' and ')}.` : ''}`,
     x, y, settlements: [t.id], realms: [...new Set([...aParts, ...dParts].map((p) => p.r.id))], causes: [war.event], importance: nA + nD > 9000 || captured && t.wasCapital ? 4 : 2, route: c.travel.path,
     fields: [['War', war.name], ['Theme', kind], ['Victor', winner.name], ['Result', outcome], ...sorcery.fields, ...(turned ? [['Decided by', mageName(turned.c)]] : []), ...(storm ? [['Storm', 'The attacking fleet was scattered on the crossing']] : []), ...(spoils ? [['Plunder', `${fmt(spoils)} crowns`]] : []), ...(sold ? [['Carried off as slaves', `${fmt(sold.n)} people; the crown paid a bounty of ${fmt(sold.gold)} crowns`]] : []), ...(taken.length ? [['Held for ransom', taken.map((q) => label(q.realm, q.g)).join(', ')]] : [])],
@@ -818,6 +821,7 @@ export function endWar(sim, war, winSide, how, causeEvent = null, vanished = nul
     : `The ${war.name} ended in ${how}. ${W ? W.name : 'The victors'} triumphed over ${L ? L.name : 'their foes'}.${crusadeWon && war.att.includes(W?.id) ? ' The dead lie quiet once more.' : ''} ${fmt(totalDead)} soldiers had died.`;
   const id = sim.log({
     cat: 'peace', sub: winSide == null ? 'white' : 'victory', title: `End of the ${war.name}`, text,
+    voice: { winner: W?.id, loser: L?.id },
     x: sim.events[war.event].x, y: sim.events[war.event].y, realms: everyone, causes: [war.event, causeEvent, war.battles[war.battles.length - 1]], importance: war.great ? 5 : 4,
     fields: [['War', war.name], ['Lasted', `${sim.year - war.start} year${sim.year - war.start === 1 ? '' : 's'}`], ['Ended by', how], ['Victor', winSide == null ? 'None' : winners.map((r) => r.name).join(', ') || 'None'], ['Defeated', winSide == null ? 'None' : losers.map((r) => r.name).join(', ') || 'None'], ['Victor gains', gains.join('; ') || 'Honour alone'], ['Loser forfeits', losses.join('; ') || 'Honour alone'], ['Battles fought', String(war.battles.length)], ['Soldiers dead', fmt(totalDead)]],
     tables: [{ title: 'Casualties', head: ['Realm', 'Soldiers at outbreak', 'Dead'], rows: Object.keys(war.initial).map((i) => [sim.realms[i].name, fmt(war.initial[i].soldiers), fmt(war.dead[i] || 0)]) }],

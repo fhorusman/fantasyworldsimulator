@@ -453,3 +453,21 @@ Save/load, per-realm population charts, richer building art.
 - Counted children add to the sovereign's might when ready (5 each for Lust, 40 otherwise); a named one adds 220.
 - Disguise: at most 3 a war. The child joins the hero's company (`m.child`) and skips ordinary betrayal rules.
 - The aftermath is spread over a few years so a hero's own ending is settled first.
+
+## Voice (v1.24.3)
+- Why: the records were accurate and flat. The reader could not feel the raid behind the war.
+- Shape of a story: lead (narration by the size of the event) + the dry record + up to two spoken lines. The speakers are
+  named with their place in the world ("A farmer of Hartefield", "The Archduchess") and speak for their own side.
+- Two points of view: families with two sides (battle, raid, war, peace, hostile diplomacy, unrest) give one line to the actor
+  (victor, raider, demander) and one to the victim (vanquished, raided, payer, crown). `sides()` decides who is who: the hints
+  passed to `sim.log()` first, then the order of `e.realms`, with the insulted and the demander swapped for insults and refusals.
+- Size: 0 small, 1 notable, 2 grave, 3 epic. From deaths in the text, army size for battles, and `importance`. Quiet families
+  (gossip, boons, markets, faith, settlements) are held down unless the record is very important.
+- Temper: the first of the ruler's traits that has a temper decides it. Wrathful, bloodthirsty, tyrant, cruel, proud, brave:
+  fury; merciful, timid, melancholic, pious, idealist, generous: soft; the rest, and unknown: cold.
+- Variety: own lines first (a record's own kind counts double), then reactions built from `TEMPLATES` by the feeling of one
+  of its own lines (a raider's pride stays pride, not joy). More templates the fewer own lines a kind has. A window of recent
+  lines per family, and a window of the last 14 heard for each kind, make a repeat rare.
+- Choice: a hash of the world seed, the record's number and the pool's key. No simulation random numbers are used.
+- Known limits: templates read best for events already past, so war declarations use only own lines; a war's cause event is
+  sometimes an older, different quarrel (playtest v1.24, B1), so only a raid by the foe on the actor names a town.

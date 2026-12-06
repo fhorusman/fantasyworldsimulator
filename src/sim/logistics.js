@@ -276,7 +276,18 @@ export function loseShips(realm, n) { if (realm.race !== 'merfolk') realm.ships 
 
 // ---- travel -------------------------------------------------------------------
 // the quickest way from a settlement to another place for this realm; null when there is none
-export function travel(sim, realm, from, to, { sail = hasNavy(realm), envoy = false } = {}) {
+// no party moves faster than this, whatever the grid says: short hops inside one travel block, roads and fast
+// envoys stack up otherwise. km a day: [army, envoy]
+const TOP = { march: [36, 60], swim: [60, 80], air: [50, 95], sea: [110, 130] };
+export function travel(sim, realm, from, to, opts = {}) {
+  const t = route(sim, realm, from, to, opts);
+  if (t) {
+    const top = (TOP[t.mode] || TOP.march)[opts.envoy ? 1 : 0];
+    if (t.km / t.days > top) { const k = (t.km / top) / t.days; t.days *= k; t.landDays *= k; }
+  }
+  return t;
+}
+function route(sim, realm, from, to, { sail = hasNavy(realm), envoy = false, quick = false } = {}) {
   const g = net(sim);
   const profile = profileOf(realm.race);
   const a = g.node[from.cell], b = g.node[to.cell];
@@ -342,7 +353,7 @@ export function travel(sim, realm, from, to, { sail = hasNavy(realm), envoy = fa
       for (const [s, inland, ln] of beaches) {
         const km = valueOf(f, s);
         if (!isFinite(km) || km < 30 && !wetTarget) continue;
-        const days = (toPort + km / SAIL + EMBARK + inland) / pace;
+        const days = (toPort + km / SAIL + (quick ? 4 : EMBARK) + inland) / pace; // a raiding party takes to its boats at once
         if (!sea || days < sea.days) sea = { days, landDays: (toPort + inland) / pace, seaKm: km, mode: 'sea', port, s, ln, f };
       }
     }
@@ -383,7 +394,7 @@ export function campaign(sim, realm, from, to, men, { kind = 'normal' } = {}) {
   // under the waves only amphibious or arcane peoples can follow, and only into the shallows
   const divers = realm.race === 'lizardfolk' || realm.race === 'gnome' || realm.race === 'fae';
   if (deep && !mer && !(divers && sim.world.h[to.cell] > -0.1 && hasNavy(realm))) return { ok: false, why: 'it has no way to fight beneath the sea', deep: true };
-  const t = travel(sim, realm, from, to);
+  const t = travel(sim, realm, from, to, { quick: kind === 'raid' });
   if (!t) return { ok: false, why: mer ? 'it lies too far from any water' : hasNavy(realm) ? 'no road or sea lane leads there' : 'the sea lies between and it has no navy' };
   const season = SEASON[realm.race === 'undead' ? 'undead' : kind === 'normal' && (realm.horde || realm.race === 'orc') ? 'nomad' : kind];
   const skill = realm.race === 'undead' ? 0.3 : level(realm, TECH); // wagons, road-craft and siege trains

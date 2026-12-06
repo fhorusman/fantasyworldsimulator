@@ -1,5 +1,35 @@
 # Chronicle Atlas: version history
 
+## 1.24.1 (6 Dec 2026) - Playtest fixes: causes, distances and bugs
+From the v1.24 playtest (8 seeds, 4,400 years). Stale cause links (over 30 years) fell from 1,074 to about 400 per four seeds.
+- Fix: a hero who slays a general sitting on its realm's throne no longer leaves the throne empty for the rest of the
+  year; and no realm ends a year with a dead ruler.
+- Fix: demon war cards named the corner ocean of the map as the camp; they now name the dominion's capital or the seat.
+- Fix: sea serpents and leviathans no longer march overland; they serve only against towns on the shore.
+- The demon host's march now slows on rough ground, and a road route gives its own km with its days.
+- Wording: no more "the The ... War", "1 years", "Lasted 0 years" or "0 people died". A realm raiding the town it was
+  named after says so.
+- Causes: a grudge keeps the record of its current reason only, so a war over settlers no longer cites an old insult.
+  Bankruptcy, defeat, lost towns, victories and conversions count as causes only for 20-60 years. A realm conquered
+  in a war falls because of that war.
+- Causes: great beasts cite only fresh deeds (a report no longer cites a raid on another realm centuries before);
+  a rampage cites the plot, the failed hunt or the sovereign's war that set it off; a hatchling cites nothing.
+- Causes: opportunistic raids strike only a woe that truly hurt (a stampede turned back does not count) and only
+  towns near where it struck, preferring thin watches. Uprisings cite disasters, famines and plagues only where they
+  touched the rebels, with the grievance named on the card first.
+- Causes: demon conquests and marches cite the realm's own brush with the host, not the sovereign's last deed on the
+  far side of the world. Each hero deed follows from the hero's previous one.
+- Causes: drought fires start inside the drought; dens count as burned out for 8 years only; "a new generation" leaves
+  an alliance only after 25 years in it; wars of the dead have their own kind, "Hunger of the dead"; a breakaway's
+  rise is shared with the realm it left.
+- Distance: heroes travel at most about 3,000 km a year (sea legs count for less). They march toward a far sovereign
+  over several years, and companions too far away cannot answer.
+- Distance: no party outpaces its kind (armies 36 km a day overland, envoys 60; swimmers, fliers and ships capped
+  too); raiding parties take to their boats in 4 days, not 15. Realms hunt beasts only within 1,200 km unless
+  wronged, and demand tribute only within 45 days' march. A beast sent by the sovereign strikes only a front within
+  900 km of its lair.
+- History differs from 1.24.
+
 ## 1.24 (5 Dec 2026) - The demon dynasty
 - A sovereign takes consorts and, as its war lasts, has children: Lust up to 100-200, Sloth 1-2, others 10-20.
   Children of Lust are fit for war duty at 10, others at 18. The young are only counted; some grown ones are named

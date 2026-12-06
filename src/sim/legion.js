@@ -4,12 +4,13 @@
 // beats (and its own weakest when hungry), and meets defenders who use the ordinary modifiers and their allies.
 // Apex beasts that follow the sovereign are sent to raze cities. All chance comes from `sim.demonRng`.
 import { clamp } from '../core/rng.js';
-import { CELL, GW, GH, N, isWaterBiome } from '../gen/constants.js';
+import { CELL, GW, GH, N, B, isWaterBiome, kmToCell } from '../gen/constants.js';
+const BIOME_NAME = []; for (const k of Object.keys(B)) BIOME_NAME[B[k]] = k;
 import { RACES, SPECIES } from './defs.js';
 import { level, grace, nearMana, TECH, FAITH, MAGIC } from './crafts.js';
 import { soldiersOf, bleed } from './war.js';
 import { stationed, musterPoint } from './frontiers.js';
-import { campaign as marchCheck, travel } from './logistics.js';
+import { campaign as marchCheck, travel, GROUND } from './logistics.js';
 import { summon, mageName } from './mages.js';
 import { fullName, kill } from './realms.js';
 import { destroy } from './settlements.js';
@@ -27,6 +28,8 @@ const OWN = {
   ifrit: { name: 'Ifrits', pow: 2.6 }, sleeper: { name: 'Sleeping demons', pow: 3 }, incubus: { name: 'Succubi and incubi', pow: 1.8 }, leviathan: { name: 'Leviathans', pow: 3.2 },
   warbehemoth: { name: 'War behemoths', pow: 3.4 }, wendigo: { name: 'Wendigos', pow: 2.4 }, taotie: { name: 'Taotie', pow: 2.8 },
 };
+// creatures of the sea cannot march overland; they serve only against towns on the shore
+export const isSea = (k) => k === 'leviathan' || !!SPECIES[k]?.sea;
 export const powOf = (k) => OWN[k]?.pow ?? SPECIES[k]?.pow ?? 1;
 export const nameOf = (k) => OWN[k]?.name ?? SPECIES[k]?.name ?? k;
 export const strength = (comp) => Object.entries(comp).reduce((t, [k, n]) => t + n * powOf(k), 0);
@@ -114,19 +117,23 @@ export function landRoute(sim, a, b) {
   const cells = [];
   for (let c = to; c !== -1; c = prev[c]) cells.push(c);
   cells.reverse();
-  let km = 0; const pts = [];
+  let km = 0, slow = 0; const pts = [];
   cells.forEach((c, i) => {
     const x = (c % GW) * CELL + CELL / 2, y = ((c / GW) | 0) * CELL + CELL / 2;
-    if (i) { const p = cells[i - 1]; km += Math.hypot(((c % GW) - (p % GW)) * CELL, (((c / GW) | 0) - ((p / GW) | 0)) * CELL); }
+    if (i) {
+      const p = cells[i - 1], step = Math.hypot(((c % GW) - (p % GW)) * CELL, (((c / GW) | 0) - ((p / GW) | 0)) * CELL);
+      // monsters care less for rough ground than soldiers do, but mountains and swamps still slow a host
+      km += step; slow += step * (1 + ((GROUND[BIOME_NAME[sim.world.biome[c]]]?.[0] ?? 2) - 1) * 0.45);
+    }
     if (i % 6 === 0 || i === cells.length - 1) pts.push([x, y]);
   });
-  return { km, days: km / KM_DAY, pts, how: 'a path of its own across the land' };
+  return { km, days: slow / KM_DAY, pts, how: 'a path of its own across the land' };
 }
 function roadRoute(sim, realm, origin, to) {
   if (!origin?.cell || !origin.tier) return null; // only from a settlement
   try {
     const t = travel(sim, realm, origin, to, { sail: false });
-    if (t && t.mode === 'march' && t.days) return { km: dist(origin, to), days: t.days, how: `the roads of ${realm.name}` };
+    if (t && t.mode === 'march' && t.days) return { km: Math.max(t.km || 0, dist(origin, to)), days: t.days, how: `the roads of ${realm.name}` };
   } catch { /* no network there */ }
   return null;
 }
@@ -228,17 +235,20 @@ function launch(sim, D, S, api) {
   if (!route || route.km > 1900 + 120 * S.dominions.length) return;
   const origin = T.from.realm != null ? sim.capital(sim.realms[T.from.realm]) : null;
   const road = origin ? roadRoute(sim, r, origin, T.s) : null;
-  if (road && road.days < route.days) { route.days = road.days; route.how = road.how; }
+  if (road && road.days < route.days) { route.days = road.days; route.how = road.how; if (road.km) route.km = road.km; if (road.pts) route.pts = road.pts; }
   // the army the general takes: enough to beat the defenders, never more than most of the reserve
-  const want = clamp(def0 * 1.3, reserveStr * 0.25, reserveStr * 0.6), phi = want / reserveStr, army = {};
-  for (const k of Object.keys(S.reserve)) { const n = S.reserve[k] * phi; if (n >= 0.5) { addTo(army, k, n); S.reserve[k] -= n; } }
+  const coastal = !!T.s.port;
+  const usable = coastal ? reserveStr : strength(Object.fromEntries(Object.entries(S.reserve).filter(([k]) => !isSea(k))));
+  if (usable < def0 * 0.4) return;
+  const want = clamp(def0 * 1.3, usable * 0.25, usable * 0.6), phi = want / usable, army = {};
+  for (const k of Object.keys(S.reserve)) { if (!coastal && isSea(k)) continue; const n = S.reserve[k] * phi; if (n >= 0.5) { addTo(army, k, n); S.reserve[k] -= n; } }
   const general = pickGeneral(sim, S, rng);
   D.frontSeq = (D.frontSeq || 0) + 1;
   const f = { id: D.frontSeq, sov: S.id, realm: r.id, general, army, size0: strength(army), want: def0 * 1.3, start: sim.year, route, progress: 0, state: 'marching', camp: null,
     x: T.from.x, y: T.from.y, target: T.s.id, battles: 0, won: 0, lost: 0, drawn: 0, killed: 0, eaten: 0, held: [], food: 25, razed: 0, ate: 0 };
   const id = sim.log({
-    cat: 'demon', sub: 'war', title: `${general.name} marches on ${r.name}`, importance: 4, x: T.s.x, y: T.s.y, realms: [r.id], settlements: [T.s.id], causes: [S.events[S.events.length - 1]],
-    text: `${r.name} would not bend the knee, so ${S.name} gave ${general.name} ${listKinds(army)} and sent them against it. They break camp at ${sim.placeName(T.from.cell ?? 0)} and go ${fmt(route.km)} km by ${route.how}, about ${Math.max(1, Math.round(route.days))} days.`,
+    cat: 'demon', sub: 'war', title: `${general.name} marches on ${r.name}`, importance: 4, x: T.s.x, y: T.s.y, realms: [r.id], settlements: [T.s.id], causes: [sim.recall(r, 'demon', 15)?.event ?? (T.from.realm != null ? sim.realms[T.from.realm].dominion?.event : null) ?? null],
+    text: `${r.name} would not bend the knee, so ${S.name} gave ${general.name} ${listKinds(army)} and sent them against it. They break camp at ${T.from.realm != null && sim.capital(sim.realms[T.from.realm]) ? sim.capital(sim.realms[T.from.realm]).name : sim.placeName(T.from.cell ?? kmToCell(T.from.x, T.from.y))} and go ${fmt(route.km)} km by ${route.how}, about ${Math.max(1, Math.round(route.days))} days.`,
     fields: [['Realm', r.name], ['Commander', general.name], ['Host', `${fmt(strength(army))} strength`], ['Journey', `${fmt(route.km)} km, ${Math.max(1, Math.round(route.days))} days by ${route.how}`], ['Defenders', fmt(def0)]],
     tables: [compTable('The host that marches', army)],
   });
@@ -435,11 +445,14 @@ function sendBeasts(sim, D, S, m, api) {
   const pool = m.beasts.filter((b) => b.alive && !b.rampage);
   if (!pool.length) return;
   const b = rng.pick(pool);
-  const target = fronts.length ? sim.realms[rng.pick(fronts).realm] : null;
-  if (!startRampage(sim, b, { kind: 'demon', text: target ? `${b.name} answered the call of ${S.name} and set out to raze the cities of ${target.name}.` : `${b.name} answered the call of ${S.name} and fell on the lands around its lair, nearest first.` })) return;
+  // a beast is sent only against a front within its reach; otherwise it ravages the lands around its lair
+  const near = fronts.filter((f) => sim.placesOf(sim.realms[f.realm]).some((s) => dist(s, b) < 900));
+  const front = near.length ? rng.pick(near) : null;
+  const target = front ? sim.realms[front.realm] : null;
+  if (!startRampage(sim, b, { kind: 'demon', cause: front?.event ?? null, text: target ? `${b.name} answered the call of ${S.name} and set out to raze the cities of ${target.name}.` : `${b.name} answered the call of ${S.name} and fell on the lands around its lair, nearest first.` })) return;
   if (target) {
     const n = b.rampage.queue.length;
-    b.rampage.queue = sim.placesOf(target).sort((p, q) => dist(p, b) - dist(q, b)).slice(0, Math.max(2, Math.min(8, n))).map((s) => s.id);
+    b.rampage.queue = sim.placesOf(target).filter((p) => dist(p, b) < 900).sort((p, q) => dist(p, b) - dist(q, b)).slice(0, Math.max(2, Math.min(8, n))).map((s) => s.id);
   } else b.rampage.queue = b.rampage.queue.filter((id) => !sim.realms[sim.settlements[id].realm]?.dominion);
   S.fame += 0.5; api.tally(sim, 'sent');
   if (target) api.tally(sim, 'razed');

@@ -33,10 +33,12 @@ export function addOpinion(sim, a, b, v) {
   b.op[a.id] = clamp((b.op[a.id] || 0) + v * 0.6, -60, 60);
 }
 
-export function grievance(sim, a, b, value, reason) {
+// the grudge keeps the event of its current reason only: a new reason never inherits an old quarrel's record
+export function grievance(sim, a, b, value, reason, event = null) {
   let g = a.grievances[b.id];
   if (!g) g = a.grievances[b.id] = { value: 0, reason, event: null, year: sim.year };
-  if (value >= g.value * 0.5) g.reason = reason;
+  if (value >= g.value * 0.5 && reason !== g.reason) { g.reason = reason; g.event = event; g.year = sim.year; }
+  else if (reason === g.reason && event != null) { g.event = event; g.year = sim.year; }
   g.value = Math.min(75, g.value + value);
   return g;
 }
@@ -62,7 +64,7 @@ export function formAlliance(sim, members, reason, causes = []) {
   const al = { id: sim.alliances.length, name: '', members: [...members], founded: sim.year, active: true, event: null };
   al.name = rng.pick([`${sim.placeName(sim.settlements[first.capital].cell).replace(/^The /, '')} Pact`, `League of the ${rng.pick(['Silver Oath', 'Shared Hearth', 'Seven Banners', 'Open Hand', 'Iron Vow', 'Dawn', 'Far Shore', 'Old Roads', 'Twin Crowns', 'Unbroken Chain', 'Common Shield', 'Evening Star', 'Free Harbours', 'Long Peace', 'Three Rivers', 'Sworn Table', 'Northern Watch', 'Golden Road'])}`, `${sim.namer.place(first.race)} Accord`, `${rng.pick(ADJ)} ${rng.pick(['Compact', 'Covenant', 'Entente', 'Concord'])}`]);
   sim.alliances.push(al);
-  for (const m of members) sim.realms[m].alliance = al.id;
+  for (const m of members) { sim.realms[m].alliance = al.id; sim.realms[m].allianceSince = sim.year; }
   al.event = sim.log({ cat: 'diplomacy', sub: 'alliance', title: `The ${al.name} is sworn`, text: `${members.map((m) => sim.realms[m].name).join(' and ')} bound themselves in the ${al.name} ${reason}.`, realms: [...members], causes, importance: 3, fields: [['Alliance', al.name], ['Members', members.map((m) => sim.realms[m].name).join(', ')], ['Purpose', reason]] });
   return al;
 }
@@ -128,7 +130,7 @@ export function diplomacy(sim) {
     if (op > -6 && opb > -6 && days <= 60 && !a.ties.has(b.id) && GOVS[a.gov].hereditary && GOVS[b.gov].hereditary && a.race === b.race) options.push(['marriage', 3 * t.marry]);
     if (op > 12 && opb > 12 && (a.alliance == null || b.alliance == null) && a.alliance !== b.alliance && canAid(sim, a, b)) options.push(['alliance', 1.3 * t.ally * foreign]);
     if (op > -22 && op < 15 && rng.chance(Math.min(1, t.gift))) options.push(['gift', 0.25 * def.diplomacy * t.gift]);
-    if (op < 2 && soldiersOf(sim, a) > soldiersOf(sim, b) * 1.9 && (def.aggression > 0.3 || (t.demand > 1.5 && def.aggression > 0.1)) && approach(sim, a, b).ok) options.push(['tribute', 1.6 * def.aggression * t.demand]);
+    if (op < 2 && soldiersOf(sim, a) > soldiersOf(sim, b) * 1.9 && (def.aggression > 0.3 || (t.demand > 1.5 && def.aggression > 0.1)) && (() => { const f = approach(sim, a, b); return f.ok && f.days < 45; })()) options.push(['tribute', 1.6 * def.aggression * t.demand]);
     if (op < -20 && rng.chance(Math.min(0.9, 0.25 * t.insult))) options.push(['insult', 0.4 * t.insult]);
     if (a.overlord == null && b.overlord == null && op > -4 && opb > -4 && soldiersOf(sim, b) > soldiersOf(sim, a) * 3.2 && a.places <= 3 && !sim.realms.some((r) => r.alive && r.overlord === a.id) && approach(sim, b, a).ok) options.push(['vassal', 0.5]);
     if (a.religion !== b.religion && sim.religions[a.religion].zeal > 0.6 && op > -15 && days <= 70) options.push(['mission', 0.22 * t.mission]);
@@ -150,12 +152,12 @@ export function diplomacy(sim) {
       const threat = sharedThreat(sim, a, b);
       if (!threat && !rng.chance(0.25)) continue;
       const why = threat ? `against the ambitions of ${threat.name}` : 'for mutual defence';
-      if (a.alliance == null && b.alliance == null) formAlliance(sim, [a.id, b.id], why, [threat?.memory.victory?.event]);
+      if (a.alliance == null && b.alliance == null) formAlliance(sim, [a.id, b.id], why, [threat ? sim.recall(threat, 'victory', 20)?.event : null]);
       else {
         const [host, joiner] = a.alliance != null ? [a, b] : [b, a];
         const al = sim.alliances[host.alliance];
         if (al.members.length >= 5 || al.members.some((m) => opinion(sim, joiner, sim.realms[m]) < -5 || !canAid(sim, joiner, sim.realms[m]))) continue;
-        al.members.push(joiner.id); joiner.alliance = al.id;
+        al.members.push(joiner.id); joiner.alliance = al.id; joiner.allianceSince = sim.year;
         sim.log({ cat: 'diplomacy', sub: 'alliance', title: `${joiner.name} joins the ${al.name}`, text: `${joiner.name} was welcomed into the ${al.name} ${why}.`, realms: [joiner.id, ...al.members], causes: [al.event], importance: 2, fields: [['Alliance', al.name], ['Members', al.members.map((m) => sim.realms[m].name).join(', ')]] });
       }
     } else if (act === 'gift') {
@@ -250,7 +252,7 @@ function alliancesDrift(sim) {
       if (cut) { leaveAlliance(sim, a, 'it can no longer send help to its allies, nor receive it'); continue; }
       const sour = al.members.filter((m) => m !== id).map((m) => sim.realms[m]).find((b) => opinion(sim, a, b) < -4);
       if (sour && rng.chance(0.3)) leaveAlliance(sim, a, `relations with ${sour.name} had soured beyond repair`, [a.grievances[sour.id]?.event]);
-      else if (sim.year - al.founded > 25 && rng.chance(0.012)) leaveAlliance(sim, a, 'a new generation saw no reason to die for old promises');
+      else if (sim.year - al.founded > 25 && sim.year - (a.allianceSince ?? al.founded) > 25 && rng.chance(0.012)) leaveAlliance(sim, a, 'a new generation saw no reason to die for old promises');
     }
   }
 }

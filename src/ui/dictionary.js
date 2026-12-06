@@ -13,6 +13,7 @@ import { ANSWERS, WEAK_YEARS, DISTRUST } from '../sim/reckoning.js';
 import { CATS, RACES } from '../sim/defs.js';
 import { LIFESPAN, BODY, DIET, BROOD, natureLine } from '../sim/peoples.js';
 import { TRAITS, CREEDS, MOODS } from '../sim/traits.js';
+import { YEAR_KM } from '../sim/summit.js';
 import { CAUSES } from '../sim/causes.js';
 import { GATHER_EVERY } from '../sim/tribal.js';
 import { TAXES } from '../sim/finance.js';
@@ -399,7 +400,7 @@ export const SECTIONS = [
     E('demon-general', 'General', 'A corrupted person who serves the sovereign.', 'A general is usually the ruler of a dominion. Others are outlaw captains or fallen heroes. Anyone can kill a general, though only a blessed hero can kill the sovereign. When a general dies the dominion is freed.', { match: ['general of the host', 'generals'] }),
     E('demon-dominion', 'Dominion', 'A realm under the sovereign. On the political map it is painted dark plum, the sovereign’s colour.', 'Every year about one person in a hundred is eaten by the monsters of the host and almost as many are driven into bondage. Production and stability fall and the realm’s soldiers join the host. A dominion is freed when its general falls, when its people revolt, or when the sovereign dies.', { match: ['dominion', 'dominions', 'under the dark'] }),
     E('demon-hero', 'Hero', 'A person marked by a god to answer the sovereign.', 'The first hero rises when the sovereign becomes famous. More join as it grows feared and takes realms, up to five at once. Each has a nature and a belief that choose where they go: freeing dominions, hunting beasts, helping towns, winning friends, training, or gathering backers. The more heroes walk, the more thinly the gods’ strength is shared. Each ends with a challenge, a death, a fall, or the sovereign’s end by another hand.', { icon: seal('star', CATS.demon.color), syms: ['star'], match: ['hero of the gods', 'the road of'] }),
-    E('hero-road', 'The hero’s road', 'The places a hero has visited, in order, with the feats done at each.', 'Open a hero’s card to see it listed and drawn on the map.', { match: ['the road'] }),
+    E('hero-road', 'The hero’s road', 'The places a hero has visited, in order, with the feats done at each.', `Open a hero’s card to see it listed and drawn on the map. A hero covers at most about ${YEAR_KM.toLocaleString('en-US')} km a year (legs at sea count for less), so a far quest or the sovereign’s seat may take more than one year to reach; companions too far away cannot answer a call that year.`, { match: ['the road'] }),
     E('hero-nature', 'Nature of a hero', 'The hero’s temperament.', Object.values(NATURES).map((n) => `${n.label}: ${n.what}`).join(' ')),
     E('hero-belief', 'What a hero believes in', 'The cause the hero serves.', Object.values(BELIEFS).map((n) => `${n.label}: ${n.what}`).join(' '), { match: ['believes in'] }),
     E('hero-companion', 'Companions', 'People met on the road who follow a hero.', 'Fame, might and a romancing nature draw them. Each has a bond and a grievance: shared dangers and a shared belief raise the bond, while plunder and jealousy raise grievance. Companions add to the hero’s strength, may fall in battle, leave, or betray.', { match: ['companions', 'companion of', 'joins'] }),

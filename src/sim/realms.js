@@ -156,7 +156,7 @@ export function fallRealm(sim, realm, reason, causeEvent = null, extra = {}) {
   const id = sim.log({
     cat: 'fall', title: `The fall of ${realm.name}`,
     text: `${realm.name}, founded in year ${realm.founded}, is no more. ${reason} Its last ruler was ${last}.`,
-    x: lastSeat?.x, y: lastSeat?.y, realms: [realm.id, ...(extra.heir ? [extra.heir.id] : [])], causes: [causeEvent, realm.memory.lastLoss?.event, realm.memory.defeat?.event], importance: 4,
+    x: lastSeat?.x, y: lastSeat?.y, realms: [realm.id, ...(extra.heir ? [extra.heir.id] : [])], causes: [causeEvent, sim.recall(realm, 'lastLoss', 25)?.event, sim.recall(realm, 'defeat', 25)?.event], importance: 4,
     fields: [['Name', realm.name], ['Founded', `Year ${realm.founded}`], ['Lasted', `${sim.year - realm.founded} years`], ['Last ruler', last], ['Reason', reason], ['Rulers in all', String(realm.rulers.length)]],
   });
   dropFromWars(sim, realm, id);
@@ -408,7 +408,11 @@ function uprising(sim, realm, angry) {
   const heart = angry[0];
   const cap = sim.capital(realm);
   const rebels = angry.filter((s) => s !== cap && Math.hypot(s.x - heart.x, s.y - heart.y) < 140).slice(0, Math.max(1, Math.floor(sim.placesOf(realm).length / 2)));
-  const causes = sim.causesOf(realm, ['tax', 'bankrupt', 'scandal', 'famine', 'defeat', 'disaster', 'plague', 'succession'], 12);
+  // woes bound to a place count only where they touched the rebels; the grievance named on the card comes first
+  const near = (id) => { const e = sim.events[id]; if (!e) return false; const hit = new Set(e.settlements); return [heart, ...rebels].some((s) => hit.has(s.id) || (e.x != null && Math.hypot(s.x - e.x, s.y - e.y) < 320)); };
+  const first = realm.tax >= 2 ? ['tax'] : realm.broke ? ['bankrupt'] : realm.corruption > 55 ? ['scandal'] : ['famine'];
+  const causes = [...new Set(sim.causesOf(realm, [...first, 'tax', 'bankrupt', 'scandal', 'famine', 'defeat', 'disaster', 'plague', 'succession'], 12)
+    .filter((id) => !['disaster', 'stampede'].includes(sim.events[id]?.cat) && !/famine|plague/.test(sim.events[id]?.sub || '') || near(id)))].slice(0, 3);
   const ruler = sim.ruler(realm);
   if (heart === cap && realm.corruption > 66 && realm.race === 'human' && realm.gov !== 'Republic') {
     // the capital itself rises: revolution
@@ -552,7 +556,7 @@ export function lifecycle(sim) {
   for (const realm of sim.aliveRealms()) {
     const places = sim.placesOf(realm);
     if (!places.length) {
-      const m = realm.memory.lastLoss;
+      const m = sim.recall(realm, 'lastLoss', 5);
       fallRealm(sim, realm, m ? `Its last stronghold was lost to ${m.reason}.` : 'Its people scattered.', m?.event);
       continue;
     }
@@ -566,7 +570,7 @@ export function lifecycle(sim) {
         realm.name = sim.realms.some((r) => r.name === `${root} Empire`) ? `Empire of New ${root}` : `${root} Empire`;
         realm.prestige += 30; realm.legitimacy = Math.min(100, realm.legitimacy + 15);
         const cap = sim.capital(realm);
-        sim.log({ cat: 'rise', sub: 'empire', title: `The ${realm.name} is proclaimed`, text: `In ${cap.name}, ${fullName(ruler)} set aside a king’s crown for an emperor’s. ${old} is now the ${realm.name}.`, settlements: [cap.id], realms: [realm.id], importance: 5, causes: [realm.memory.victory?.event], fields: [['Name', realm.name], ['Founder', fullName(ruler)], ['Year', `Year ${sim.year}`], ['Settlements', String(places.length)], ['Population', Math.round(realm.population).toLocaleString('en-US')]] });
+        sim.log({ cat: 'rise', sub: 'empire', title: `The ${realm.name} is proclaimed`, text: `In ${cap.name}, ${fullName(ruler)} set aside a king’s crown for an emperor’s. ${old} is now the ${realm.name}.`, settlements: [cap.id], realms: [realm.id], importance: 5, causes: [sim.recall(realm, "victory", 20)?.event], fields: [['Name', realm.name], ['Founder', fullName(ruler)], ['Year', `Year ${sim.year}`], ['Settlements', String(places.length)], ['Population', Math.round(realm.population).toLocaleString('en-US')]] });
       }
     }
     // vassals slip away from weakened masters

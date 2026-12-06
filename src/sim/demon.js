@@ -40,11 +40,11 @@ export const tally = (sim, k, n = 1) => { const t = sim.demon.tally; t[k] = (t[k
 
 // where the sovereign's reach is felt: its seat and the capitals of its dominions
 export function presence(sim, S) {
-  const pts = [{ x: S.x, y: S.y, seat: true }];
+  const pts = [{ x: S.x, y: S.y, cell: S.cell, seat: true }];
   for (const id of S.dominions) {
     const r = sim.realms[id];
     const cap = r?.alive ? sim.capital(r) : null;
-    if (cap) pts.push({ x: cap.x, y: cap.y, realm: id });
+    if (cap) pts.push({ x: cap.x, y: cap.y, cell: cap.cell, realm: id });
   }
   return pts;
 }
@@ -148,7 +148,7 @@ function corrupt(sim, D, S, realm, c, { willing, how, by = null }) {
     : `The host of ${S.name} broke the defence of ${realm.name}. ${fullName(c)} was set over the ruins as a general, and the realm answers to the ${S.title.toLowerCase()}.`;
   const id = sim.log({
     cat: 'demon', sub: 'corruption', title: how === 'exposure' ? `${fullName(c)} of ${realm.name} is corrupted` : `${realm.name} falls under ${S.name}`, text, x: cap?.x, y: cap?.y, realms: [realm.id], settlements: cap ? [cap.id] : [], importance: 4,
-    causes: [S.events[S.events.length - 1]], fields: [['Realm', realm.name], ['General', fullName(c)], ['How', how === 'exposure' ? 'Years of exposure' : how === 'submit' ? 'Submitted before the battle' : 'Broken in battle'], ['Joined', willing ? 'Willingly' : 'Against its will'], ['Sovereign', `${S.name} ${S.by}`]],
+    causes: [S.fronts.find((f) => f.realm === realm.id)?.event ?? sim.recall(realm, 'demon', 10)?.event ?? null], fields: [['Realm', realm.name], ['General', fullName(c)], ['How', how === 'exposure' ? 'Years of exposure' : how === 'submit' ? 'Submitted before the battle' : 'Broken in battle'], ['Joined', willing ? 'Willingly' : 'Against its will'], ['Sovereign', `${S.name} ${S.by}`]],
   });
   S.events.push(id); realm.dominion.event = id;
   sim.remember(realm, 'demon', id);
@@ -238,6 +238,8 @@ export function liberate(sim, D, S, realm, why, how) {
     fields: [['Realm', realm.name], ['Under the sovereign', `${sim.year - dom.year} years`], ['Eaten by the host', fmt(dom.eaten)], ['Enslaved and returned', fmt(dom.returned)], ['Stigma', dom.willing ? 'Heavy (joined willingly)' : 'Light (taken by force)']],
   });
   S.events.push(id); realm.stigma.event = id;
+  // a general slain on the throne leaves the seat empty: the realm crowns someone at once
+  if (realm.alive && !sim.ruler(realm)?.alive) succession(sim, realm, sim.ruler(realm), id);
   blame(sim, D, S, realm, dom.willing);
   tally(sim, 'freed');
 }

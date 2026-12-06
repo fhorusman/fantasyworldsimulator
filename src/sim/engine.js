@@ -33,6 +33,15 @@ import * as greatWorks from './wonders.js';
 // records about what heroes do are filed apart from what the sovereign does
 const HERO_SUBS = new Set(['hero-called', 'assassin', 'assassin-saved', 'assassin-after', 'hero-deed', 'hero-death', 'hero-fall', 'hero-meeting', 'hero-duel', 'heroes-friend', 'heroes-rival', 'heroes-party', 'heroes-enemy', 'party-split', 'summit', 'companion', 'companion-fell', 'parting', 'betrayal', 'sabotage', 'romance', 'heart-rivals', 'heart-split', 'sworn-hearts', 'harem', 'harem-broken', 'trial', 'redemption', 'redemption-refused', 'breaking', 'guard', 'hero-raid', 'duel', 'retreat', 'epic', 'sacrifice', 'backstab', 'hero-crowned', 'hero-freed', 'hero-captive', 'hero-captive-death', 'disguise', 'child-turns', 'unmasked', 'child-strikes']);
 
+// small grammar fixes applied to every record: war names that already carry "The", counts of one, empty spans
+const tidy = (t) => typeof t !== 'string' ? t : t
+  .replace(/\b([Tt])he The\b/g, '$1he')
+  .replace(/\bof the The\b/g, 'of the')
+  .replace(/(^|[^\d,.])1 (year|day|settlement|place|realm|soldier|warrior|companion)s\b/g, '$11 $2')
+  .replace(/^0 years?$/, 'less than a year')
+  .replace(/\b0 people (died|perished)\./g, 'No one $1.')
+  .replace(/\bAfter 0 years and\b/g, 'Within a year and for');
+
 export class Sim {
   constructor(world, feat) {
     this.world = world;
@@ -135,8 +144,8 @@ export class Sim {
   // ---- chronicle ------------------------------------------------------------
   log(e) {
     const ev = {
-      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: e.title, text: e.text,
-      x: e.x ?? null, y: e.y ?? null, fields: e.fields || [], tables: e.tables || [],
+      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy(e.text),
+      x: e.x ?? null, y: e.y ?? null, fields: (e.fields || []).map((f) => (Array.isArray(f) ? [f[0], tidy(f[1])] : f)), tables: e.tables || [],
       causes: [...new Set((e.causes || []).filter((c) => c != null && c >= 0 && c < this.events.length))],
       effects: [], realms: [...new Set((e.realms || []).filter((r) => r != null))],
       settlements: [...new Set((e.settlements || []).filter((s) => s != null))],
@@ -152,6 +161,7 @@ export class Sim {
       const s = this.settlements[r.capital];
       if (s) { ev.x = s.x; ev.y = s.y; }
     }
+    if (ev.cat === 'rise' && ev.realms.length) { const par = this.realms[ev.realms[0]]?.parent; if (par != null && !ev.realms.includes(par)) ev.realms.push(par); } // a breakaway shares its record with the realm it left
     this.events.push(ev);
     if (ev.cat === 'rise') this.territoryDirty = true;
     for (const c of ev.causes) this.events[c].effects.push(ev.id);
@@ -295,6 +305,8 @@ export class Sim {
     rulers.reign(this);
     mages.replenish(this);
     nature.recover(this);
+    // no realm ends the year with a dead ruler on its throne
+    for (const r of this.realms) if (r.alive && !this.ruler(r)?.alive) realms.succession(this, r, this.ruler(r), null);
     if (this.year % 3 === 0) this.computeDanger();
     if (this.territoryDirty || this.year % 4 === 0) settle.computeTerritory(this);
     this.refreshStats();

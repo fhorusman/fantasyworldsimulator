@@ -10,6 +10,14 @@ export const OUTCOMES = { alliance: 'Sworn alliance', pact: 'Pact of the roads',
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const here = (h) => h.road[h.road.length - 1];
 
+// how far a hero can still go this year: about 25 km a day over a long season; legs at sea count for less
+export const YEAR_KM = 3000;
+export const travelLeft = (sim, h) => YEAR_KM - (h.kmYear === sim.year ? h.km || 0 : 0);
+export function spendTravel(sim, h, km) {
+  if (h.kmYear !== sim.year) { h.kmYear = sim.year; h.km = 0; }
+  h.km += km;
+}
+
 export const swornTo = (sim, D, a, b) => (D.oath && D.oath.until >= sim.year && D.oath.ids.includes(a.id) && D.oath.ids.includes(b.id));
 
 // who else comes to the throne when `h` dares it
@@ -20,7 +28,7 @@ export function answerers(sim, D, h) {
     if (o.party === h.id) return true;
     if (sim.year < o.rest) return false;
     const sworn = swornTo(sim, D, h, o);
-    if (!sworn && dist(here(h), here(o)) > 3000) return false;
+    if (dist(here(h), here(o)) > travelLeft(sim, o)) return false; // too far to come this year, sworn or not
     const state = company.pairOf(D, h, o)?.state || 'stranger';
     const base = sworn ? 0.95 : { party: 0.95, friend: 0.85, rival: 0.45, stranger: 0.45, enemy: 0.08 }[state];
     return rng.chance(clamp(base + (['honour', 'junkie', 'idealist'].includes(o.nature) ? 0.1 : 0) - (['cautious', 'reluctant'].includes(o.nature) ? 0.1 : 0), 0, 1));

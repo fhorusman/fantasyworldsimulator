@@ -120,7 +120,7 @@ export function learn(sim, realm, b, via, extra = {}) {
   tally(sim, 'learned');
   if ((via === 'sighting' || via === 'traders') && !extra.quiet) {
     const text = { sighting: `A ${via === 'sighting' ? 'witness' : 'traveller'} from ${extra.place || 'the borderlands'} reached ${realm.name} with news of ${b.name}, ${b.label.toLowerCase()} of ${M.lairName(sim, b)}.`, raided: `${realm.name} learned the name of ${b.name} the hard way.`, refugees: `Refugees fleeing the wrath of ${b.name} carried word of it to ${realm.name}.`, ally: `Allies passed word of ${b.name} to ${realm.name}.`, traders: `Merchants brought ${realm.name} word of ${b.name}, ${b.label.toLowerCase()} of ${M.lairName(sim, b)}.`, hunt: `Hunters returning from the lair of ${b.name} told ${realm.name} what they had seen.`, petition: `A neighbour’s plea told ${realm.name} of ${b.name}.` }[via] || `${realm.name} learned of ${b.name}.`;
-    const id = sim.log({ cat: 'monster', sub: 'report', title: `${realm.name} learns of ${b.name}`, text, x: b.x, y: b.y, realms: [realm.id], importance: 1, causes: [b.lastEvent], fields: [['Beast', b.name], ['Kind', b.label], ['How it was learned', { sighting: 'A witness reported it', raided: 'It struck the realm', refugees: 'Refugees carried word', ally: 'An ally passed word', traders: 'Merchants carried word', hunt: 'Hunters returned', petition: 'A neighbour asked for help' }[via] || via], ['Lair', M.lairName(sim, b)]] });
+    const id = sim.log({ cat: 'monster', sub: 'report', title: `${realm.name} learns of ${b.name}`, text, x: b.x, y: b.y, realms: [realm.id], importance: 1, causes: [freshDeed(sim, b, 8)], fields: [['Beast', b.name], ['Kind', b.label], ['How it was learned', { sighting: 'A witness reported it', raided: 'It struck the realm', refugees: 'Refugees carried word', ally: 'An ally passed word', traders: 'Merchants carried word', hunt: 'Hunters returned', petition: 'A neighbour asked for help' }[via] || via], ['Lair', M.lairName(sim, b)]] });
     b.history.push(id);
   }
   return true;
@@ -274,7 +274,7 @@ export function bewitch(sim, b) {
   setTrait(c, 'enthralled', true);
   (b.thralls ||= []).push({ realm: realm.id, ruler: c.id, year: sim.year, places: sim.placesOf(realm).length });
   fulfil(sim, b, 'crown', 1); tally(sim, 'bewitched');
-  const id = sim.log({ cat: 'monster', sub: 'bewitch', title: `${b.name} bewitches ${fullName(c)}`, text: `A grace-ful stranger took a place at the court of ${realm.name}. Within a year ${fullName(c)} no longer ruled by ${c.female ? 'her' : 'his'} own judgement.`, x: b.x, y: b.y, realms: [realm.id], importance: 4, causes: [b.lastEvent], fields: [['Beast', b.name], ['Bewitched', fullName(c)], ['Realm', realm.name], ['Tails so far', String(b.tails || 0)]] });
+  const id = sim.log({ cat: 'monster', sub: 'bewitch', title: `${b.name} bewitches ${fullName(c)}`, text: `A grace-ful stranger took a place at the court of ${realm.name}. Within a year ${fullName(c)} no longer ruled by ${c.female ? 'her' : 'his'} own judgement.`, x: b.x, y: b.y, realms: [realm.id], importance: 4, causes: [freshDeed(sim, b, 10)], fields: [['Beast', b.name], ['Bewitched', fullName(c)], ['Realm', realm.name], ['Tails so far', String(b.tails || 0)]] });
   b.history.push(id); b.lastEvent = id;
   return true;
 }
@@ -305,9 +305,12 @@ function thralls(sim) {
   }
 }
 
+// a beast's last deed counts as a cause only while it is fresh in memory
+export const freshDeed = (sim, b, within = 10) => (b.lastEvent != null && sim.events[b.lastEvent] && sim.year - sim.events[b.lastEvent].year <= within ? b.lastEvent : null);
+
 // ---- rampage ---------------------------------------------------------------------------------------
 // A provoked beast strikes the places nearest its lair first, whatever their realm, then goes back to sleep.
-export function startRampage(sim, b, { kind, by = null, requester = null, plot = null, text = null }) {
+export function startRampage(sim, b, { kind, by = null, requester = null, plot = null, text = null, cause = null }) {
   if (!b.alive || b.rampage) return false;
   const targets = sim.settlementsNear(b.x, b.y, b.radius * CELL * 1.6, (s) => s.race !== 'undead' && (b.sea ? s.port || s.race === 'merfolk' : s.race !== 'merfolk'))
     .sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y) || p.id - q.id);
@@ -317,7 +320,7 @@ export function startRampage(sim, b, { kind, by = null, requester = null, plot =
   b.sleepUntil = 0; b.hunger = 0;
   tally(sim, 'rampages');
   const why = { hunt: 'A failed hunt has roused it', plot: 'It has been goaded', hunger: 'Starving, it leaves its lair', intruders: 'Its forest has been violated', demon: 'The demon sovereign has called it' }[kind];
-  const id = sim.log({ cat: 'monster', sub: 'rampage', title: `${b.name} goes on a rampage`, text: text || `${why}. ${b.name} turns on every settlement around its lair, nearest first, and does not ask whose they are.`, x: b.x, y: b.y, importance: 4, causes: [b.lastEvent],
+  const id = sim.log({ cat: 'monster', sub: 'rampage', title: `${b.name} goes on a rampage`, text: text || `${why}. ${b.name} turns on every settlement around its lair, nearest first, and does not ask whose they are.`, x: b.x, y: b.y, importance: 4, causes: [cause ?? (kind === 'plot' ? plot?.event : kind === 'hunt' || kind === 'intruders' ? freshDeed(sim, b, 2) : null)],
     fields: [['Beast', b.name], ['Might', fmt(b.power)], ['Cause', why], ['Places in its path', String(b.rampage.queue.length)]] });
   b.history.push(id); b.lastEvent = id; b.rampage.start_event = id;
   return true;
@@ -415,6 +418,8 @@ export function hunters(sim, b) {
     const q = motive(sim, r, b);
     if (!q || !rng.chance(q)) continue;
     const wronged = sim.recall(r, 'beast', 9)?.beast === b.id;
+    // glory and gold do not send a host across half the world; a beast that wronged the realm is another matter
+    if (!wronged && !sim.placesOf(r).some((s) => Math.hypot(s.x - b.x, s.y - b.y) < 1200)) continue;
     const out = M.huntBy(sim, b, r, { unprovoked: !wronged });
     if (out) return;
   }
@@ -470,7 +475,7 @@ function offer(sim, W, b, places) {
   if (hunt) transferGold(sim, W, K, price, 'tribute');
   else p.committed = Math.round(Math.min((K.soldiers || 0) * 0.08, b.power * 0.25));
   const id = sim.log({ cat: 'diplomacy', sub: 'protection', title: hunt ? `${W.name} pays ${K.name} to hunt ${b.name}` : `${W.name} pays ${K.name} for protection from ${b.name}`, text: hunt ? `Unable to face ${b.name} alone, ${W.name} sent ${fmt(price)} crowns to ${K.name} and asked it to destroy the beast.` : `${W.name} agreed to send ${fmt(price)} crowns a year to ${K.name}, which promised to garrison ${near.length} threatened place${near.length === 1 ? '' : 's'} and answer any attack by ${b.name}.`,
-    x: b.x, y: b.y, realms: [W.id, K.id], importance: 3, causes: [b.lastEvent],
+    x: b.x, y: b.y, realms: [W.id, K.id], importance: 3, causes: [freshDeed(sim, b, 15)],
     fields: [['Deal', hunt ? 'Hunt request' : 'Protection'], ['Payer', W.name], ['Stronger realm', K.name], [hunt ? 'Payment' : 'Tribute', hunt ? `${fmt(price)} crowns, once` : `${fmt(price)} crowns a year`], ['Beast', b.name], ...(plotted ? [['Secret', `${K.name} had goaded ${b.name} itself`]] : [])] });
   p.event = id; sim.pacts.push(p); tally(sim, 'pacts');
   sim.remember(W, 'pact', id); sim.remember(K, 'pact', id);
@@ -546,7 +551,7 @@ function schemes(sim) {
     const plot = { by: A.id, target: R.id, beast: b.id, year: sim.year, exposed, roused, over: false, event: null };
     const id = sim.log({ cat: 'monster', sub: 'provocation', title: exposed ? `${A.name} is caught goading ${b.name}` : `A secret band disturbs ${b.name}`, importance: exposed ? 4 : 2,
       text: exposed ? `A band sent by ${fullName(c)} of ${A.name} robbed and wounded ${b.name} in its lair, hoping the beast would ravage the lands of ${R.name}. Survivors talked.${roused ? '' : ' The beast barely stirred.'}` : `A small band slipped into the lair of ${b.name}, robbed it and fled. Few came back. No one in ${R.name} knew that ${fullName(c)} of ${A.name} had sent them.${roused ? '' : ' The beast barely stirred.'}`,
-      x: b.x, y: b.y, realms: [A.id, R.id], causes: [b.lastEvent], fields: [['Beast', b.name], ['Sent by', `${A.name}${exposed ? '' : ` (unknown to ${R.name})`}`], ['Meant to hurt', R.name], ['Beast roused', roused ? 'Yes' : 'No']] });
+      x: b.x, y: b.y, realms: [A.id, R.id], causes: [freshDeed(sim, b, 15)], fields: [['Beast', b.name], ['Sent by', `${A.name}${exposed ? '' : ` (unknown to ${R.name})`}`], ['Meant to hurt', R.name], ['Beast roused', roused ? 'Yes' : 'No']] });
     plot.event = id; sim.plots.push(plot); tally(sim, 'plots');
     b.history.push(id);
     if (exposed) exposeSchemer(sim, A, b, id);
@@ -630,7 +635,7 @@ function balance(sim) {
       if (!far(c, 200)) continue;
       const b = M.addBeast(sim, kind, c, 450, 1, ar);
       b.basePower = ar.int(def.power[0], def.power[1]);
-      const id = sim.log({ cat: 'monster', sub: 'hatch', title: `A young ${def.label.toLowerCase()} claims a lair: ${b.name}`, text: `The brood of ${parent.name} has grown. A young ${def.label.toLowerCase()} has taken a lair in ${M.lairName(sim, b)}.`, x: b.x, y: b.y, importance: 3, causes: [parent.lastEvent], fields: [['Beast', b.name], ['Lair', M.lairName(sim, b)]] });
+      const id = sim.log({ cat: 'monster', sub: 'hatch', title: `A young ${def.label.toLowerCase()} claims a lair: ${b.name}`, text: `The brood of ${parent.name} has grown. A young ${def.label.toLowerCase()} has taken a lair in ${M.lairName(sim, b)}.`, x: b.x, y: b.y, importance: 3, causes: [], fields: [['Beast', b.name], ['Lair', M.lairName(sim, b)]] });
       b.history.push(id); tally(sim, 'born');
       break;
     }

@@ -241,6 +241,7 @@ export function ecology(sim) {
     if (den.pop < sp.cap * 0.1) { den.alive = false; continue; }
     den.cooldown--;
     const ratio = den.pop / den.cap;
+    if (den.displaced != null && sim.year - (sim.events[den.displaced]?.year ?? 0) > 8) den.displaced = null; // the burned homes grow back
     const angry = sp.guardian ? den.displaced != null : ratio > 1.25 || (den.displaced != null && ratio > 0.8);
     if (angry && den.cooldown <= 0) {
       const target = sim.nearestSettlement(den.x, den.y, (s) => s.race !== 'undead' && (sp.sea ? s.port || s.race === 'merfolk' : s.race !== 'merfolk'), 210);
@@ -336,7 +337,7 @@ export function raidBeast(sim, b, t, opts = {}) {
   const id = sim.log({
     cat: 'monster', sub: 'beast-raid', title: `${b.name} ravages ${t.name}`,
     text: `The ${b.label.toLowerCase()} ${b.name} ${verb} ${t.name}. ${fmt(dead)} ${b.kind === 'roc' ? 'were carried off or killed' : 'died'}${gone ? ' and nothing of the place was left standing' : ''}.`,
-    settlements: [t.id], realms: [realm.id], importance: gone ? 4 : 3, causes: [b.lastEvent],
+    settlements: [t.id], realms: [realm.id], importance: gone ? 4 : 3, causes: [b.rampage?.start_event ?? apex.freshDeed(sim, b, 10)],
     fields: [['Beast', b.name], ['Kind', b.label], ['Nature', NATURES[b.nature].label], ['Victims', fmt(dead)], ['Gold carried off', `${loot} crowns`], ['Outcome', gone ? `${t.name} destroyed` : 'Settlement damaged']],
   });
   b.lastEvent = id; b.history.push(id);
@@ -398,7 +399,7 @@ export function huntBy(sim, b, realm, opts = {}) {
     const id = sim.log({
       cat: 'legend', sub: 'slain', title: `${champ.name} ${riddle ? 'answers' : 'slays'} ${b.name}${way ? way.title : ''}`,
       text: `${fullName(champ)} of ${realm.name} ${riddle ? `came before ${b.name} with the answer none had given. The ${b.label.toLowerCase()} could not bear it and fell. ` : `led ${fmt(party)} warriors into the lair of ${b.name}${artifact ? `, bearing ${artifact.name}` : ''}${asked}.${way ? ` ${way.tale(b)}` : ''} ${fmt(dead)} did not return, but the ${b.label.toLowerCase()} is dead and `}${riddle ? 'Its' : 'its'} hoard of ${fmt(b.hoard)} crowns is won.${after.text}`,
-      x: b.x, y: b.y, realms: [realm.id], settlements: base ? [base.id] : [], causes: [b.lastEvent], importance: 5,
+      x: b.x, y: b.y, realms: [realm.id], settlements: base ? [base.id] : [], causes: [apex.freshDeed(sim, b, 30)], importance: 5,
       fields: [['Legend', riddle ? `The riddle of ${b.name}` : `The slaying of ${b.name}`], ['Hero', fullName(champ)], ['Realm', realm.name], ...(opts.requester ? [['Paid by', opts.requester.name]] : []), ...(way ? [['Means', way.name]] : riddle ? [['Means', 'A riddle answered']] : []), ['Warriors lost', fmt(dead)], ['Hoard', `${fmt(b.hoard)} crowns`], ...after.fields, ['Effect', 'Great prestige, stability and legitimacy'], ['Journey', road.text]], route: road.travel.path,
     });
     b.slainEvent = id; b.slainBy = fullName(champ); b.history.push(id);
@@ -415,7 +416,7 @@ export function huntBy(sim, b, realm, opts = {}) {
   realm.stability -= 4;
   if (riddle === false) apex.fulfil(sim, b, 'lore', 1.5);
   else apex.fulfil(sim, b, 'repel', 1.2);
-  const id = sim.log({ cat: 'monster', sub: 'failed-hunt', title: riddle === false ? `${champ.name} cannot answer ${b.name}` : `The hunt for ${b.name} ends in ruin`, text: riddle === false ? `${fullName(champ)} of ${realm.name} went to ${b.name} with ${fmt(party)} companions and could not answer. None came back.` : `${fullName(champ)} marched against ${b.name} with ${fmt(party)} warriors${asked}. ${fmt(dead)} perished, the champion among them.`, x: b.x, y: b.y, realms: [realm.id], causes: [b.lastEvent], importance: 3, fields: [['Champion', `${fullName(champ)} (slain)`], ...(way ? [['Means tried', way.name]] : []), ...(opts.requester ? [['Paid by', opts.requester.name]] : []), ['Warriors lost', fmt(dead)], ['Beast', b.name], ['Journey', road.text]], route: road.travel.path });
+  const id = sim.log({ cat: 'monster', sub: 'failed-hunt', title: riddle === false ? `${champ.name} cannot answer ${b.name}` : `The hunt for ${b.name} ends in ruin`, text: riddle === false ? `${fullName(champ)} of ${realm.name} went to ${b.name} with ${fmt(party)} companions and could not answer. None came back.` : `${fullName(champ)} marched against ${b.name} with ${fmt(party)} warriors${asked}. ${fmt(dead)} perished, the champion among them.`, x: b.x, y: b.y, realms: [realm.id], causes: [apex.freshDeed(sim, b, 30)], importance: 3, fields: [['Champion', `${fullName(champ)} (slain)`], ...(way ? [['Means tried', way.name]] : []), ...(opts.requester ? [['Paid by', opts.requester.name]] : []), ['Warriors lost', fmt(dead)], ['Beast', b.name], ['Journey', road.text]], route: road.travel.path });
   b.history.push(id); b.hunger = Math.min(1, b.hunger + 0.3);
   if (way?.mage) { noted(way.mage, id); battleRisk(sim, way.mage, true, id); }
   sim.remember(realm, 'hunt', id);
@@ -454,7 +455,7 @@ function breeding(sim) {
       const c = rng.pick(cells);
       const [x, y] = cellCenterKm(c);
       if (sim.beasts.some((b) => b.alive && Math.hypot(b.x - x, b.y - y) < 160)) continue;
-      hatch(c, 500, `The brood of ${parent.name} has grown. A young dragon has claimed a lair in ${sim.placeName(c)}.`, [parent.lastEvent], x, y);
+      hatch(c, 500, `The brood of ${parent.name} has grown. A young dragon has claimed a lair in ${sim.placeName(c)}.`, [], x, y);
       break;
     }
   } else if (!dragons.length && rng.chance(0.008)) {

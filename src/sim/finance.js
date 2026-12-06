@@ -199,7 +199,7 @@ function bankrupt(sim, realm, short) {
   sim.remember(realm, 'bankrupt', id);
 }
 function recovered(sim, realm) {
-  sim.log({ cat: 'economy', sub: 'recovery', title: `${realm.name} pays its way again`, text: `After ${realm.broke} lean years ${realm.name} can again pay its soldiers and its creditors.`, realms: [realm.id], causes: [realm.memory.bankrupt?.event], importance: 1, fields: [['Debts', `${fmt(realm.debt)} crowns`], ['Taxes', TAXES[realm.tax].label]] });
+  sim.log({ cat: 'economy', sub: 'recovery', title: `${realm.name} pays its way again`, text: `After ${realm.broke} lean years ${realm.name} can again pay its soldiers and its creditors.`, realms: [realm.id], causes: [sim.recall(realm, 'bankrupt', 20)?.event], importance: 1, fields: [['Debts', `${fmt(realm.debt)} crowns`], ['Taxes', TAXES[realm.tax].label]] });
 }
 
 // ---- taxes: the wise adjust early and a little, the foolish late and too much -------------------
@@ -239,7 +239,7 @@ function taxPolicy(sim, realm) {
   const id = sim.log({
     cat: 'economy', sub: rose ? 'tax' : 'relief', title: rose ? `${realm.name} raises ${TAXES[want].label.toLowerCase()} taxes` : `${realm.name} eases its taxes`,
     text: rose ? `${who} raised the dues of every town ${why}. Taxes are now ${TAXES[want].label.toLowerCase()}.${want === 3 ? ' The commoners will not bear it for long.' : ''}` : `${who} lowered the dues ${why}. Taxes are now ${TAXES[want].label.toLowerCase()}.`,
-    realms: [realm.id], causes: rose ? [realm.memory.bankrupt?.event, ...activeWarsOf(sim, realm).map((w) => w.event)].filter((e) => e != null).slice(0, 2) : [], importance: rose ? 2 : 1,
+    realms: [realm.id], causes: rose ? [sim.recall(realm, 'bankrupt', 20)?.event, ...activeWarsOf(sim, realm).map((w) => w.event)].filter((e) => e != null).slice(0, 2) : [], importance: rose ? 2 : 1,
     fields: [['Taxes', `${TAXES[was].label} to ${TAXES[want].label}`], ['Treasury', `${fmt(realm.treasury)} crowns`], ['Debts', `${fmt(realm.debt)} crowns`], ['Keeps the purse', prudenceWord(P)]],
   });
   if (rose) sim.remember(realm, 'tax', id);
@@ -255,13 +255,13 @@ function crisis(sim, realm) {
     realm.debased = sim.year + 15;
     const gain = earn(sim, realm, 'other', (realm.taxBase || 0) * TAX0 * 0.6);
     realm.corruption = Math.min(100, realm.corruption + 5);
-    sim.log({ cat: 'economy', sub: 'debase', title: `${realm.name} debases its coin`, text: `${who} had the mints mix lead into the silver. The crown paid its debts in bad coin, and prices began to climb.`, realms: [realm.id], causes: [realm.memory.bankrupt?.event], importance: 2, fields: [['Gained at once', `${fmt(gain)} crowns`], ['Effect', 'Prices up for 15 years; trade earns less']] });
+    sim.log({ cat: 'economy', sub: 'debase', title: `${realm.name} debases its coin`, text: `${who} had the mints mix lead into the silver. The crown paid its debts in bad coin, and prices began to climb.`, realms: [realm.id], causes: [sim.recall(realm, 'bankrupt', 20)?.event], importance: 2, fields: [['Gained at once', `${fmt(gain)} crowns`], ['Effect', 'Prices up for 15 years; trade earns less']] });
     return;
   }
   if (realm.debt > creditLimit(realm) * 0.9 && realm.debt > 30 && (has(c, 'tyrant') || has(c, 'cruel') || has(c, 'greedy') || has(c, 'proud') || realm.broke >= 4) && sim.rng.chance(0.3)) {
     const debt = realm.debt;
     realm.debt = 0; realm.defaulted = sim.year; realm.legitimacy -= 10; realm.stability -= 6;
-    sim.log({ cat: 'economy', sub: 'default', title: `${realm.name} refuses to pay its debts`, text: `${who} declared the crown’s debts void and had the chief lenders thrown out of the capital. No banker will lend to ${realm.name} for a generation.`, realms: [realm.id], causes: [realm.memory.bankrupt?.event], importance: 2, fields: [['Debts cancelled', `${fmt(debt)} crowns`], ['Effect', 'No loans for 30 years; legitimacy falls']] });
+    sim.log({ cat: 'economy', sub: 'default', title: `${realm.name} refuses to pay its debts`, text: `${who} declared the crown’s debts void and had the chief lenders thrown out of the capital. No banker will lend to ${realm.name} for a generation.`, realms: [realm.id], causes: [sim.recall(realm, 'bankrupt', 20)?.event], importance: 2, fields: [['Debts cancelled', `${fmt(debt)} crowns`], ['Effect', 'No loans for 30 years; legitimacy falls']] });
   }
 }
 

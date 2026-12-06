@@ -272,7 +272,8 @@ function wildfiresAndWinters(sim) {
   for (const w of sim.weather) {
     if (w.type === 'drought' && rng.chance(Math.min(0.7, -w.harvest * 1.4))) {
       for (let t = 0; t < 60; t++) {
-        const c = kmToCell(w.x + rng.range(-w.r, w.r), w.y + rng.range(-w.r, w.r));
+        const ang = rng.range(0, Math.PI * 2), rad = w.r * Math.sqrt(rng.next()); // within the drought, not its corners
+        const c = kmToCell(w.x + Math.cos(ang) * rad, w.y + Math.sin(ang) * rad);
         if (!isForestBiome(world.biome[c])) continue;
         ignite(sim, c, { size: Math.round(rng.range(10, 120) * -w.harvest * 2), cause: 'drought and dry lightning', causes: [w.event] });
         break;

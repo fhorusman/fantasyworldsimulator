@@ -27,6 +27,7 @@ export const CAUSES = {
   wrath: { label: 'Beast set loose', just: true, text: 'Revenge on a realm that goaded or provoked a great beast into ravaging the attacker’s lands, by a failed hunt or on purpose.' },
   link: { label: 'The town in the way', just: false, text: 'A realm whose lands lie scattered goes to war for the foreign town that stands between its core and the piece cut off from it.' },
   enclave: { label: 'Enclave', just: true, text: 'A foreign town ringed by one realm’s lands, which the ringing realm will not leave standing in its midst.' },
+  dead: { label: 'Hunger of the dead', just: false, text: 'The risen dead march on the living. They need no other cause.' },
   secession: { label: 'Secession', just: true, text: 'A realm will not let its own lands break away, or the breakaway fights for its claim.' },
 };
 

@@ -1,4 +1,4 @@
-# Chronicle Atlas: enhancement roadmap (updated 6 Dec 2026, version 1.24.1)
+# Chronicle Atlas: enhancement roadmap (updated 6 Dec 2026, version 1.24.2)
 
 Playable page: https://claude.ai/artifact/EZ95PLATnyo9hFvza5LMwf
 Source: https://github.com/fhorusman/fantasyworldsimulator. Versions up to 1.13.5 are merged into `main`.
@@ -50,6 +50,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 22 | Seven sins, sovereign movement, sin servants, castle | 21 | 1.22 | Done |
 | 23 | Assassins and redemption | 22 | 1.23 | Done |
 | 24 | Demon dynasty and its aftermath | 23 | 1.24 | Done |
+
+Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
 Fix 1.24.1: playtest fixes for cause links, travel distances and bugs (see CHANGELOG). Still open from the
 playtest: realms sprawl up to 2,000 km from their capital; distance from the capital could weigh on unrest and secession.

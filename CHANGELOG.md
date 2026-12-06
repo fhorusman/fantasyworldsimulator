@@ -1,5 +1,23 @@
 # Chronicle Atlas: version history
 
+## 1.24.2 (6 Dec 2026) - Performance and memory
+Same seed, same history: every change below was checked against 1.24.1 on seeds 3, 7, 42 and 1234 (identical
+records, realms, places and borders).
+- Skipping years in the browser is about 6 times faster (+300 years: 183 s to 31 s on the test machine). The map is
+  redrawn every 2.5 seconds while years are skipped, not every half second, and nothing animates meanwhile.
+- The map textures go to the graphics card only when a pixel changed. The pulsing selection rings are drawn over a
+  saved copy of the map's lettering and symbols instead of redrawing all of them 30 times a second (the rings now
+  sit above the symbols).
+- The simulation is 20-25% faster per year (seed 42: 113 to 85 ms; seed 7: 89 to 72 ms).
+  - A realm's places are kept in ready lists, rebuilt only when a place changes hands or state.
+  - A grid of 160 km squares finds nearby places without walking the whole list.
+  - Ways between two places are remembered until the roads change. Roads that re-sync unchanged no longer throw the
+    remembered ways away, and ways at sea are kept even when they do change.
+  - Territory spreads through typed-array queues; ground patches are only re-measured when ownership changed.
+- Memory: route lines on records are stored in whole km, records without tables share one empty list, and monster
+  habitat lists use compact integer arrays. The new caches are capped (20,000 remembered ways, 500 route fields).
+  Overall memory is about the same as 1.24.1 (heap 72 MB against 76 MB at year 400).
+
 ## 1.24.1 (6 Dec 2026) - Playtest fixes: causes, distances and bugs
 From the v1.24 playtest (8 seeds, 4,400 years). Stale cause links (over 30 years) fell from 1,074 to about 400 per four seeds.
 - Fix: a hero who slays a general sitting on its realm's throne no longer leaves the throne empty for the rest of the

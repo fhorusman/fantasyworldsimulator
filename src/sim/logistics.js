@@ -192,7 +192,7 @@ function field(sim, from, profile) {
   }
   f = { cost, parent, unit };
   g.fields.set(key, f);
-  if (g.fields.size > 900) g.fields.delete(g.fields.keys().next().value);
+  if (g.fields.size > 500) g.fields.delete(g.fields.keys().next().value); // each field holds about 45 KB
   return f;
 }
 const valueOf = (f, j) => (f.cost[j] === 65535 ? Infinity : f.cost[j] / f.unit);
@@ -295,7 +295,7 @@ export function travel(sim, realm, from, to, opts = {}) {
   if (g.ways.has(key)) { wayStats.hits++; const w = g.ways.get(key); return w && { ...w }; }
   const t = routeCapped(sim, realm, from, to, { ...opts, sail });
   g.ways.set(key, t);
-  if (g.ways.size > 60000) g.ways.clear();
+  if (g.ways.size > 20000) g.ways.clear();
   return t && { ...t };
 }
 function routeCapped(sim, realm, from, to, opts) {

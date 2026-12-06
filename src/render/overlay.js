@@ -154,7 +154,22 @@ export function createOverlay(canvas) {
   }
 
   // ---- frame -------------------------------------------------------------------
+  // the finished picture without the pulsing rings, so a frame that only moves the rings is one copy and two arcs
+  let base = null, baseInfo = null, ringAt = null;
+  function rings(X, Y, time) {
+    const t = (time / 1000) % 1.4 / 1.4;
+    for (const k of [t, (t + 0.5) % 1]) { g.beginPath(); g.arc(X, Y, 16 + k * 30, 0, 7); g.strokeStyle = `rgba(190,34,16,${0.9 * (1 - k)})`; g.lineWidth = 3; g.stroke(); }
+  }
   function draw(sim, view, W, H, dpr, opts) {
+    if (opts.inkOnly && base && baseInfo && base.width === canvas.width && base.height === canvas.height) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(base, 0, 0);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (ringAt) rings(ringAt[0], ringAt[1], opts.time);
+      return baseInfo;
+    }
+    ringAt = null;
     buildDynamic(sim, opts);
     buildSpots(sim);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -393,8 +408,7 @@ export function createOverlay(canvas) {
     // selection halo
     if (sel && opts.selectedPos) {
       const X = sx(opts.selectedPos[0]), Y = sy(opts.selectedPos[1]);
-      const t = (opts.time / 1000) % 1.4 / 1.4;
-      for (const k of [t, (t + 0.5) % 1]) { g.beginPath(); g.arc(X, Y, 16 + k * 30, 0, 7); g.strokeStyle = `rgba(190,34,16,${0.9 * (1 - k)})`; g.lineWidth = 3; g.stroke(); }
+      ringAt = [X, Y]; // the rings themselves are drawn last, over the finished picture
       if (opts.selectedRadius) trace2('line-range', ring(X, Y, opts.selectedRadius / kpp), 7);
       for (const [x, y] of opts.links || []) trace2('line-link', [[X, Y], [sx(x), sy(y)]], 6);
       if (opts.selectedRadius) { g.beginPath(); g.arc(X, Y, opts.selectedRadius / kpp, 0, 7); g.setLineDash([7, 6]); g.strokeStyle = 'rgba(150,30,14,0.75)'; g.lineWidth = 1.6; g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(180,40,20,0.07)'; g.fill(); }
@@ -536,7 +550,13 @@ export function createOverlay(canvas) {
 
     if (layers.rhumb) compass(opts.insets, W, H, night);
     scaleBar(opts.insets, kpp, W, H, ink, halo);
-    return { towns: showTown.size, markers: placed.length };
+    if (!base) base = document.createElement('canvas');
+    if (base.width !== canvas.width || base.height !== canvas.height) { base.width = canvas.width; base.height = canvas.height; }
+    const bg = base.getContext('2d');
+    bg.clearRect(0, 0, base.width, base.height);
+    bg.drawImage(canvas, 0, 0);
+    if (ringAt) rings(ringAt[0], ringAt[1], opts.time);
+    return (baseInfo = { towns: showTown.size, markers: placed.length });
   }
 
   function drawTown(sim, s, view, sx, sy, kpp, W, H) {
@@ -655,5 +675,5 @@ export function createOverlay(canvas) {
     return best && { id: best.id };
   }
 
-  return { setWorld, draw, pick, explain, invalidate() { dynKey = routeKey = spotKey = ''; } };
+  return { setWorld, draw, pick, explain, invalidate() { dynKey = routeKey = spotKey = ''; baseInfo = null; } };
 }

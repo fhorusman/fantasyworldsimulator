@@ -22,7 +22,7 @@ import { hash2, hashStr } from '../core/rng.js';
 import { titleFor, fullName } from './realms.js';
 import { traitsOf } from './herotraits.js';
 import { RACES } from './defs.js';
-import { ROLES, TONES, RULER_SAYS, FAMILIES, WAR, WAR_GENERIC, TEMPLATES, MOOD_TONE, LEAD_TEMPLATES, PERSONA_TONES, VALENCE, FAMILY_VALENCE, STATE_SAYS } from './voice-lines.js';
+import { ROLES, TONES, RULER_SAYS, FAMILIES, WAR, WAR_GENERIC, TEMPLATES, MOOD_TONE, LEAD_TEMPLATES, PERSONA_TONES, VALENCE, FAMILY_VALENCE, STATE_SAYS, SUB_VALENCE } from './voice-lines.js';
 
 export const VOICE = { on: true };
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -89,7 +89,7 @@ function classify(e) {
     case 'court': return { fam: 'gossip', keys: FAMILIES[`gossip:${s}`] ? [`gossip:${s}`, 'gossip'] : ['gossip'] };
     case 'craft': case 'legend': return { fam: 'wonder', keys: ['wonder'] };
     case 'demon': return RELIEF.has(s) ? { fam: 'relief', keys: ['relief'] } : { fam: 'dread', keys: DREAD_GROUP[s] ? [`dread:${DREAD_GROUP[s]}`, 'dread'] : ['dread'] };
-    case 'hero': return { fam: 'hero', keys: HERO_GROUP[s] ? [`hero:${HERO_GROUP[s]}`, 'hero'] : ['hero'] };
+    case 'hero': return { fam: 'hero', keys: HERO_GROUP[s] ? [`hero:${HERO_GROUP[s]}`] : ['hero'] };
     default: return { fam: 'plain', keys: ['plain'] };
   }
 }
@@ -152,6 +152,26 @@ function findHero(sim, e) {
   }
   return best;
 }
+// which kind of hero record this is: by what the record says happened, never by the cast alone
+function heroKind(e, h) {
+  const s = e.sub, t = `${e.title || ''}`;
+  if (s === 'epic') {
+    const end = h?.end;
+    if (['victory', 'shared'].includes(end)) return 'epic-bright';
+    if (['victory-death', 'peace'].includes(end)) return 'epic-bitter';
+    if (['corruption', 'fallen', 'succession', 'backstab'].includes(end)) return 'epic-fallen';
+    return 'epic-grim';
+  }
+  if (s === 'duel') return /beaten/.test(t) ? 'defeat' : /brings down/.test(t) ? 'triumph' : 'war';
+  if (s === 'retreat') return 'defeat';
+  if (s === 'hero-death') return 'death';
+  if (s === 'hero-captive') return 'captive';
+  if (s === 'hero-captive-death') return 'death';
+  if (s === 'hero-fall') return /taken/.test(t) ? 'captive' : 'fallen';
+  if (s === 'hero-crowned' || s === 'hero-freed') return 'triumph';
+  return HERO_GROUP[s] || null;
+}
+const DEAD = new Set(['slain', 'faded']);
 const subset = (tags, have) => tags.every((x) => have.has(x));
 
 // ---- how big it was ----------------------------------------------------------------------------------
@@ -231,12 +251,15 @@ function voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
   const ruler = realm ? sim.ruler(realm) : null;
   const mood = moodOf(sim, realmId);
   const rt = ruler ? rulerTags(sim, realm, ruler) : null, ht = cls.hero ? heroTags(cls.hero) : null, st = cls.sov ? new Set([cls.sov.sin]) : null;
+  const val = VALENCE[cls.valence || FAMILY_VALENCE[cls.keys[0]] || FAMILY_VALENCE[cls.fam]], strict = FAMILIES[cls.keys[0]]?.strict;
   const list = [];
   for (const raw of pools(cls.keys, pov, bucket)) {
     if (skip.has(raw)) continue;
     const p = parse(raw);
     const have = p.role === 'ruler' ? rt : p.role === 'hero' ? ht : p.role === 'sovereign' ? st : null;
     if ((p.role === 'ruler' || p.role === 'hero' || p.role === 'sovereign') && (!have || !subset(p.tags, have))) continue;
+    if (p.role === 'hero' && DEAD.has(cls.hero?.status) && !p.tags.includes(cls.hero.status)) continue; // the dead say nothing, unless it is their last word
+    if (val && p.tone && !val.has(p.tone)) continue; // a grim event has no cheerful word, a glad one no grieving word
     if (/\{toll\}/.test(p.text) && tl == null) continue;
     if (/\{place\}/.test(p.text) && !nm.place) continue;
     for (let w = 0; w < 1 + p.tags.length * 2; w++) list.push(raw); // a line that names more of the speaker is likelier to be heard
@@ -244,17 +267,18 @@ function voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
   if (!list.length) return null;
   // a kind with few lines of its own borrows the speaker and feeling of one of them and says it about this event
   const unique = new Set(list).size;
-  const pTemplate = cls.fam === 'war' ? 0 : unique >= 24 ? 0.2 : unique >= 14 ? 0.4 : unique >= 7 ? 0.6 : 0.78; // a war not yet fought has nothing to look back on
+  const pTemplate = cls.fam === 'war' || strict ? 0 : unique >= 24 ? 0.2 : unique >= 14 ? 0.4 : unique >= 7 ? 0.6 : 0.78; // a war not yet fought has nothing to look back on
   if (roll(sim, salt + 3, `${cls.fam}:${pov}:tpl`) < pTemplate) {
     const base = parse(list[hash2(seedOf(sim), sim.events.length * 16 + salt + 3, hashStr(`${cls.fam}:${pov}:base`)) % list.length]);
     let tone = base.tone || (base.role === 'ruler' ? MOOD_TONE[mood] : null) || 'plain';
     // a personality leans toward certain feelings, so long as the event allows them
     const bt = base.role === 'ruler' ? rt : base.role === 'hero' ? ht : base.role === 'sovereign' ? st : null;
     if (bt && roll(sim, salt + 5, `${cls.fam}:persona`) < 0.6) {
-      const val = VALENCE[FAMILY_VALENCE[cls.keys[0]] || FAMILY_VALENCE[cls.fam]];
+      const val = VALENCE[cls.valence || FAMILY_VALENCE[cls.keys[0]] || FAMILY_VALENCE[cls.fam]];
       const opts = [...bt].flatMap((t) => PERSONA_TONES[t] || []).filter((t) => !val || val.has(t));
       if (opts.length) tone = opts[hash2(seedOf(sim), sim.events.length * 16 + salt + 5, hashStr(`${cls.fam}:ptone`)) % opts.length];
     }
+    if (val && !val.has(tone)) tone = val.has('awe') ? 'awe' : 'plain';
     if (tone === 'joy' && pov === 'actor' && HARD.has(cls.fam)) tone = 'pride'; // the one who does harm does not say the street is smiling
     const text = choose(sim, `tpl:${cls.fam}:${tone}`, salt + 3, TEMPLATES[tone] || TEMPLATES.plain);
     return render(sim, { role: base.role, tags: base.tags, tone, text }, pov, realm, ruler, mood, nm, tl, salt, cls, rt);
@@ -330,7 +354,8 @@ export function voice(sim, e) {
   const v = e.voice || {};
   const bucket = mag >= 2 ? 'hi' : 'lo';
   const memoLead = `${cls.fam}:lead:${mag}`;
-  if (cls.fam === 'hero' || cls.fam === 'dread') { cls.hero = cls.fam === 'hero' ? findHero(sim, e) : null; cls.sov = sim.demon?.sovereign || null; }
+  if (cls.fam === 'hero' || cls.fam === 'dread') { cls.hero = cls.fam === 'hero' ? findHero(sim, e) : null; if (cls.fam === 'hero') { const k = heroKind(e, cls.hero); if (k && FAMILIES[`hero:${k}`]) cls.keys = [`hero:${k}`]; } cls.sov = sim.demon?.sovereign || null; }
+  { const k = `${e.cat}:${e.sub}`; cls.valence = SUB_VALENCE.pos.includes(k) ? 'pos' : SUB_VALENCE.neg.includes(k) ? 'grim' : null; }
   const said = [], skip = new Set();
   let lead = '';
 
@@ -378,7 +403,7 @@ export function voice(sim, e) {
     let list = pools(cls.keys, 'lead', mag);
     for (let t = mag - 1; !list.length && t >= 0; t--) list = pools(cls.keys, 'lead', t);
     const own = new Set(list).size;
-    if (!list.length || roll(sim, 2, `${cls.fam}:leadtpl`) < (own >= 8 ? 0.15 : own >= 4 ? 0.4 : 0.6)) list = LEAD_TEMPLATES[mag];
+    if (!list.length || (!FAMILIES[cls.keys[0]]?.strict && roll(sim, 2, `${cls.fam}:leadtpl`) < (own >= 8 ? 0.15 : own >= 4 ? 0.4 : 0.6))) list = LEAD_TEMPLATES[mag];
     lead = fillWhat(choose(sim, `${list === LEAD_TEMPLATES[mag] ? 'lead-tpl' : memoLead}:${mag}`, 1, list) || '', nm.what);
   }
 

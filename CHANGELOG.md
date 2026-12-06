@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.24.5 — Strict voices
+- Fix: the Song of a fallen hero no longer carries hopeful chatter or the dead hero's own boast. Hero records are routed by what the record says happened (epic by its outcome, duels by win or loss, death, fall to the dark, capture, defeat, triumph) into their own strict families.
+- Strict kinds use only their own hand-written lines, with no borrowed templates or generic leads. A dead hero speaks only in lines tagged `hero.slain`.
+- Events are now glad or grim by what happened (SUB_VALENCE): a ruin, curse or failed hunt takes only grim feelings; a slain dragon or a forged weapon takes no grieving or fearful ones.
+- `test/voice.mjs` checks that dead heroes stay silent in their own song and grim songs have no glad word.
+
 ## 1.24.4 — Personal voices
 - A speaker now speaks by status, state and personality. Lines can name tags after the role: `ruler.proud.strained/shame|…`, `hero.vengeful/rage|…`, `sovereign.wrath|…`. Rulers: temper, any trait, mood, creed, strained, old, young. Heroes: nature, belief, trait, situation, renowned/novice, alone/allied. Sovereign: its sin.
 - A line naming more of the speaker is likelier to be heard; templates take the feelings the personality leans to (PERSONA_TONES), limited by the event's valence.

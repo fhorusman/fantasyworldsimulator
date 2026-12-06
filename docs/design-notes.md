@@ -474,3 +474,6 @@ Save/load, per-realm population charts, richer building art.
 
 ### Personal voices (v1.24.4)
 Tags after the role pick who may speak: `ruler.<temper|trait|mood|creed|strained|old|young>`, `hero.<nature|belief|trait|situation|renowned|novice|alone|allied>`, `sovereign.<sin>`. All tags must match; more tags = more weight. Add lines to `src/sim/voice-lines.js` (bottom section). Hero records find their hero by name in the title; sovereign lines use `sim.demon.sovereign`. Next: servants/children by name, god and faith voices, lines that remember a realm's past.
+
+### Strict voices (v1.24.5)
+A kind with `strict: true` never borrows words: no templates, no generic leads. Hero records are routed by `heroKind()` in voice.js (by outcome, not by cast). `SUB_VALENCE` marks kinds glad or grim; VALENCE sets (pos, neg, grim) filter tagged lines and template tones. Add lines with a tone that fits the whole event, since a line the event cannot hold is dropped.

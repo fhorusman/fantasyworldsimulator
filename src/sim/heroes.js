@@ -394,7 +394,7 @@ function raid(sim, D, S, h, c, api, ratio, ready) {
 }
 
 function chooseGod(sim, realm, rng) {
-  const gods = sim.gods.filter((g) => ['sun', 'war', 'hunt', 'storm', 'moon', 'forge', 'harvest', 'nature'].includes(g.domain));
+  const gods = sim.gods.filter((g) => g.real !== false && ['sun', 'war', 'hunt', 'storm', 'moon', 'forge', 'harvest', 'nature'].includes(g.domain));
   return rng.pick(gods.length ? gods : sim.gods);
 }
 

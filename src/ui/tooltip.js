@@ -75,7 +75,7 @@ export function describeItem(sim, item) {
     }
     case 'wonder': { const w = sim.wonders[item.id]; return note(w.name, `It is said ${w.effect}.`, `Wonder · ${STATUS[statusOf(w)]}`); }
     case 'artifact': { const a = sim.artifacts[item.id]; return note(a.name, `A legendary ${a.kind.toLowerCase()} made by ${a.creator}.`, a.destroyed ? 'Destroyed' : a.lost ? 'Lost' : 'In use'); }
-    case 'god': { const g = sim.gods[item.id]; return note(g.name, `${g.female ? 'Goddess' : 'God'} of ${g.domain}. ${g.blessing}`, g.title); }
+    case 'god': { const g = sim.gods[item.id]; return note(g.name, `${g.female ? 'Goddess' : 'God'} of ${g.domain}. ${g.blessing}${g.real === false ? ' (A false god: no one answers its prayers.)' : ''}`, g.title); }
     case 'watch': {
       const s = sim.settlements[item.id];
       return note(`${num(s.garrison)} soldiers at ${s.name}`, `It needs about ${num(s.need)} to feel safe. ${STANDS[s.stand] || ''}.`, coverWord(cover(s)));

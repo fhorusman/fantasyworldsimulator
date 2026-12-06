@@ -37,6 +37,7 @@ let tabSnap = null; // where the reader was in a tab when a card was opened from
 let tab = 'chronicle', detail = null, trail = [], sideOpen = window.innerWidth > 820, layersOpen = false, lastPanel = 0, toastTimer = 0, seen = 0;
 const chron = createChronicle();
 const realmFilter = { race: '' };
+let mythView = 'true'; // whose telling of the myth the Gods tab shows
 
 const store = {
   get() { try { return JSON.parse(localStorage.getItem('fws-prefs') || '{}'); } catch { return {}; } },
@@ -179,7 +180,7 @@ function renderPanel(keepScroll = false, passing = false) {
     if (reading && body.querySelector('#chron')) return;
     renderChronicle(body, sim, chron);
   } else if (tab === 'realms') body.innerHTML = realmsPanel(sim, realmFilter);
-  else if (tab === 'gods') body.innerHTML = godsPanel(sim);
+  else if (tab === 'gods') body.innerHTML = godsPanel(sim, mythView);
   else if (tab === 'guide') { if (!body.querySelector('#guide')) body.innerHTML = guidePanel(guideQuery); else return; }
   else { body.innerHTML = censusPanel(sim); drawCharts(body, sim, null); }
   for (const d of body.querySelectorAll('details')) if (open.has(keyOf(d))) d.open = true;
@@ -382,6 +383,8 @@ function start() {
     else if (act === 'locate') { const at = locate(sim, detail); if (at) { if (window.innerWidth <= 820) layout(); map.focus(at.x, at.y, at.width); } }
     else if (act === 'street') { const at = locate(sim, { kind: 'street', id: detail.id }); map.focus(at.x, at.y, at.width, 1300); }
     else if (act === 'allicons' || act === 'noicons') { map.set({ groups: new Set(act === 'allicons' ? ICON_GROUPS.map(([k]) => k) : []) }); renderLayers(); savePrefs(); }
+    const mv = e.target.closest('[data-myth]');
+    if (mv) { mythView = mv.dataset.myth; renderPanel(true); }
     const race = e.target.closest('[data-race]');
     if (race) { realmFilter.race = race.dataset.race; renderPanel(true); }
     const mc = e.target.closest('[data-mapcat]');

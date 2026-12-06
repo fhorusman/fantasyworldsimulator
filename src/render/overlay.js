@@ -190,11 +190,23 @@ export function createOverlay(canvas) {
     // ley lines
     if (layers.ley) {
       g.save();
-      for (const pts of world.leyLines) {
+      const names = new Map((sim.cosmos?.lines || []).map((l) => [l.i, l.name]));
+      for (const [li, pts] of world.leyLines.entries()) {
         trace2('line-ley', pts.map(([x, y]) => [sx(x), sy(y)]));
         g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(sx(x), sy(y)) : g.moveTo(sx(x), sy(y))));
         g.strokeStyle = 'rgba(176,96,230,0.2)'; g.lineWidth = 7; g.stroke();
         g.strokeStyle = night ? 'rgba(208,160,255,0.75)' : 'rgba(110,48,170,0.6)'; g.lineWidth = 1.3; g.setLineDash([2, 6]); g.stroke(); g.setLineDash([]);
+        // the myth names its great lines
+        const nm = names.get(li);
+        if (nm && V < 5200 && pts.length > 3) {
+          const a = pts[Math.floor(pts.length * 0.45)], b = pts[Math.floor(pts.length * 0.55)];
+          const X = sx((a[0] + b[0]) / 2), Y = sy((a[1] + b[1]) / 2);
+          if (X > 20 && Y > 20 && X < W - 20 && Y < H - 20) {
+            let ang = Math.atan2(sy(b[1]) - sy(a[1]), sx(b[0]) - sx(a[0])); if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+            g.save(); g.translate(X, Y); g.rotate(ang); g.font = `italic 600 12px ${SERIF}`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+            g.lineWidth = 3; g.strokeStyle = halo; g.strokeText(nm, 0, -3); g.fillStyle = night ? '#e2c6ff' : '#4d1f80'; g.fillText(nm, 0, -3); g.restore();
+          }
+        }
       }
       g.restore();
     }

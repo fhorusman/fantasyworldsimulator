@@ -1,5 +1,15 @@
 # Chronicle Atlas: version history
 
+## 1.25 — Stage 25: the making of the world
+- New `src/sim/myth.js`, drawing only from its own stream (`myth:<seed>`): each world gets one of five cosmology frames (turning wheel, two powers, overthrown elders, hidden maker, unmade world), mixes two motif sets (Norse, Greek, Hindu, Buddhist, Zoroastrian, Abrahamic, cosmic) and tells a six-part true myth (beginning, shaping, first peoples, first wrong, sundering, end foretold). All names and figures are invented.
+- True and false gods: 0-2 per world are false (born of a legend, omen, ancestor-cult, boast or comet). A false god keeps its temples and rites, but its claimed miracles give only a little hope, and it never blesses a hero. Rarely, long and wide worship makes a false god true (`ascent` record).
+- Every people has its own version of the myth: its patron god gets the credit, a rival the blame, it keeps the sundering secret, names itself first or promises itself first place at the end (two bends each). The Gods tab has a toggle between the true myth and each people's version; the true view also shows what each god really is and the marks the myth left (named ley lines, a holy site, a holy day, a taboo, a grudge, the prophecy).
+- The four longest ley lines carry names from the myth (for example "Vein of ..."), written along the line on the map when zoomed in.
+- Fix: a god's sex now follows its title ("Mother of Roots" is a goddess, "the Dawnfather" a god).
+- Voice: a new strict kind for a false god made true (`faith:ascent`), and a memory kind: a schism recalls the founding myth of the parent faith (`recall:founding-myth`).
+- Dictionary: true god, false god, creation myth, a people's version; ley line entry mentions named lines. `test/myth.mjs` checks frames, versions, gender, named lines, the separate random stream, determinism and false-god rules.
+- The history of a seed changes only where a false god is involved (blessings, miracles); nothing else draws differently.
+
 ## 1.24.8 — Loose ends: plain records, people's memory, tests
 - New `Plain` button in the toolbar: shows each chronicle entry as the bare record (`event.plain`) without the spoken reactions; the choice is remembered. New `src/ui/view.js`, a dictionary entry and a tooltip. `test/plain.cjs` checks it in a browser (`CHROME=/path/to/chrome node test/plain.cjs`).
 - Memory of people: a hero back at a town they walked before, a crown shaken again within 40 years (`{times}`), a ruler breaking down again.

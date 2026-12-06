@@ -6,6 +6,7 @@ const GB = 160, GBX = Math.ceil((GW * CELL) / GB), GBY = Math.ceil((GH * CELL) /
 const bucketOf = (x, y) => Math.min(GBY - 1, Math.max(0, Math.floor(y / GB))) * GBX + Math.min(GBX - 1, Math.max(0, Math.floor(x / GB)));
 import { RACES } from './defs.js';
 import * as religion from './religion.js';
+import * as myth from './myth.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
@@ -86,6 +87,7 @@ export class Sim {
 
   init() {
     religion.initFaith(this);
+    myth.initMyth(this);
     monsters.initMonsters(this);
     this.weather = [];
     this.computeDanger();
@@ -337,6 +339,7 @@ export class Sim {
     roads.year(this);
     realms.internalPolitics(this);
     religion.faith(this);
+    myth.year(this);
     crafts.year(this);
     mages.year(this);
     diplomacy.diplomacy(this);

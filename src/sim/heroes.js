@@ -2,11 +2,13 @@
 // where they go and what they do there, and each leaves a road: the places visited, in order, with the feats done
 // at each. All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
 import { clamp } from '../core/rng.js';
+import { kmToCell } from '../gen/constants.js';
 import { RACES } from './defs.js';
 import { soldiersOf } from './war.js';
 import { newCharacter, fullName, kill } from './realms.js';
 import { travel } from './logistics.js';
 import { huntBy } from './monsters.js';
+import { learn as learnBeast } from './apex.js';
 import * as assassins from './assassins.js';
 import * as legion from './legion.js';
 import * as sins from './sins.js';
@@ -72,6 +74,9 @@ function arrive(sim, h, p, leg = undefined) {
   const last = h.road[h.road.length - 1];
   if (Math.hypot(last.x - p.x, last.y - p.y) < 8) return;
   const w = leg !== undefined ? leg : way(sim, h, p);
+  let km = 0; const path = w?.path || [[last.x, last.y], [p.x, p.y]];
+  for (let i = 1; i < path.length; i++) km += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  meet.spendTravel(sim, h, Math.max(km, Math.hypot(last.x - p.x, last.y - p.y)) * (w?.sea ? 0.4 : 1));
   h.road.push(stopAt(sim.year, p, w || { path: [[last.x, last.y], [Math.round(p.x), Math.round(p.y)]], sea: false }));
   if (p.id != null) { h.at = p.id; h.here = null; h.visits[p.id] = (h.visits[p.id] || 0) + 1; } else { h.at = null; h.here = { cell: p.cell, x: p.x, y: p.y }; }
 }
@@ -79,7 +84,8 @@ function arrive(sim, h, p, leg = undefined) {
 // pick a destination near the hero, preferring the near and the not yet visited, and go there
 function goTo(sim, h, list, weight = () => 1) {
   const rng = sim.demonRng, me = h.road[h.road.length - 1];
-  const pool = list.filter((p) => dist(p, me) < ROAD_KM);
+  const reach = Math.min(ROAD_KM, meet.travelLeft(sim, h));
+  const pool = list.filter((p) => dist(p, me) < reach);
   for (let k = 0; k < 3 && pool.length; k++) {
     const p = rng.weighted(pool, (q) => weight(q) / ((dist(q, me) + 120) * (1 + 2 * (h.visits[q.id] || 0))));
     const leg = dist(p, me) < 8 ? null : way(sim, h, p);
@@ -92,7 +98,7 @@ function goTo(sim, h, list, weight = () => 1) {
 const towns = (sim, pred) => sim.aliveRealms().filter((r) => !r.dominion && r.race !== 'undead' && r.race !== 'merfolk' && pred(r)).flatMap((r) => sim.placesOf(r));
 
 function feat(sim, h, c, line, at, title, text) {
-  const id = sim.log({ cat: 'demon', sub: 'hero-deed', title, text, settlements: at?.id != null ? [at.id] : [], realms: at?.realm != null ? [at.realm] : [], x: at?.x, y: at?.y, importance: 3, causes: [h.events[0]] });
+  const id = sim.log({ cat: 'demon', sub: 'hero-deed', title, text, settlements: at?.id != null ? [at.id] : [], realms: at?.realm != null ? [at.realm] : [], x: at?.x, y: at?.y, importance: 3, causes: [h.events[h.events.length - 1]] }); // each step of the road follows from the one before
   h.events.push(id); h.feats.push({ year: sim.year, text: line, event: id, settlement: at?.id ?? null });
   h.road[h.road.length - 1].feats.push(h.feats.length - 1);
 }
@@ -235,10 +241,11 @@ const ERRANDS = {
   },
   beast(sim, D, S, h, c, api) {
     const me = h.road[h.road.length - 1], realm = sim.realms[h.realm];
-    const prey = sim.beasts.filter((b) => b.alive && !b.sea && dist(b, me) < ROAD_KM && soldiersOf(sim, realm) >= b.power * 0.22 && h.might >= b.power * 0.8).sort((p, q) => dist(p, me) - dist(q, me))[0];
+    const prey = sim.beasts.filter((b) => b.alive && !b.sea && dist(b, me) < Math.min(ROAD_KM, meet.travelLeft(sim, h)) && soldiersOf(sim, realm) >= b.power * 0.22 && h.might >= b.power * 0.8).sort((p, q) => dist(p, me) - dist(q, me))[0];
     if (!prey) return false;
     const lair = { cell: prey.cell, x: prey.x, y: prey.y, name: `the lair of ${prey.name}` };
     const leg = way(sim, h, lair);
+    learnBeast(sim, realm, prey, 'sighting'); // the hero has seen it on the road and sent word home before the hunt
     const result = huntBy(sim, prey, realm, { champ: c, unprovoked: true, edge: 0.25 });
     if (!result) return false;
     arrive(sim, h, lair, leg);
@@ -261,7 +268,7 @@ function follow(sim, h, lead) {
 // go looking for another hero: to join them, or to have it out
 function seek(sim, D, h, c, api) {
   const me = h.road[h.road.length - 1];
-  const others = D.heroes.filter((o) => o !== h && o.status === 'rising' && o.party == null && dist(me, o.road[o.road.length - 1]) >= 600
+  const others = D.heroes.filter((o) => o !== h && o.status === 'rising' && o.party == null && dist(me, o.road[o.road.length - 1]) >= 300 && dist(me, o.road[o.road.length - 1]) <= meet.travelLeft(sim, h)
     && (company.pairOf(D, h, o)?.state !== 'enemy' || ['junkie', 'ruthless', 'avenger'].includes(h.nature)));
   if (!others.length || !sim.demonRng.chance(h.nature === 'reluctant' ? 0.1 : 0.25)) return false;
   const o = others.sort((a, b) => dist(me, a.road[a.road.length - 1]) - dist(me, b.road[b.road.length - 1]))[0];
@@ -296,7 +303,14 @@ function heroYear(sim, D, S, h, api, walkers) {
   if (rng.chance(0.0035 * nature.fall * belief.fall * mark.mul(h, 'fall') + (realm.dominion ? 0.004 : 0) + Math.min(0.004, h.doubts * 0.0005))) { fallHero(sim, D, S, h, api); return; }
   const lead = company.leaderOf(D, h);
   if (lead) { follow(sim, h, lead); return; }
-  if (!seek(sim, D, h, c, api) && rng.chance(0.75)) {
+  // a hero due to strike the sovereign spends the year on the road to its seat when it lies far away
+  const due = sim.year >= h.rest && sim.year > h.called && S.lastAttack !== sim.year && (sim.year >= h.nextTry || sim.year - S.lastAttack >= sins.DECADE);
+  if (due && dist(here(h), S) > meet.YEAR_KM * 0.35) {
+    // the road to the seat runs through the sovereign's dominions; a hero of the right nature frees one on the way
+    const free = (nature.w.free || 1) * (belief.w.free || 1) * mark.pull(h, 'free');
+    if (!(rng.chance(clamp(free * 0.3, 0.1, 0.85)) && ERRANDS.free(sim, D, S, h, c, api))) towardSeat(sim, h, S);
+  }
+  else if (!seek(sim, D, h, c, api) && rng.chance(0.75)) {
     const left = Object.keys(nature.w);
     const pull = (k) => nature.w[k] * (belief.w[k] || 1) * mark.pull(h, k);
     while (left.length) {
@@ -314,12 +328,26 @@ function heroYear(sim, D, S, h, api, walkers) {
   const ready = backed(sim, h) && (company.withHero(h).length > 0 || backers > 0 || walkers > 1);
   const open = age >= sins.WAR_MIN && sins.guardsLeft(S) === 0;
   // the real duel: only one hero reaches the throne in any year
-  if (open && S.lastDuel !== sim.year && journey >= ROAD_YEARS && (ready ? ratio >= 0.6 || journey >= 7 || whim : journey >= 12 && rng.chance(0.1))) { challenge(sim, D, S, h, c, api); return; }
+  if (open && S.lastDuel !== sim.year && journey >= ROAD_YEARS && dist(here(h), S) <= meet.travelLeft(sim, h) && (ready ? ratio >= 0.6 || journey >= 7 || whim : journey >= 12 && rng.chance(0.1))) { challenge(sim, D, S, h, c, api); return; }
   // every hero tries the sovereign within a few years of the calling, and no decade passes without an attempt
   if (S.lastAttack !== sim.year && (sim.year >= h.nextTry || sim.year - S.lastAttack >= sins.DECADE)) {
+    // the seat must be within this year's road; otherwise the hero marches toward it and strikes later
+    if (dist(h.road[h.road.length - 1], S) > meet.travelLeft(sim, h)) { towardSeat(sim, h, S); return; }
     if (open) challenge(sim, D, S, h, c, api); else raid(sim, D, S, h, c, api, ratio, ready);
     h.nextTry = sim.year + rng.int(5, 9);
   }
+}
+
+// march as far toward the sovereign's seat as the year allows, to the free town nearest it
+function towardSeat(sim, h, S) {
+  const me = h.road[h.road.length - 1], left = meet.travelLeft(sim, h);
+  const p = towns(sim, () => true).filter((q) => dist(q, me) <= left && dist(q, S) < dist(me, S)).sort((a, b) => dist(a, S) - dist(b, S))[0];
+  const d = dist(me, S), step = Math.min(left * 0.9, d - 150);
+  // no free town on the way: the hero camps in the wild as near as the year allows
+  if (p && (step <= 0 || dist(p, S) <= d - step + 300)) { arrive(sim, h, p); return; }
+  if (step <= 0) return;
+  const x = me.x + ((S.x - me.x) * step) / d, y = me.y + ((S.y - me.y) * step) / d, cell = kmToCell(x, y);
+  arrive(sim, h, { cell, x, y, name: sim.placeName(cell) }, null);
 }
 
 // backing: a free realm or a faith that supplies the road

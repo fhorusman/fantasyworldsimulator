@@ -43,7 +43,7 @@ export function undead(sim) {
     if (!ruler || r.race === 'undead' || sim.gods[sim.religions[r.religion].god].domain !== 'death') continue;
     if (ruler.cruelty > 0.62 && ruler.piety > 0.55 && rng.chance(0.004)) {
       const s = rng.pick(sim.placesOf(r));
-      rise(sim, s.x, s.y, 6000, 'dark miracle', [r.memory.conversion?.event, r.memory.famine?.event]);
+      rise(sim, s.x, s.y, 6000, 'dark miracle', [sim.recall(r, 'conversion', 40)?.event, sim.recall(r, 'famine', 10)?.event]);
       return;
     }
   }
@@ -98,7 +98,7 @@ function hunger(sim, dead, cause) {
   if (!seat) return;
   const prey = sim.settlementsNear(seat.x, seat.y, 700, (s) => s.race !== 'undead' && s.race !== 'merfolk').sort((a, b) => Math.hypot(a.x - seat.x, a.y - seat.y) - Math.hypot(b.x - seat.x, b.y - seat.y));
   // the nearest neighbour the dead can actually march or sail to
-  for (const id of [...new Set(prey.map((s) => s.realm))].slice(0, 5)) if (startWar(sim, dead, sim.realms[id], { type: 'conquest', cb: 'the hunger of the dead', causes: [cause] })) return;
+  for (const id of [...new Set(prey.map((s) => s.realm))].slice(0, 5)) if (startWar(sim, dead, sim.realms[id], { type: 'conquest', cb: 'the hunger of the dead', cause: 'dead', causes: [cause] })) return;
 }
 
 function crusade(sim, dead, riseEvent) {

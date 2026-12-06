@@ -192,7 +192,7 @@ export function declarations(sim) {
     // raiders strike neighbours weakened by hunger, disaster or revolt
     if (def.aggression > 0.45 && rng.chance(def.aggression * 0.09 * (0.5 + temper.war * 0.5))) {
       const prey = others.filter((o) => o.race !== 'undead' && o.alliance !== (A.alliance ?? -1) && o.overlord !== A.id && A.overlord !== o.id && opinion(sim, A, o) < 12)
-        .map((o) => ({ o, m: sim.recall(o, 'famine', 2) || sim.recall(o, 'disaster', 2) || sim.recall(o, 'uprising', 2) || sim.recall(o, 'plague', 2) })).filter((p) => p.m);
+        .map((o) => ({ o, m: [sim.recall(o, 'famine', 2), sim.recall(o, 'disaster', 2), sim.recall(o, 'uprising', 2), sim.recall(o, 'plague', 2)].find((m) => m && hurt(sim, m.event)) })).filter((p) => p.m);
       if (prey.length) { const p = rng.pick(prey); raid(sim, A, p.o, p.m.event); }
     }
     const active = sim.wars.filter((w) => w.active && w.type !== 'crusade').length;
@@ -215,9 +215,9 @@ export function declarations(sim) {
       // peaceable peoples fight only for a grievance, a free cause, or a lawful claim
       if (def.aggression < 0.2 && !(g && g.value > 18) && !(A.race === 'merfolk' && (D.ships || 0) > 40) && !own.some((m) => m.free) && !lawful.some((m) => m.w > 0.3 && CAUSES[m.kind].just)) continue;
       const motives = [...own.map((m) => ({ kind: 'ruler', ...m })), ...lawful];
-      if (g && g.value > 10) motives.push({ w: g.value / 30, type: 'conquest', kind: griefKind(g.reason), cb: reasonText(g.reason), event: g.event });
+      if (g && g.value > 10) motives.push({ w: g.value / 30, type: 'conquest', kind: griefKind(g.reason), cb: reasonText(g.reason), event: sim.year - (g.year ?? sim.year) <= 40 ? g.event : null });
       const rel = sim.religions[A.religion];
-      if (A.religion !== D.religion && rel.zeal > 0.58 && sim.gods[rel.god].rivals.includes(sim.religions[D.religion].god)) motives.push({ w: rel.zeal * 0.55, type: 'holy', kind: 'faith', cb: `a holy war for ${sim.gods[rel.god].name} against the ${sim.religions[D.religion].name}`, event: A.memory.conversion?.event });
+      if (A.religion !== D.religion && rel.zeal > 0.58 && sim.gods[rel.god].rivals.includes(sim.religions[D.religion].god)) motives.push({ w: rel.zeal * 0.55, type: 'holy', kind: 'faith', cb: `a holy war for ${sim.gods[rel.god].name} against the ${sim.religions[D.religion].name}`, event: sim.recall(A, 'conversion', 60)?.event });
       const hunger = sim.recall(A, 'famine', 2);
       if (hunger) motives.push({ w: 0.55, type: 'conquest', kind: 'hunger', cb: 'hunger at home and full granaries across the border', event: hunger.event });
       if (ruler.ambition * (0.4 + def.aggression) > 0.45 && rs > 1.2) motives.push({ w: (ruler.ambition * def.aggression) * 0.9, type: 'conquest', kind: 'ambition', cb: A.race === 'orc' || A.race === 'beastman' ? 'glory, plunder and the proving of warriors' : A.race === 'dwarf' ? 'a claim upon the riches under the stone' : 'the ruler’s hunger for new lands', event: null });
@@ -245,10 +245,28 @@ export function declarations(sim) {
   }
 }
 
-// a raid on a place chosen for its thin watch, or on whatever lies nearest of a stricken realm
+// a woe worth a raid: it truly hurt (a stampede turned back with a few dead does not)
+const WOE_KM = 320;
+function hurt(sim, eventId) {
+  const e = sim.events[eventId];
+  if (!e) return false;
+  if (e.cat === 'stampede' && /broken/.test(e.title)) return false;
+  const dead = Number((e.text.match(/([\d,]+) (?:people )?(?:died|perished)/) || [])[1]?.replace(/,/g, '') || NaN);
+  return !(dead < 200);
+}
+// the stricken towns of a realm: those the woe touched, or that lie near where it struck
+function stricken(sim, D, eventId) {
+  const e = sim.events[eventId], places = sim.placesOf(D);
+  if (!e) return places;
+  const hit = new Set(e.settlements);
+  return places.filter((s) => hit.has(s.id) || (e.x != null && Math.hypot(s.x - e.x, s.y - e.y) < WOE_KM));
+}
+
+// a raid on a place chosen for its thin watch, or on whatever lies nearest of the stricken part of a realm
 function raid(sim, A, D, cause, target = null) {
   const { rng } = sim;
-  const near = target ? [target] : sim.placesOf(D).map((s) => ({ s, d: nearestOwn(sim, A, s).d })).filter((o) => o.d < 700).sort((a, b) => a.d - b.d).slice(0, 4).map((o) => o.s);
+  const pool = target ? [target] : cause != null ? stricken(sim, D, cause) : sim.placesOf(D);
+  const near = target ? [target] : pool.map((s) => ({ s, d: nearestOwn(sim, A, s).d })).filter((o) => o.d < 700 && cover(o.s) < 1.15).sort((a, b) => a.d * (0.5 + cover(a.s)) - b.d * (0.5 + cover(b.s))).slice(0, 4).map((o) => o.s);
   if (!near.length) return;
   const party = Math.max(30, Math.round(soldiersOf(sim, A) * rng.range(0.05, 0.14)));
   let t = null, road = null;
@@ -268,7 +286,7 @@ function raid(sim, A, D, cause, target = null) {
   A.losses = Math.min(0.8, A.losses + lost / (soldiersOf(sim, A) + 200));
   const how = cause == null ? `finding ${t.name} thinly watched` : `while ${D.name} was still reeling`;
   const id = sim.log({
-    cat: 'battle', sub: 'raid', title: `${A.name} raids ${t.name}`,
+    cat: 'battle', sub: 'raid', title: A.name.includes(t.name) ? `${A.name} raids its lost namesake, ${t.name} of ${D.name}` : `${A.name} raids ${t.name}`,
     text: win ? `Raiders from ${A.name} fell upon ${t.name}, ${how}, carrying off grain and silver and leaving ${fmt(dead)} dead.${slaves ? ` They dragged ${fmt(slaves.n)} captives away in chains.` : ''}${burned ? ' The post was put to the torch.' : ''}` : `Raiders from ${A.name} tried ${t.name}, ${how}, but its defenders drove them off.`,
     settlements: [t.id], realms: [A.id, D.id], causes: [cause], importance: burned ? 2 : cause == null ? 1 : 2, route: road.travel.path,
     fields: [['Kind', cause == null ? 'Raid on a thin border' : 'Opportunistic raid'], ['Journey', road.text], ['Watch', `${coverWord(watch)} (${fmt(watch * 100)}% of the soldiers it needs)`], ...(sent.length ? [['Raiders drawn from', sent.slice(0, 3).map((s) => s.name).join(', ')]] : []), ['Result', burned ? `${t.name} burned` : win ? `${A.name} plundered ${t.name}` : `${t.name} held`], ...(loot ? [['Plunder', `${fmt(loot)} crowns`]] : []), ...(slaves ? [['Carried off as slaves', `${fmt(slaves.n)} people; the crown paid a bounty of ${fmt(slaves.gold)} crowns`]] : [])],
@@ -693,10 +711,11 @@ function checkSides(sim, war) {
     for (const id of side.slice()) {
       const r = sim.realms[id];
       if (r.alive && !sim.placesOf(r).length) {
-        const m = r.memory.lastLoss;
+        // conquered in this war: the war is the cause, not whatever last burned one of its towns long ago
+        const m = sim.recall(r, 'lastLoss', 3);
         const victor = sim.realms[(side === war.att ? war.def : war.att)[0]];
-        r.memory.defeat = r.memory.defeat || { event: m?.event, year: sim.year };
-        fallRealm(sim, r, `It was conquered in the ${war.name}${victor ? ` by ${victor.name} and its allies` : ''}.`, m?.event);
+        r.memory.defeat = sim.recall(r, 'defeat', 3) || { event: m?.event ?? war.event, year: sim.year };
+        fallRealm(sim, r, `It was conquered in the ${war.name}${victor ? ` by ${victor.name} and its allies` : ''}.`, m?.event ?? war.event);
         if (!war.active) return false;
       }
     }

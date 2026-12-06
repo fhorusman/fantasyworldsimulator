@@ -133,11 +133,14 @@ function riverLayer(world, node, nodes) {
 }
 
 // forget every cached way of travelling (a road opened or was lost)
+// (ways at sea do not depend on roads or rivers, so the sea graph and fields from the open sea are kept)
 export function forgetWays(sim) {
   const g = net(sim);
-  g.graphs.clear(); g.fields.clear(); g.landings.clear(); g.envoys.clear(); g.envoyYear = -1;
+  for (const k of [...g.graphs.keys()]) if (k !== 'sea') g.graphs.delete(k);
+  for (const k of [...g.fields.keys()]) if (!k.startsWith('sea:')) g.fields.delete(k);
+  g.landings.clear(); g.envoys.clear(); g.envoyYear = -1; g.ways.clear();
 }
-export const net = (sim) => sim.net || (sim.net = Object.assign(buildNetwork(sim.world), { graphs: new Map(), fields: new Map(), harbours: new Map(), landings: new Map(), envoys: new Map(), envoyYear: -1 }));
+export const net = (sim) => sim.net || (sim.net = Object.assign(buildNetwork(sim.world), { graphs: new Map(), fields: new Map(), harbours: new Map(), landings: new Map(), envoys: new Map(), envoyYear: -1, ways: new Map() }));
 
 // edge costs are worked out once per way of travelling and kept in flat arrays
 function graph(g, profile) {
@@ -189,7 +192,7 @@ function field(sim, from, profile) {
   }
   f = { cost, parent, unit };
   g.fields.set(key, f);
-  if (g.fields.size > 900) g.fields.delete(g.fields.keys().next().value);
+  if (g.fields.size > 500) g.fields.delete(g.fields.keys().next().value); // each field holds about 45 KB
   return f;
 }
 const valueOf = (f, j) => (f.cost[j] === 65535 ? Infinity : f.cost[j] / f.unit);
@@ -279,7 +282,23 @@ export function loseShips(realm, n) { if (realm.race !== 'merfolk') realm.ships 
 // no party moves faster than this, whatever the grid says: short hops inside one travel block, roads and fast
 // envoys stack up otherwise. km a day: [army, envoy]
 const TOP = { march: [36, 60], swim: [60, 80], air: [50, 95], sea: [110, 130] };
+// Ways are remembered until a road opens or closes. A way depends only on the traveller's kind, its fleet, its
+// ports (when it may sail), the two ends and the network, so the key holds exactly those.
+const endKey = (sim, p) => (p.id != null && sim.settlements[p.id] === p ? p.id : `${p.x},${p.y},${p.cell},${p.port ? 1 : 0}`);
+export const wayStats = { calls: 0, hits: 0 };
 export function travel(sim, realm, from, to, opts = {}) {
+  const g = net(sim);
+  const sail = opts.sail ?? hasNavy(realm);
+  let key = `${profileOf(realm.race)}|${sail ? 1 : 0}|${opts.envoy ? 1 : 0}|${opts.quick ? 1 : 0}|${endKey(sim, from)}|${endKey(sim, to)}`;
+  if (sail) key += '|' + portsOf(sim, realm).map((p) => p.id).join(',');
+  wayStats.calls++;
+  if (g.ways.has(key)) { wayStats.hits++; const w = g.ways.get(key); return w && { ...w }; }
+  const t = routeCapped(sim, realm, from, to, { ...opts, sail });
+  g.ways.set(key, t);
+  if (g.ways.size > 20000) g.ways.clear();
+  return t && { ...t };
+}
+function routeCapped(sim, realm, from, to, opts) {
   const t = route(sim, realm, from, to, opts);
   if (t) {
     const top = (TOP[t.mode] || TOP.march)[opts.envoy ? 1 : 0];

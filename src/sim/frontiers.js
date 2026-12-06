@@ -110,8 +110,8 @@ export function garrisons(sim) {
 // where an army gathers before it marches on `to`: close by, and where soldiers already are
 export function musterPoint(sim, realm, to) {
   let from = null, top = -1;
-  for (const s of sim.settlements) {
-    if (s.state !== 'alive' || s.realm !== realm.id || s === to) continue;
+  for (const s of sim.placesIndex().get(realm.id) ?? []) {
+    if (s === to) continue;
     const v = (stationed(s) + 25) / (1 + dist(s, to) / 90) ** 2;
     if (v > top) { top = v; from = s; }
   }
@@ -121,7 +121,7 @@ export function musterPoint(sim, realm, to) {
 export function available(sim, realm, from) {
   if (realm.race === 'undead' || !from) return soldiersOf(sim, realm);
   let n = (realm.field || 0) + militia(from);
-  for (const s of sim.settlements) if (s.state === 'alive' && s.realm === realm.id) n += stationed(s) * clamp(1 - dist(s, from) / 700, 0.2, 0.85);
+  for (const s of sim.placesIndex().get(realm.id) ?? []) n += stationed(s) * clamp(1 - dist(s, from) / 700, 0.2, 0.85);
   return n;
 }
 // marching men leave their posts for the rest of the year
@@ -396,8 +396,8 @@ function eagerness(sim, a, b) {
 // soldiers a realm can rush to a quarrel on its frontier
 function rally(sim, realm, at, except = null) {
   const out = [];
-  for (const s of sim.settlements) {
-    if (s.state !== 'alive' || s.realm !== realm.id || s === except) continue;
+  for (const s of sim.placesIndex().get(realm.id) ?? []) {
+    if (s === except) continue;
     const d = dist(s, at);
     if (d < 260) out.push({ s, n: stationed(s) * (d < 120 ? 0.4 : 0.2) });
   }

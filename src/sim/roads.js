@@ -187,7 +187,8 @@ function hubs(sim, realm, p) {
 
 function sync(sim) {
   const g = net(sim);
-  g.roadNodes.clear();
+  const before = g.roadNodes;
+  g.roadNodes = new Map();
   for (const r of roads(sim)) {
     if (r.state === 'lost') continue;
     for (let k = 0; k < r.done; k++) {
@@ -197,7 +198,10 @@ function sync(sim) {
     }
     if (r.done > 0) g.roadNodes.set(r.nodes[0], r.realm);
   }
-  forgetWays(sim);
+  // ways are only forgotten when the roads really changed
+  let same = before.size === g.roadNodes.size;
+  if (same) for (const [k, v] of g.roadNodes) if (before.get(k) !== v) { same = false; break; }
+  if (!same) forgetWays(sim);
 }
 
 export function year(sim) {

@@ -2,6 +2,8 @@
 import { RNG, clamp } from '../core/rng.js';
 import { Namer } from '../core/names.js';
 import { GW, GH, N, CELL, B, isForestBiome } from '../gen/constants.js';
+const GB = 160, GBX = Math.ceil((GW * CELL) / GB), GBY = Math.ceil((GH * CELL) / GB);
+const bucketOf = (x, y) => Math.min(GBY - 1, Math.max(0, Math.floor(y / GB))) * GBX + Math.min(GBX - 1, Math.max(0, Math.floor(x / GB)));
 import { RACES } from './defs.js';
 import * as religion from './religion.js';
 import * as settle from './settlements.js';
@@ -41,6 +43,8 @@ const tidy = (t) => typeof t !== 'string' ? t : t
   .replace(/^0 years?$/, 'less than a year')
   .replace(/\b0 people (died|perished)\./g, 'No one $1.')
   .replace(/\bAfter 0 years and\b/g, 'Within a year and for');
+
+const NO_TABLES = Object.freeze([]); // most records have no tables; they share one empty list
 
 export class Sim {
   constructor(world, feat) {
@@ -106,8 +110,22 @@ export class Sim {
 
   // ---- lookups --------------------------------------------------------------
   aliveRealms() { return this.realms.filter((r) => r.alive); }
-  placesOf(realm) { return this.settlements.filter((s) => s.state === 'alive' && s.realm === realm.id); }
-  aliveSettlements() { return this.settlements.filter((s) => s.state === 'alive'); }
+  // a realm's living places in id order, rebuilt only after some place changed hands or state
+  placesIndex() {
+    if (this._placesAt !== settle.placesClock.n || this._placesLen !== this.settlements.length) {
+      const by = new Map(), alive = [];
+      for (const s of this.settlements) {
+        if (s.state !== 'alive') continue;
+        alive.push(s);
+        let a = by.get(s.realm); if (!a) by.set(s.realm, (a = [])); a.push(s);
+      }
+      this._places = by; this._alive = alive; this._placesAt = settle.placesClock.n; this._placesLen = this.settlements.length;
+    }
+    return this._places;
+  }
+  placesOf(realm) { const a = this.placesIndex().get(realm.id); return a ? a.slice() : []; }
+  countPlaces(realm) { return this.placesIndex().get(realm.id)?.length ?? 0; }
+  aliveSettlements() { this.placesIndex(); return this._alive.slice(); }
   ruler(realm) { return realm.ruler != null ? this.chars[realm.ruler] : null; }
   capital(realm) {
     const c = this.settlements[realm.capital];
@@ -124,20 +142,54 @@ export class Sim {
     const l = this.feat.regions[this.feat.landRegion[i]];
     return l ? l.name : 'the wilds';
   }
+  // places sit still, so a coarse grid of 160 km squares finds the near ones without walking the whole list
+  grid() {
+    const G = this._grid || (this._grid = { cells: Array.from({ length: GBX * GBY }, () => []), n: 0 });
+    for (; G.n < this.settlements.length; G.n++) {
+      const s = this.settlements[G.n];
+      G.cells[bucketOf(s.x, s.y)].push(s);
+    }
+    return G.cells;
+  }
+  // is any living place strictly within a square of half-width h around (x, y)?
+  anyPlaceInBox(x, y, h) {
+    const cells = this.grid();
+    const x0 = Math.max(0, Math.floor((x - h) / GB)), x1 = Math.min(GBX - 1, Math.floor((x + h) / GB));
+    const y0 = Math.max(0, Math.floor((y - h) / GB)), y1 = Math.min(GBY - 1, Math.floor((y + h) / GB));
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) for (const s of cells[j * GBX + i]) if (s.state === 'alive' && Math.abs(s.x - x) < h && Math.abs(s.y - y) < h) return true;
+    return false;
+  }
   nearestSettlement(x, y, test = () => true, maxD = 1e9) {
+    const cells = this.grid();
+    const bx = Math.min(GBX - 1, Math.max(0, Math.floor(x / GB))), by = Math.min(GBY - 1, Math.max(0, Math.floor(y / GB)));
+    const kMax = Math.max(bx, GBX - 1 - bx, by, GBY - 1 - by) + 1 + Math.ceil(Math.max(-x, x - GBX * GB, -y, y - GBY * GB, 0) / GB);
     let best = null, bd = maxD;
-    for (const s of this.settlements) {
-      if (s.state !== 'alive' || !test(s)) continue;
-      const d = Math.hypot(s.x - x, s.y - y);
-      if (d < bd) { bd = d; best = s; }
+    for (let k = 0; k <= kMax; k++) {
+      for (let j = by - k; j <= by + k; j++) {
+        if (j < 0 || j >= GBY) continue;
+        const edge = j === by - k || j === by + k;
+        for (let i = bx - k; i <= bx + k; i += edge ? 1 : 2 * k || 1) {
+          if (i < 0 || i >= GBX) continue;
+          for (const s of cells[j * GBX + i]) {
+            if (s.state !== 'alive') continue;
+            const d = Math.hypot(s.x - x, s.y - y);
+            // the same pick as a walk in id order: the nearest, and of equals the oldest
+            if ((d < bd || (best && d === bd && s.id < best.id)) && test(s)) { bd = d; best = s; }
+          }
+        }
+      }
+      if (k * GB > bd) break; // every square further out lies beyond the best found
     }
     return best;
   }
   settlementsNear(x, y, radius, test = () => true) {
-    const out = [];
-    for (const s of this.settlements) {
-      if (s.state === 'alive' && Math.abs(s.x - x) <= radius && Math.abs(s.y - y) <= radius && Math.hypot(s.x - x, s.y - y) <= radius && test(s)) out.push(s);
-    }
+    const cells = this.grid(), out = [];
+    const x0 = Math.max(0, Math.floor((x - radius) / GB)), x1 = Math.min(GBX - 1, Math.floor((x + radius) / GB));
+    const y0 = Math.max(0, Math.floor((y - radius) / GB)), y1 = Math.min(GBY - 1, Math.floor((y + radius) / GB));
+    const cand = [];
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) for (const s of cells[j * GBX + i]) if (s.state === 'alive' && Math.abs(s.x - x) <= radius && Math.abs(s.y - y) <= radius) cand.push(s);
+    cand.sort((a, b) => a.id - b.id); // in id order, as before, so the test runs in the same order
+    for (const s of cand) if (Math.hypot(s.x - x, s.y - y) <= radius && test(s)) out.push(s);
     return out;
   }
 
@@ -145,12 +197,13 @@ export class Sim {
   log(e) {
     const ev = {
       id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy(e.text),
-      x: e.x ?? null, y: e.y ?? null, fields: (e.fields || []).map((f) => (Array.isArray(f) ? [f[0], tidy(f[1])] : f)), tables: e.tables || [],
+      x: e.x ?? null, y: e.y ?? null, fields: (e.fields || []).map((f) => (Array.isArray(f) ? [f[0], tidy(f[1])] : f)), tables: e.tables?.length ? e.tables : NO_TABLES,
       causes: [...new Set((e.causes || []).filter((c) => c != null && c >= 0 && c < this.events.length))],
       effects: [], realms: [...new Set((e.realms || []).filter((r) => r != null))],
       settlements: [...new Set((e.settlements || []).filter((s) => s != null))],
       importance: e.importance || 2,
-      route: e.route || null, // the road an army or fleet took, drawn on the map
+      // the road an army or fleet took, drawn on the map; whole km are plenty for a line on the map and keep it small
+      route: e.route ? e.route.map((p) => [Math.round(p[0]), Math.round(p[1])]) : null,
     };
     if ((ev.x == null || ev.y == null) && ev.settlements.length) {
       const s = this.settlements[ev.settlements[0]];

@@ -454,19 +454,21 @@ export function createTerrain() {
         if (sim.owner[y * GW + x] === W.realm) held.add(y * GW + x);
       }
     }
-    for (let i = 0; i < N; i++) {
-      const k = i * 4;
-      a[k] = world.biome[i];
-      a[k + 1] = Math.min(255, sim.blight[i] * 255);
-      a[k + 2] = Math.min(255, sim.scorch[i] * 255);
-      a[k + 3] = Math.min(255, sim.flood[i] * 255);
-      const o = held.has(i) ? 1023 : sim.owner[i] + 1;
-      b[k] = o & 255; b[k + 1] = o >> 8;
-      b[k + 2] = Math.min(255, world.shoreDist[i] * 2);
+    // a texture goes to the graphics card again only when one of its pixels changed
+    let d1 = false, d2 = false;
+    const biome = world.biome, blight = sim.blight, scorch = sim.scorch, flood = sim.flood, owner = sim.owner, shore = world.shoreDist, danger = sim.danger;
+    const anyHeld = held.size > 0;
+    for (let i = 0, k = 0; i < N; i++, k += 4) {
+      const v0 = biome[i], v1 = Math.min(255, blight[i] * 255) | 0, v2 = Math.min(255, scorch[i] * 255) | 0, v3 = Math.min(255, flood[i] * 255) | 0;
+      if (a[k] !== v0 || a[k + 1] !== v1 || a[k + 2] !== v2 || a[k + 3] !== v3) { a[k] = v0; a[k + 1] = v1; a[k + 2] = v2; a[k + 3] = v3; d1 = true; }
+      const o = anyHeld && held.has(i) ? 1023 : owner[i] + 1;
       // the last channel carries whichever scalar field is being mapped
-      b[k + 3] = popField ? Math.min(255, Math.log2(1 + popField[i] / 60) * 30) : Math.min(255, sim.danger[i] * 190);
+      const w0 = o & 255, w1 = o >> 8, w2 = Math.min(255, shore[i] * 2) | 0;
+      const w3 = (popField ? Math.min(255, Math.log2(1 + popField[i] / 60) * 30) : Math.min(255, danger[i] * 190)) | 0;
+      if (b[k] !== w0 || b[k + 1] !== w1 || b[k + 2] !== w2 || b[k + 3] !== w3) { b[k] = w0; b[k + 1] = w1; b[k + 2] = w2; b[k + 3] = w3; d2 = true; }
     }
-    t1.needsUpdate = true; t2.needsUpdate = true;
+    if (d1) t1.needsUpdate = true;
+    if (d2) t2.needsUpdate = true;
     const p = pal.image.data;
     p.fill(0);
     for (const r of sim.realms) {

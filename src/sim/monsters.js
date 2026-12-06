@@ -29,7 +29,7 @@ export function habitatCells(sim, hab) {
       const x = i % GW, y = (i / GW) | 0;
       if (x > 3 && y > 3 && x < GW - 4 && y < GH - 4 && set.has(sim.world.biome[i])) list.push(i);
     }
-    sim.habitatCache[key] = list;
+    sim.habitatCache[key] = Int32Array.from(list); // a compact list of cells, half the size of a plain array
   }
   return sim.habitatCache[key];
 }

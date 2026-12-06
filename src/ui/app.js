@@ -146,14 +146,17 @@ async function advance(years) {
   buttons.forEach((b) => (b.disabled = b !== pressed || years < 10));
   if (years >= 10 && pressed) pressed.textContent = 'Stop';
   $('play').disabled = true;
+  // while years are skipped the map is redrawn only now and then; the work goes to the years themselves
+  map.hold(true);
   let done = 0, drawn = performance.now();
   while (done < years && !current.stop && sim === owner) {
     const t = performance.now();
-    do { sim.tick(); done++; } while (done < years && performance.now() - t < 60);
+    do { sim.tick(); done++; } while (done < years && performance.now() - t < 120);
     updateBar();
-    if (performance.now() - drawn > 450) { map.refresh(); drawn = performance.now(); }
+    if (performance.now() - drawn > 2500) { map.refresh(); drawn = performance.now(); }
     await pause(0);
   }
+  map.hold(false);
   job = null;
   buttons.forEach((b) => { b.disabled = false; b.textContent = `+${b.dataset.years}`; });
   $('play').disabled = false;

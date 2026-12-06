@@ -81,6 +81,22 @@ export function refreshLand(sim, s) {
   if (ore && s.race !== 'elf' && s.race !== 'fae') s.baseK += Math.min(500, ore * 200);
 }
 
+// A settlement tells the world when its owner or its state changes, so lists of a realm's places can be kept
+// ready instead of searched for on every call. The two fields live behind setters; everything else is plain.
+export const placesClock = { n: 0 };
+class Settlement {
+  constructor(fields) {
+    Object.defineProperty(this, '_r', { value: null, writable: true, enumerable: false });
+    Object.defineProperty(this, '_s', { value: null, writable: true, enumerable: false });
+    Object.assign(this, fields);
+  }
+  get realm() { return this._r; }
+  set realm(v) { if (v !== this._r) { this._r = v; placesClock.n++; } }
+  get state() { return this._s; }
+  set state(v) { if (v !== this._s) { this._s = v; placesClock.n++; } }
+  toJSON() { return { ...this, realm: this._r, state: this._s }; }
+}
+
 export function createSettlement(sim, { cell, race, realm, pop, type = 'town', name, founder }) {
   const { rng, world } = sim;
   const cx = (cell % GW + 0.5) * CELL, cy = (((cell / GW) | 0) + 0.5) * CELL;
@@ -90,11 +106,11 @@ export function createSettlement(sim, { cell, race, realm, pop, type = 'town', n
     const v = coastValue(world, px, py);
     if (race === 'merfolk' ? v < -0.012 : v > 0.012) { x = px; y = py; break; }
   }
-  const s = {
+  const s = new Settlement({
     id: sim.settlements.length, name: name || sim.namer.place(race), race, realm: realm.id, x, y, cell, pop, type, tier: 0,
     founded: sim.year, founder: founder || null, state: 'alive', stateYear: sim.year, cause: null, walls: 0, unrest: 4, stores: 0.4, damage: 0,
     religion: realm.religion, history: [], wonders: [], lastHarm: null, capital: false, cityAt: null,
-  };
+  });
   s.tier = tierFor(pop);
   if (type === 'fort') s.walls = 2;
   else if (s.tier >= 2) s.walls = s.tier - 1;
@@ -248,14 +264,34 @@ export function destroy(sim, s, { cause, event = null, obliterate = false } = {}
 
 // ---- territory -----------------------------------------------------------------
 const MAXR = 320;
+// Territory spreads from every place over the ground, cheapest first. The queue is kept in plain typed arrays,
+// each bucket first in, first out, so ties fall exactly as they always did.
+let tq = { next: new Int32Array(1), cell: new Int32Array(1) };
+const tHead = new Int32Array(MAXR + 1), tTail = new Int32Array(MAXR + 1);
+let tHome = null;
 export function computeTerritory(sim) {
   const { world, owner } = sim;
+  const biome = world.biome, danger = sim.danger, sets = sim.settlements;
   const dist = sim.tDist || (sim.tDist = new Int16Array(N));
   const by = sim.cellSettlement || (sim.cellSettlement = new Int32Array(N));
   dist.fill(32000); by.fill(-1);
-  const home = new Set(); // a neighbour, however mighty, never swallows the ground a settlement stands on
-  const buckets = Array.from({ length: MAXR + 1 }, () => []);
-  for (const s of sim.settlements) {
+  if (!tHome) tHome = new Uint8Array(N);
+  const home = tHome; // a neighbour, however mighty, never swallows the ground a settlement stands on
+  const homes = [];
+  tHead.fill(0); tTail.fill(0);
+  let used = 1;
+  const push = (d, c) => {
+    if (used >= tq.cell.length) {
+      const n = Math.max(1024, tq.cell.length * 2), nx = new Int32Array(n), nc = new Int32Array(n);
+      nx.set(tq.next); nc.set(tq.cell); tq = { next: nx, cell: nc };
+    }
+    tq.cell[used] = c; tq.next[used] = 0;
+    if (tTail[d]) tq.next[tTail[d]] = used; else tHead[d] = used;
+    tTail[d] = used++;
+  };
+  // what each place's spread costs, worked out once per place rather than once per step
+  const kind = new Int8Array(sets.length), habOf = new Array(sets.length);
+  for (const s of sets) {
     if (s.state !== 'alive') continue;
     let r = 3.4 + 2.5 * Math.log2(1 + s.pop / 700);
     if (s.capital) r += 3.5;
@@ -264,53 +300,59 @@ export function computeTerritory(sim) {
     if (s.race === 'merfolk') r *= 1.1;
     if (s.race === 'fae' || s.race === 'elf') r *= 0.95;
     const start = Math.max(0, Math.round(MAXR - Math.min(31, r) * 10));
-    home.add(s.cell);
-    if (start < dist[s.cell]) { dist[s.cell] = start; by[s.cell] = s.id; buckets[start].push(s.cell); }
+    if (!home[s.cell]) { home[s.cell] = 1; homes.push(s.cell); }
+    kind[s.id] = s.race === 'merfolk' ? 1 : s.race === 'dwarf' || s.race === 'birdman' ? 2 : 0;
+    habOf[s.id] = RACES[s.race].habitat;
+    if (start < dist[s.cell]) { dist[s.cell] = start; by[s.cell] = s.id; push(start, s.cell); }
   }
   for (let d = 0; d <= MAXR; d++) {
-    const q = buckets[d];
-    for (let k = 0; k < q.length; k++) {
-      const c = q[k];
+    for (let e = tHead[d]; e; e = tq.next[e]) {
+      const c = tq.cell[e];
       if (dist[c] !== d) continue;
-      const sid = by[c];
-      const s = sim.settlements[sid];
-      const mer = s.race === 'merfolk';
-      const hab = RACES[s.race].habitat;
+      const sid = by[c], kd = kind[sid], mer = kd === 1, hab = habOf[sid];
       const x = c % GW, y = (c / GW) | 0;
       for (let n = 0; n < 8; n++) {
         const nx = x + N8[n][0], ny = y + N8[n][1];
         if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
         const j = ny * GW + nx;
-        const b = world.biome[j];
+        const b = biome[j];
         const wet = isWaterBiome(b) && b !== B.LAKE;
         if (mer ? !wet : wet) continue;
         let cost = mer ? (b === B.DEEP ? 22 : b === B.OCEAN ? 13 : 9) : hab[b] > 0.5 ? 9 : 14;
-        if (!mer && (b === B.MOUNTAIN || b === B.PEAK) && s.race !== 'dwarf' && s.race !== 'birdman') cost = 24;
+        if (!mer && (b === B.MOUNTAIN || b === B.PEAK) && kd !== 2) cost = 24;
         if (!mer && (b === B.ICE || b === B.DESERT) && hab[b] < 0.3) cost = 19;
-        if (sim.danger[j] > 0.7) cost += 9;
+        if (danger[j] > 0.7) cost += 9;
         if (n >= 4) cost = (cost * 14) / 10;
         const nd = d + (cost | 0);
-        if (nd <= MAXR && nd < dist[j] && !home.has(j)) { dist[j] = nd; by[j] = sid; buckets[nd].push(j); }
+        if (nd <= MAXR && nd < dist[j] && !home[j]) { dist[j] = nd; by[j] = sid; push(nd, j); }
       }
     }
   }
+  for (const c of homes) home[c] = 0;
+  finishTerritory(sim);
+}
+
+// who owns each cell follows from the place that holds it; then the borders between realms
+function finishTerritory(sim) {
+  const owner = sim.owner, by = sim.cellSettlement, sets = sim.settlements;
   let changed = false;
   for (let i = 0; i < N; i++) {
-    const o = by[i] >= 0 ? sim.settlements[by[i]].realm : -1;
+    const o = by[i] >= 0 ? sets[by[i]].realm : -1;
     if (owner[i] !== o) { owner[i] = o; changed = true; }
   }
   // borders between realms
   const adj = new Map();
   const touch = (a, b) => {
-    if (!adj.has(a)) adj.set(a, new Map());
-    adj.get(a).set(b, (adj.get(a).get(b) || 0) + 1);
+    let m = adj.get(a);
+    if (!m) adj.set(a, (m = new Map()));
+    m.set(b, (m.get(b) || 0) + 1);
   };
   for (let y = 0; y < GH - 1; y++) for (let x = 0; x < GW - 1; x++) {
     const i = y * GW + x, a = owner[i];
-    for (const j of [i + 1, i + GW]) {
-      const b = owner[j];
-      if (a >= 0 && b >= 0 && a !== b) { touch(a, b); touch(b, a); }
-    }
+    if (a < 0) continue;
+    const b1 = owner[i + 1], b2 = owner[i + GW];
+    if (b1 >= 0 && a !== b1) { touch(a, b1); touch(b1, a); }
+    if (b2 >= 0 && a !== b2) { touch(a, b2); touch(b2, a); }
   }
   sim.adj = adj;
   sim.territoryDirty = false;

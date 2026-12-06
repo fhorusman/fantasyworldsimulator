@@ -46,7 +46,7 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
 
   // the selection halo animates on the ink layer only, so the terrain is not redrawn for it
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let stale = true, lastInk = 0;
+  let stale = true, lastInk = 0, held = false; // held: years are being skipped, so nothing animates
   function request() {
     stale = true;
     schedule();
@@ -87,10 +87,11 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
       clampView();
     }
     const V = W * view.kpp;
+    let full = false;
     if (!stale && !anim) {
       if (time - lastInk < 32) { schedule(); return; } // thirty frames a second is plenty for the halo
     } else {
-      stale = false;
+      stale = false; full = true;
       const mode = MODES.indexOf(opts.mode), style = STYLES[opts.style];
       if (dirtyData) {
         terrain.update(sim, opts.mode);
@@ -126,10 +127,10 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
       else if (sel.kind === 'event') { const e = sim.events[sel.id]; route = e?.route || null; if (e && e.x != null) { selectedPos = [e.x, e.y]; links = e.settlements.slice(0, 8).map((i) => sim.settlements[i]).filter((s) => Math.hypot(s.x - e.x, s.y - e.y) > 15).map((s) => [s.x, s.y]); } }
       else if (sel.x != null) selectedPos = [sel.x, sel.y];
     }
-    const info = overlay.draw(sim, view, W, H, dpr, { ...opts, selectedPos, selectedRadius, links, route, road, time });
+    const info = overlay.draw(sim, view, W, H, dpr, { ...opts, selectedPos, selectedRadius, links, route, road, time, inkOnly: !full });
     onView({ km: V, ...info });
     if (anim) request();
-    else if (selectedPos && !calm.matches) schedule();
+    else if (selectedPos && !calm.matches && !held) schedule();
   }
 
   function resize() {
@@ -305,6 +306,7 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
       Object.assign(view, anim?.to || view); anim = null; request();
     },
     refresh() { dirtyData = true; overlay.invalidate(); request(); },
+    hold(on) { held = !!on; if (!held) request(); },
     set(patch) {
       if (patch.mode && patch.mode !== opts.mode) dirtyData = true;
       Object.assign(opts, patch);

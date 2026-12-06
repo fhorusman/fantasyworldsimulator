@@ -1,5 +1,14 @@
 # Chronicle Atlas: version history
 
+## 1.24 (5 Dec 2026) - The demon dynasty
+- A sovereign takes consorts and, as its war lasts, has children: Lust up to 100-200, Sloth 1-2, others 10-20.
+  Children of Lust are fit for war duty at 10, others at 18. The young are only counted; some grown ones are named
+  princes and princesses. The sovereign is a poor parent and their loyalty wears away.
+- Rarely a grown child joins a hero in disguise: to kill, to be unmasked, or to turn on the parent.
+- After the fall, consorts and children meet fates: revenge, hiding, shunning, founding a realm, killing or execution;
+  those who turned may marry the hero, flee, or rarely die of guilt. Hidden children can surface when grown.
+- Sovereign, person and dictionary entries. New: `src/sim/dynasty.js`, `test/dynasty.mjs`. History differs from 1.23.1.
+
 ## 1.23.1 (5 Dec 2026) - Deadlier assassins
 - About 1 attempt in 10 now kills the hero (was under 1 in 25). Heroes stop fewer attempts, and an attempt that gets
   through is likelier to kill. History differs from 1.23.

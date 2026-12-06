@@ -14,6 +14,7 @@ import * as legion from './legion.js';
 import * as heroes from './heroes.js';
 import * as heir from './succession.js';
 import * as sins from './sins.js';
+import * as dynasty from './dynasty.js';
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 const has = (c, ...list) => !!c?.traits && list.some((k) => c.traits.includes(k));
@@ -76,6 +77,7 @@ function birth(sim, D) {
   };
   legion.ensure(S);
   sins.setup(sim, D, S);
+  dynasty.setup(sim, S);
   D.sovereign = S;
   const where = sim.placeName(cell);
   const id = sim.log({
@@ -264,9 +266,10 @@ function close(sim, D, S, hero, back = false) {
   const c = sim.chars[hero.ch];
   S.alive = false; S.died = sim.year; S.slayer = back ? null : hero.id;
   if (S.ch != null && !back) kill(sim, sim.chars[S.ch], `slain as ${S.title.toLowerCase()} by ${fullName(c)}`);
-  const reign = { id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: S.slayer, redeemed: back, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults, formerHero: S.formerHero, ch: S.ch, heirOf: S.heirOf, sin: S.sin, knives: S.knives, heir: null, mighty: S.mighty, peak: S.peak, victories: S.victories, castle: S.castle, trail: S.trail, guards: S.guards, known: S.known };
+  const reign = { id: S.id, name: S.name, by: S.by, title: S.title, born: S.born, died: sim.year, slayer: S.slayer, redeemed: back, taken: S.taken, eaten: Math.round(S.eaten), enslaved: Math.round(S.enslaved), killed: Math.round(S.killed), fame: Math.round(S.fame), power: Math.round(S.power), seat: sim.placeName(S.cell), x: S.x, y: S.y, events: S.events, female: S.female, dominions: S.dominions.length, assaults: S.assaults, formerHero: S.formerHero, ch: S.ch, heirOf: S.heirOf, sin: S.sin, knives: S.knives, heir: null, mighty: S.mighty, peak: S.peak, victories: S.victories, castle: S.castle, trail: S.trail, guards: S.guards, known: S.known, family: S.family };
   D.reigns.push(reign);
   tally(sim, back ? 'sovereignsRedeemed' : 'sovereignsSlain');
+  dynasty.fallen(sim, D, S, hero, API, back);
   return reign;
 }
 

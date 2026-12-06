@@ -445,3 +445,11 @@ Save/load, per-realm population charts, richer building art.
 ## Stage 22: sins (v1.22)
 - War window 20-50 years; guards 3, a fallen one returns after 12 years at the castle. Duel win chance 0.45 + 1.3 x (ratio - 1), kept in 5%-85%, zero without allies and backing. Throne edge 1.1.
 - Backing: a free allied realm, or a god-believing hero whose home realm is free.
+
+## Stage 24: the demon dynasty (`src/sim/dynasty.js`)
+- Consorts from year 1 of a war; births from year 3, paced so a long war nears the lifetime total.
+- Named people of the dynasty are always 18 or more; younger children exist only as counted cohorts. Their peoples are
+  those whose own grown age is 18 or less.
+- Counted children add to the sovereign's might when ready (5 each for Lust, 40 otherwise); a named one adds 220.
+- Disguise: at most 3 a war. The child joins the hero's company (`m.child`) and skips ordinary betrayal rules.
+- The aftermath is spread over a few years so a hero's own ending is settled first.

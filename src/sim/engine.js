@@ -31,7 +31,7 @@ import * as roads from './roads.js';
 import * as greatWorks from './wonders.js';
 
 // records about what heroes do are filed apart from what the sovereign does
-const HERO_SUBS = new Set(['hero-called', 'assassin', 'assassin-saved', 'assassin-after', 'hero-deed', 'hero-death', 'hero-fall', 'hero-meeting', 'hero-duel', 'heroes-friend', 'heroes-rival', 'heroes-party', 'heroes-enemy', 'party-split', 'summit', 'companion', 'companion-fell', 'parting', 'betrayal', 'sabotage', 'romance', 'heart-rivals', 'heart-split', 'sworn-hearts', 'harem', 'harem-broken', 'trial', 'redemption', 'redemption-refused', 'breaking', 'guard', 'hero-raid', 'duel', 'retreat', 'epic', 'sacrifice', 'backstab', 'hero-crowned', 'hero-freed', 'hero-captive', 'hero-captive-death']);
+const HERO_SUBS = new Set(['hero-called', 'assassin', 'assassin-saved', 'assassin-after', 'hero-deed', 'hero-death', 'hero-fall', 'hero-meeting', 'hero-duel', 'heroes-friend', 'heroes-rival', 'heroes-party', 'heroes-enemy', 'party-split', 'summit', 'companion', 'companion-fell', 'parting', 'betrayal', 'sabotage', 'romance', 'heart-rivals', 'heart-split', 'sworn-hearts', 'harem', 'harem-broken', 'trial', 'redemption', 'redemption-refused', 'breaking', 'guard', 'hero-raid', 'duel', 'retreat', 'epic', 'sacrifice', 'backstab', 'hero-crowned', 'hero-freed', 'hero-captive', 'hero-captive-death', 'disguise', 'child-turns', 'unmasked', 'child-strikes']);
 
 export class Sim {
   constructor(world, feat) {

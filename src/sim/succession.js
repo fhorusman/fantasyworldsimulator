@@ -6,6 +6,7 @@ import { fullName } from './realms.js';
 import * as company from './company.js';
 import * as mark from './herotraits.js';
 import * as sins from './sins.js';
+import * as dynasty from './dynasty.js';
 
 const BYNAMES = ['the Fallen Dawn', 'Who Wore the Sign', 'the Second Night', 'the Broken Oath', 'Heir of Ruin', 'the Black Sunrise', 'the Last Betrayal', 'the Hollow Saint'];
 export const SINS = { pride: 'Pride', sloth: 'Sloth', lust: 'Lust', envy: 'Envy', wrath: 'Wrath', greed: 'Greed', gluttony: 'Gluttony' };
@@ -49,6 +50,7 @@ export function rise(sim, D, S, h, api) {
   };
   S.reserve = {}; S.fronts = []; S.generals = []; S.dominions = []; S.heir = N.id;
   sins.setup(sim, D, N, S);
+  dynasty.setup(sim, N);
   D.sovereign = N;
   h.status = 'sovereign'; h.end = 'succession'; h.endYear = sim.year; h.became = N.id;
   c.role = 'sovereign'; c.sovereign = N.id; c.deathAge = 1e9;

@@ -1,4 +1,6 @@
 import { PATHS } from '../sim/assassins.js';
+import { FATES as DFATES, STATUS as DSTATUS } from '../sim/dynasty.js';
+import { sovLink } from './demon.js';
 // Biographies: a card for any notable person, and the records that name them.
 import { STATUS, statusOf } from '../sim/wonders.js';
 import { notable, formsOf } from '../sim/notable.js';
@@ -14,7 +16,7 @@ const BADGE = { hero: ['star', '#a87a00'], demon: ['mask', '#5a1a6a'], mage: ['w
 
 function kindOf(sim, c) {
   if ((c.hero != null && sim.demon?.heroes[c.hero]) || c.companionOf != null) return 'hero';
-  if (c.demon || c.assassin) return 'demon';
+  if (c.demon || c.assassin || c.demonborn || c.consort) return 'demon';
   if (c.mage?.great) return 'mage';
   if (c.role === 'outlaw') return 'outlaw';
   return 'ruler';
@@ -98,6 +100,12 @@ export function personCard(sim, c, historyHtml = '') {
       ['Nickname', c.epithet ? `${esc(cap(c.epithet.text))} <small>for ${esc(c.epithet.why)}</small>` : ''],
       ['Parent', c.parent != null ? who(sim, c.parent) : ''],
       ['Children', children.length ? children.slice(0, 6).map((i) => who(sim, i)).join(', ') + (children.length > 6 ? ` <small>and ${children.length - 6} more</small>` : '') : ''],
+      ['Child of', c.demonborn ? sovLink(sim, c.demonborn.sovereign) : ''],
+      ['Loyalty to the parent', c.demonborn && c.alive && c.demonborn.status !== 'free' ? `${Math.round(c.demonborn.loyalty)} of 100` : ''],
+      ['In the war', c.demonborn && !c.demonborn.fate ? esc(DSTATUS[c.demonborn.status]) : ''],
+      ['Consort of', c.consort ? `${sovLink(sim, c.consort.sovereign)} <small>from year ${num(c.consort.year)}, ${c.consort.willing ? 'willingly' : 'against their will'}</small>` : ''],
+      ['After the fall', (c.demonborn || c.consort)?.fate ? `${esc(DFATES[(c.demonborn || c.consort).fate])} <small>year ${num((c.demonborn || c.consort).fated)}</small>` : ''],
+      ['Married to', c.spouse != null && sim.chars[c.spouse] ? who(sim, c.spouse) : ''],
       ['Sent as assassin', c.assassin ? `Year ${c.assassin.year}, against ${link('hero', c.assassin.hero, fullName(sim.chars[sim.demon.heroes[c.assassin.hero].ch]))}${c.assassin.saved != null ? ` <small>saved · ${esc(PATHS[c.assassin.path].toLowerCase())}</small>` : ''}` : ''],
       ['Hero', h ? `${link('hero', h.id, 'The hero’s journey')} <small>${esc(h.status === 'rising' ? 'still on the road' : END[h.end] || h.end)}</small>` : ''],
       ['Companion of', c.companionOf != null ? companionRow(sim, c) : ''],

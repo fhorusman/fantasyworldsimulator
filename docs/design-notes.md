@@ -536,3 +536,9 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - Saints are not entries in `sim.holy.relics`: a bones relic there would take part in the theft and fake-exposure rules, which assume a god made the relic.
 - The voice classifier maps `sub: 'saint'` to six faith families by title words (venerated, miracle, named a saint, feast, ascends, else lost). A feast title must contain the years since death, which the `saint-years` recall reads from the field of that name.
 
+## Stage 33: prophecies and sacred beasts (`src/sim/prophecy.js`)
+- Prophecies use `sub: 'prophecy'` and sacred beasts `sub: 'sacred'`, both under `cat: 'religion'`; the older stage 29 visions keep `sub: 'prophet'`. A person's `prophet` and `doubts` fields hold a prophecy id while it is pending; `prophecies` counts the true ones, which `saints.js` reads.
+- `shielded(sim, b, realm)` is called from `apex.hunters` and counts a withheld hunt in `tally.shielded` each time it is asked, so the figure counts checks, not hunts.
+- A true god's push is applied once, to realm stability and legitimacy only, never to a ruler directly, so a prophecy cannot kill anyone.
+- The voice classifier maps prophecy titles to four families (foretells, comes true, comes to nothing, put to death) and sacred titles to two; a recall reads the faith's last judged prophecy within 40 years.
+

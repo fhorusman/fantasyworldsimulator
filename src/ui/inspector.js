@@ -33,6 +33,7 @@ import { riteCard, omenCard } from './rites.js';
 import { creedCard } from './creed.js';
 import { cultCard } from './cults.js';
 import { saintCard } from './saints.js';
+import { prophecyCard } from './prophecy.js';
 
 const about = (e) => ({ year: e.year, realms: e.realms });
 export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
@@ -269,6 +270,7 @@ export function inspect(sim, item, { pins } = {}) {
         + history(sim, [a.event, a.lostEvent, a.endEvent].filter((v) => v != null), '');
     }
     case 'holy': { const h = sim.holy?.sites[item.id]; return h ? holyCard(sim, h, history(sim, h.history, `holy:${h.id}`)) : ''; }
+    case 'prophecy': { const x = sim.prophecy?.list[item.id]; return x ? prophecyCard(sim, x, history(sim, x.history, `prophecy:${x.id}`)) : ''; }
     case 'saint': { const c = sim.saints?.list[item.id]; return c ? saintCard(sim, c, history(sim, c.history, `saint:${c.id}`)) : ''; }
     case 'cult': { const c = sim.cults?.list[item.id]; return c ? cultCard(sim, c, history(sim, c.history, `cult:${c.id}`)) : ''; }
     case 'creed': { const h = sim.creed?.list[item.id]; return h ? creedCard(sim, h, history(sim, h.history, `creed:${h.id}`)) : ''; }
@@ -328,6 +330,7 @@ export function locate(sim, item) {
     case 'band': return at(sim.bands[item.id], 300);
     case 'holy': return at(sim.holy.sites[item.id], 260);
     case 'rite': return null;
+    case 'prophecy': return at(sim.settlements[sim.prophecy.list[item.id].town], 260);
     case 'saint': return at(sim.settlements[sim.saints.list[item.id].town], 260);
     case 'cult': return at(sim.settlements[sim.cults.list[item.id].seat], 260);
     case 'creed': { const t = sim.settlements[sim.creed.list[item.id].towns[0]]; return at(t, 260); }

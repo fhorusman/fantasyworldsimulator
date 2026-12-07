@@ -1212,3 +1212,50 @@ recallSet('recall:saint-years',
   ['priest/awe|{ago} since the saint died, and the faith endures.', 'elder/hope|My grandmother knew someone who knew the saint, {ago} ago. That is how a saint lives.', 'noble/cold|{ago} dead, and still the feast fills the square.', 'bard/joy|I sing it as it was sung {ago} ago, and it is as true as ever.', 'merchant/wry|{ago} dead, and still turning a profit.']
 );
 FAMILIES['recall:saint-years'].exclusive = FAMILIES['recall:saint-years'].strict = true;
+
+// stage 33: prophecies and sacred beasts
+faithSet('faith:prophecy-spoken', {
+  povs: ['witness'],
+  lead: four([['A prophet spoke before the crowd.'], ['The oracle named a name, and the crowd went quiet.'], ['It was said in the temple that the future had been seen.'], ['Words were spoken that cannot be unspoken.']], ['The crowd did not disperse for an hour.', 'The doubters said nothing and watched.', 'The priests wrote down the exact words.', 'The date was named, and it was not far off.']),
+  lo: ['peasant/fear|Say it was only the old one raving. Please.', 'elder/wry|I have heard seven prophecies. I am still here.', 'child/awe|The oracle looked straight at me, and her eyes were all white.', 'priest/awe|I wrote down every word. My hand would not stop shaking.', 'merchant/wry|Prophecies are good for business, whichever way they fall.'],
+  hi: ['noble/cold|A prophecy is a rumour with a date on it. Plan for the date.', 'scribe/plain|The words were recorded, with the hour and the witnesses.', 'priest/fear|If it is true, we have so little time.', 'bard/hope|I will put it in a verse, and let the years judge.', 'soldier/plain|Orders do not change for a prophecy. But I will check the walls.']
+});
+faithSet('faith:prophecy-true', {
+  povs: ['witness'],
+  lead: four([['What was foretold has come to pass.'], ['The old prophecy is fulfilled.'], ['The oracle was right.'], ['The words spoken in the temple came true.']], ['The doubters have gone quiet.', 'The priests read the old record aloud.', 'Crowds came to the oracle’s door.', 'It was exactly as it was said.']),
+  lo: ['peasant/awe|My grandmother heard it said. I did not think I would see it.', 'priest/awe|I held the scroll in my hands, and it was all there.', 'elder/pride|I always said she saw truly.', 'child/fear|Does that mean the next one will come true too?', 'merchant/fear|I was told not to believe it, and I did not.'],
+  hi: ['priest/awe|The god spoke, and the world listened.', 'noble/cold|A true prophet is a power at court. Watch where they go next.', 'scribe/plain|The prophecy and its fulfilment were set side by side in the register.', 'bard/joy|I have a hymn ready. I wrote it ten years ago.', 'elder/grief|It came true, and it cost what it cost.']
+});
+faithSet('faith:prophecy-false', {
+  povs: ['witness'],
+  lead: four([['The prophecy came to nothing.'], ['The appointed day passed, and nothing happened.'], ['The oracle was wrong.'], ['What was foretold did not come.']], ['The doubters were not slow to say so.', 'The oracle said the sign had been misread.', 'The crowds went home.', 'Some will say it was only delayed.']),
+  lo: ['peasant/wry|We built our year around it. Next time I will keep the harvest.', 'priest/shame|I preached it. I do not know what to tell them now.', 'elder/rage|Seven times in my life. Seven times wrong.', 'child/awe|So the oracle can be wrong too?', 'merchant/wry|The only ones who profited were the ones who did not believe.'],
+  hi: ['noble/cold|A failed prophet is a spent one. Do not rely on them again.', 'scribe/plain|The date passed. The record shows no sign of what was foretold.', 'priest/grief|We told the people to hope. What shall we tell them now?', 'bard/wry|I did not set it to music. I have never been so glad of my caution.', 'elder/wry|The god does not speak twice, and the oracle often does.']
+});
+faithSet('faith:prophecy-silenced', {
+  povs: ['witness'],
+  lead: four([['The prophet was put to death for the words.'], ['The court silenced the oracle.'], ['A voice that spoke against the crown was stopped.'], ['They killed the messenger.']], ['The words were already everywhere.', 'The crowd was kept from the place.', 'People said the prophecy was true because of how afraid they were.', 'It will be repeated now in every kitchen.']),
+  lo: ['peasant/fear|They killed a woman for saying a thing. What will they do to us?', 'priest/grief|I will not forget the face at the block.', 'elder/rage|A king who fears words has already lost something.', 'child/fear|Why did they take the old one away?', 'merchant/fear|Quiet, now. Quiet.'],
+  hi: ['noble/cold|You cannot kill a prophecy. You can only make it famous.', 'scribe/plain|The sentence was carried out at noon, in the square.', 'bard/grief|I will sing the words. I will sing them where the guards cannot hear.', 'soldier/shame|I kept the crowd back. I did not look.', 'elder/grief|The blood on the block is the truest sign they could have given us.']
+});
+faithSet('faith:beast-sacred', {
+  povs: ['witness'],
+  lead: four([['The priests declared a beast sacred.'], ['A great beast was named the servant of a god.'], ['The faithful were told not to harm it.'], ['An old terror was given a new name.']], ['Hunters were forbidden to go near.', 'The keeper took up residence at the lair.', 'The doubters wondered what happens when it eats.', 'The pilgrims began to come to see it from afar.']),
+  lo: ['peasant/fear|They say it is holy. It does not seem to know.', 'elder/wry|They called it a terror when I was a boy. Now it is a blessing.', 'child/awe|The priest said we should bow to it. I bowed very low.', 'priest/awe|The signs agree. I would not have believed it of a beast.', 'merchant/fear|Holy or not, I will not cross that valley.'],
+  hi: ['priest/awe|The god has set its own servant in the world, and we are asked only to keep away.', 'noble/cold|A sacred beast is a fine reason to close a road. Check who benefits.', 'scribe/plain|The declaration was entered, with the hymn that justifies it.', 'bard/hope|I will make a song of the great one, and no one will be burned for it.', 'soldier/rage|You do not tell a village what to worship while it burns.']
+});
+faithSet('faith:beast-slain', {
+  povs: ['witness'],
+  lead: four([['The sacred beast is dead.'], ['The servant of the god has fallen.'], ['What the faith held holy has been killed.'], ['The great beast will not be seen again.']], ['The priests tore their robes.', 'The keeper was found at the lair, weeping.', 'Some say it is a sign. No one will say of what.', 'The faithful will not forget who did it.']),
+  lo: ['priest/grief|It was ours, and they killed it.', 'peasant/fear|If the god’s own servant can die, what are we?', 'elder/rage|Someone will answer for this.', 'child/grief|Is the beast really gone? Who will keep us safe now?', 'merchant/fear|There will be a reckoning. I will stay inside.'],
+  hi: ['priest/rage|It was a holy thing, and they treated it as a trophy.', 'noble/cold|A sacrilege is a cause. See that it is a useful one.', 'scribe/plain|The killing was recorded. The faith’s protest followed within the week.', 'bard/grief|I will sing of the beast, and of the ones who killed it.', 'soldier/plain|The hunters have gone home. The faithful have not.']
+});
+recallSet('recall:prophecy-true',
+  ['priest/fear|{ago} ago the last prophecy came true. Why would this one not?', 'elder/grief|It was {ago} ago that she was right last. I do not want her to be right again.', 'peasant/fear|They were right {ago} ago, so now I am afraid.', 'scribe/plain|The faith’s last prophecy came true {ago} ago. I note the record.', 'pilgrim/fear|I remember the last, {ago} ago. It was exactly as said.'],
+  ['priest/awe|{ago} ago the prophecy came true, and now another. The god has not left us.', 'noble/cold|The last prophecy proved true {ago} ago. Take this one seriously.', 'bard/hope|{ago} ago the words came true. I will sing this one in advance.', 'elder/hope|I saw the last one fulfilled, {ago} ago. I will see this one too.', 'merchant/wry|They were right {ago} ago. I am stocking up.']
+);
+recallSet('recall:prophecy-false',
+  ['priest/shame|{ago} ago a prophecy failed. I will not stake my name on this one.', 'elder/wry|The last prophecy came to nothing {ago} ago. This one will too.', 'peasant/hope|{ago} ago they were wrong. Perhaps they are again.', 'scribe/plain|The faith’s last prophecy failed {ago} ago. I note the interval.', 'pilgrim/grief|I believed the last one, {ago} ago. I will not do it again.'],
+  ['priest/awe|{ago} ago a prophecy failed. This time we shall wait and see.', 'noble/cold|The last prophecy failed {ago} ago. Treat this one with care.', 'bard/wry|They were wrong {ago} ago. The crowd has forgotten. I have not.', 'elder/wry|A prophet who was wrong {ago} ago can be right now. I have seen it.', 'merchant/wry|Last time, {ago} ago, I lost money. This time I will wait.']
+);
+for (const k of ['recall:prophecy-true', 'recall:prophecy-false']) FAMILIES[k].exclusive = FAMILIES[k].strict = true;

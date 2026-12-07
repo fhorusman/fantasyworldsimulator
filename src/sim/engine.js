@@ -14,6 +14,7 @@ import * as creed from './creed.js';
 import * as ties from './ties.js';
 import * as cults from './cults.js';
 import * as saints from './saints.js';
+import * as prophecy from './prophecy.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
@@ -114,6 +115,7 @@ export class Sim {
     ties.initTies(this);
     cults.initCults(this);
     saints.initSaints(this);
+    prophecy.initProphecy(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -361,6 +363,7 @@ export class Sim {
     ties.year(this);
     cults.year(this);
     saints.year(this);
+    prophecy.year(this);
     crafts.year(this);
     mages.year(this);
     diplomacy.diplomacy(this);

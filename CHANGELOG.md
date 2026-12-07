@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.33 — Stage 33: prophecies and sacred beasts
+- New `src/sim/prophecy.js` (own stream `prophecy:<seed>`): named prophets foretell a ruler's fall, a realm's ruin, a long peace or the fate of a sacred beast, with a date and a named doubter. They are judged against what happened; a true god leans on the world once and a false god never does. Failed prophets may be disgraced; a ruler may kill a prophet who names the crown; a true prophet may be made a saint.
+- A faith may hold a great beast sacred: its realms will not hunt it, a warden keeps the rite, and its slaying by another faith leaves a grievance.
+- UI: prophecy card, Prophecies and Sacred beasts in the Gods tab, Prophecy and Doubts rows on person cards, a Sacred row on beast cards. Voice: six families and two recall kinds. Dictionary: two entries.
+- Histories shift from 1.32. Balance over 5 worlds of 500 years: wars 348 (was 380); speed unchanged.
+
 ## 1.32 — Stage 32: the dead, saints and ascension
 - New `src/sim/saints.js` (own stream `saints:<seed>`): named people who died memorably (a burned heretic, a founder, a high priest of long service, a keeper killed at a holy place, a blameless feud victim) are venerated, may be named saints by their faith's high priest, gain a shrine that sends offerings, miracles (real only for a true god), feasts counted in years since the death, and rarely an ascension as patron.
 - The world's cosmic frame now says what the faithful hold becomes of the dead. A shrine in the hands of another faith is carried away or desecrated, and a faith may go to war for it (cause "Saint's shrine").

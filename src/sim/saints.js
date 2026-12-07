@@ -38,13 +38,15 @@ function log(sim, c, { title, text, at, realms = [], importance = 2, fields = []
   c.history.push(id); c.lastEvent = id;
   return id;
 }
-const KIND_TEXT = { martyr: 'burned for what they taught', founder: 'who founded the faith', head: 'high priest of long service', defender: 'killed keeping a holy place', holy: 'a servant of the temple', victim: 'killed in a blood feud with no fault of their own' };
+const KIND_TEXT = { martyr: 'burned for what they taught', prophet: 'a prophet whose words came true', founder: 'who founded the faith', head: 'high priest of long service', defender: 'killed keeping a holy place', holy: 'a servant of the temple', victim: 'killed in a blood feud with no fault of their own' };
 
 // ---- candidates ----------------------------------------------------------------------------------------------
 function kindOf(sim, p, s) {
   const cause = s.cause || p.cause || '';
   const rel = p.faith != null ? sim.religions[p.faith] : null;
   const good = p.traits.some((t) => GOOD.includes(t));
+  if (/prophesying/.test(cause)) return { kind: 'martyr', w: 0.45, fame: 24 };
+  if ((p.prophecies || 0) >= 1 && p.faith != null) return { kind: 'prophet', w: 0.3, fame: 26 };
   if (/burned for heresy/.test(cause)) return { kind: 'martyr', w: 0.6, fame: 25, folk: true };
   if (rel && rel.founder === p.id) return { kind: 'founder', w: 0.5, fame: 30 };
   if (p.role === 'head' && sim.year - p.since >= 0 && s.age - (p.since - p.born) >= 15) return { kind: 'head', w: good ? 0.1 : 0.03, fame: 22 };

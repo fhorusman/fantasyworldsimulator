@@ -59,6 +59,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 30 | Kin, rivalry, debt, vendetta, marriage and friendship between notables, read by the war and uprising code | 27, 29 | 1.30 | Done |
 | 31 | Demon cults and cult takeover: named leaders and recruits, reasons read from their own lives, a realm taken in secret | 29, 30 | 1.31 | Done |
 | 32 | The dead, saints and ascension: venerated named dead, saints named by their faith, shrines, miracles, jubilee feasts, patrons | 27, 30 | 1.32 | Done |
+| 33 | Prophecies and sacred beasts: named prophets and doubters, judged against what happened; beasts a faith holds sacred | 29, 31 | 1.33 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1481,3 +1482,14 @@ Built in v1.32 (`src/sim/saints.js`, `src/ui/saints.js`; hooks in `engine.js`, `
 - Checks that pass: `guide` (528 entries), `voice`, `names`, `saints`, `folk`, `holy`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
 - Open: no war has yet been fought over a shrine (30 desecrations); high priests are the commonest saints; forgotten saints are rare; a saint's bones are not a relic in `sim.holy.relics` and cannot be stolen.
 - Next: 1.33 prophecies and sacred beasts.
+
+## State after stage 33
+Built in v1.33 (`src/sim/prophecy.js`, `src/ui/prophecy.js`; hooks in `engine.js`, `apex.js` (hunters), `saints.js`, `voice.js`).
+- `sim.prophecy = { rng, list, sacred, tally }`, own stream `prophecy:<seed>`. A prophecy is spoken by a named notable (an oracle, preacher, priest or abbot of a pious or wise character; one is made if none), 4.5% a year, at most 8 pending. Kinds: a ruler's fall (names the ruler, 8-25 years), a realm's ruin (capital lost or towns halved, 25-60), a long peace (15-30), the fate of a sacred beast. Each has a named doubter (a rival from stage 30 if there is one).
+- Judged at its date (a fall or ruin is judged as soon as it holds): came true or came to nothing. A true god leans on the world once, in the last 30% of the window (stability and legitimacy of the realm); a false god never does. A true one raises the faith's zeal (+0.03) and may leave the prophet a saint candidate; a failed one lowers zeal, may disgrace the prophet (feeds `creed.embitter`) and vindicates the doubter. A cruel or paranoid ruler named in a fall prophecy may put the prophet to death (a martyr for saints).
+- Sacred beasts: a faith with over 3,000 followers may hold a living beast within 800 km of its seat sacred (2% a year, 6 at a time, one per faith). A named warden keeps the rite; `apex.hunters` skips it for realms of that faith. If it is slain by a realm of another faith, the faith's three nearest realms gain a grievance (`faith`, 14) against the killer.
+- UI: prophecy card (kind `prophecy`), Prophecies and Sacred beasts lists in the Gods tab, Prophecy, Doubts rows on person cards, a Sacred row on beast cards. Voices: six families and recall kinds `prophecy-true` and `prophecy-false`. Dictionary: prophecy, sacred beast.
+- Measured (`test/prophecy.mjs`, 5 worlds of 500 years, passes): 92 spoken (40 fall, 17 doom, 28 peace, 7 beast), 36 true and 54 false, 56 pushed by a true god, 1 prophet put to death, 27 sacred beasts of which 14 were slain, at most 4 pending. Balance (5 worlds, 500 years): wars 348, realms 26, settlements 420, pop 3.96M. Speed unchanged (94.5 to 95.5 ms/yr).
+- Checks that pass: `guide` (530 entries), `voice`, `names`, `prophecy`, `saints`, `folk`, `creed`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: wars fell from 380 to 348 (within the usual band, not explained); sacred beasts are mostly slain (hunters of other faiths and heroes); beast prophecies are rare (7); a prophecy cannot yet name a child or hero; prophets do not yet found a cult or heresy on their own.
+- Next: 1.34 outer gods and world ages.

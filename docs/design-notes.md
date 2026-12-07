@@ -497,3 +497,9 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - Relic holder is `{t:'site'|'realm'|'band'|'lost'}`; a relic that is ended (destroyed) keeps its card. Fakes are never marked in the default view.
 - Never draw from `sim.rng` here; copy any module-level list before `rng.shuffle`.
 - Tuning: pilgrims = faithful * 0.004 per year, pay 0.6 or 0.25 per pilgrim; a great pilgrimage every 8-20 years.
+
+## Stage 27: the notable tier (`src/sim/folk.js`)
+- People live in `sim.folk.people`, not `sim.chars`, so ids of rulers and heroes do not move. Link kind is `folk` (`person` already means a character).
+- `stateOf` computes age and death without storing; posts (`heads`, site keepers, order masters) call `settle` to record it.
+- Sentences are added to an existing record with `addToEvent`, which must edit `plain` and `text` together (the voice wraps the plain text; `test/voice.mjs` checks this).
+- Effects are small: `priestFactor` (0.88-1.2) on pilgrim numbers, `guardFactor` (0.35) on theft chance. Neither changes how many random numbers holy.js draws.

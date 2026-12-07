@@ -1,6 +1,7 @@
 // Holy places, pilgrimage and relics: cards and the lists in the Gods tab (stage 26).
 import { esc, num, link, rows, img, swatch } from './html.js';
 import { claimSet, relicHolderText } from '../sim/holy.js';
+import { personLink } from './folk.js';
 
 const head = (icon, title, sub) => `<header class="card-head">${icon}<div><h3>${esc(title)}</h3><p>${sub}</p></div></header>`;
 const realmLink = (sim, id) => { const r = sim.realms[id]; return r ? `${swatch(r.color)}${link('realm', r.id, r.name)}${r.alive ? '' : ' <small>(fallen)</small>'}` : 'No one'; };
@@ -15,6 +16,7 @@ export function holyCard(sim, site, historyHtml) {
       ['God', link('god', god.id, `${god.name} ${god.title}`)],
       ['Held holy', esc(site.why)],
       ['Kept by', site.holder != null ? realmLink(sim, site.holder) : 'No realm'],
+      ['Keeper', site.keeper != null ? personLink(sim, site.keeper) : ''],
       ['Held holy by', claim.length ? esc(claim.map((r) => r.name).join(', ')) : 'No faith'],
       ['Pilgrims in all', site.pilgrims ? num(site.pilgrims) : ''], ['Great pilgrimages', site.great ? num(site.great) : ''],
       ['Relics kept here', relics.length ? relics.map((r) => link('relic', r.id, r.name)).join(', ') : ''],
@@ -30,6 +32,7 @@ export function relicCard(sim, r, historyHtml) {
       ['Now', esc(relicHolderText(sim, r))],
       ['Truth', r.real ? 'A true relic: the god’s own work' : r.exposed ? `A fake, shown so in year ${r.exposed}` : 'A fake, though most believe it'],
       ['Known since', `Year ${r.since}`], ['Keepers', num(r.owners + 1)],
+      ['Made by', r.maker != null && r.exposed ? personLink(sim, r.maker) : ''],
       ['Home', r.home != null ? link('holy', r.home, sim.holy.sites[r.home].name) : ''],
     ])
     + story(r.notes) + (historyHtml || '');

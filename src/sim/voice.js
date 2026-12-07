@@ -83,7 +83,7 @@ function classify(e) {
     case 'diplomacy': return HOSTILE.has(s) ? { fam: 'hostile', keys: ['hostile'] } : { fam: 'friendly', keys: ['friendly'] };
     case 'trade': return BONDAGE.has(s) ? { fam: 'bondage', keys: ['bondage'] } : { fam: 'market', keys: ['market'] };
     case 'religion': {
-      const t = e.title || '', k = s === 'festival' ? 'festival' : s === 'mission' ? 'mission' : s === 'martyr' ? 'martyr' : s === 'purge' ? 'purge' : s === 'ascent' ? 'ascent' : s === 'pilgrimage' ? 'pilgrimage' : s === 'shrine' ? (/falls/.test(t) ? 'shrine-fell' : 'shrine-back') : s === 'relic' ? (/stolen|carried off|destroyed/.test(t) ? 'relic-lost' : /fake/.test(t) ? 'relic-fake' : 'relic-found') : /adopts/.test(t) ? 'adopt' : 'schism';
+      const t = e.title || '', k = s === 'festival' ? 'festival' : s === 'mission' ? 'mission' : s === 'martyr' ? 'martyr' : s === 'purge' ? 'purge' : s === 'ascent' ? 'ascent' : s === 'pilgrimage' ? 'pilgrimage' : s === 'clergy' ? (/chooses/.test(t) ? 'clergy-new' : /scattered/.test(t) ? 'order-end' : 'order-sworn') : s === 'shrine' ? (/falls/.test(t) ? 'shrine-fell' : 'shrine-back') : s === 'relic' ? (/stolen|carried off|destroyed/.test(t) ? 'relic-lost' : /fake/.test(t) ? 'relic-fake' : 'relic-found') : /adopts/.test(t) ? 'adopt' : 'schism';
       return { fam: 'faith', keys: [`faith:${k}`] };
     }
     case 'settlement': return s === 'depleted' ? { fam: 'fall', keys: ['fall'] } : { fam: 'settle', keys: ['settle'] };
@@ -505,6 +505,11 @@ function recallStep(sim, e, cls, ids) {
     const thing = name && (sim.holy?.sites.find((x) => x.name === name) || sim.holy?.relics.find((x) => x.name === name));
     const prev = thing && sim.events[thing.history.at(-1)];
     if (prev && year - prev.year >= 1) found = { kind: cls.keys[0].includes('shrine') ? 'shrine-again' : 'relic-again', ago: yearsWord(year - prev.year), p: 0.85 };
+  }
+  // a faith that has buried its high priest before, not long ago
+  if (cls.fam === 'faith' && !found && cls.keys[0] === 'faith:clergy-new') {
+    const rel = sim.religions.find((r) => r.name === e.fields?.find((f) => f[0] === 'Faith')?.[1]);
+    if (rel?.lastSucc != null && year - rel.lastSucc >= 1 && year - rel.lastSucc <= 30) found = { kind: 'clergy-again', ago: yearsWord(year - rel.lastSucc), p: 0.8 };
   }
   if (cls.fam === 'fall' && !found) {
     const r = sim.realms[e.realms?.[0]];

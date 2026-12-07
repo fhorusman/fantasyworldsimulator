@@ -1,5 +1,13 @@
 # Chronicle Atlas: version history
 
+## 1.27 — Stage 27: the priesthood and named people
+- New `src/sim/folk.js` (own stream `folk:<seed>`): named people made only when needed and kept on cards; dormant unless they hold a post.
+- High priests of every faith with a few thousand followers, with recorded successions; a zealous head swells pilgrimages.
+- Keepers of holy places (oracle, warden or abbot) with fates when a place falls; holy orders sworn at a faith's busiest holy place, which make relic theft rarer and are scattered when the seat is lost.
+- Holy records now name people: the captain who answers for a theft, the forger of an exposed fake, the elder who recognises a found relic, the priest who leads a great pilgrimage.
+- UI: person and order cards, Priesthood and Holy orders lists in the Gods tab, keeper and maker rows. Voice: new head, order sworn and scattered, and a memory kind for a quick second succession. Dictionary: four entries.
+- Histories shift a little from 1.26: wars 372 (was 355) over 5 worlds of 500 years.
+
 ## 1.26 — Stage 26: holy places and relics
 - New `src/sim/holy.js` (own stream `holy:<seed>`): 6-12 holy places per world, claimed by a god's faiths and by faiths strong in nearby towns; pilgrimages, great pilgrimages and pilgrims who die on the road; offerings earned by the keeping realm ("Pilgrims' offerings" in the ledger).
 - Shrines change hands with their town; the faithful gain a grievance and a new cause of war, "Holy place".

@@ -1,6 +1,7 @@
 // The tooltip balloon: a name and a short note for whatever the pointer rests on
 // (press and hold on a touch screen). Words come from the dictionary and the world.
 import { relicHolderText } from '../sim/holy.js';
+import { titleOf, fullName as personName, traitText } from '../sim/folk.js';
 import { HERO_TRAITS } from '../sim/herotraits.js';
 import { STATUS, statusOf } from '../sim/wonders.js';
 import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
@@ -60,6 +61,8 @@ export function describeItem(sim, item) {
     case 'den': { const d = sim.dens[item.id]; return note(d.species.name, d.alive ? `${num(d.pop)} creatures on land that feeds ${num(d.cap)}.${d.pop > d.cap * 1.15 ? ' Overcrowded: a stampede threatens.' : ''}` : 'Wiped out.', `Monster den · ${d.name}`); }
     case 'poi': { const p = feat.pois.find((q) => q.id === item.id); return note(p.name, clip(p.desc), BY_ID.get(`poi-${p.type}`)?.term || cap(p.type.replace(/_/g, ' '))); }
     case 'resource': { const r = feat.resources.find((q) => q.id === item.id); const e = BY_ID.get(`res-${r.kind}`); return note(r.vein || RESOURCES[r.kind].name, e ? e.what : '', RESOURCES[r.kind].name); }
+    case 'folk': { const p = sim.folk.people[item.id]; return note(personName(p), `${titleOf(p)}${p.faith != null ? ` of ${sim.religions[p.faith].name}` : ''}, a ${traitText(p)} ${RACES[p.race].one.toLowerCase()}.`, 'Person'); }
+    case 'order': { const o = sim.folk.orders[item.id]; return note(o.name, `Sworn at ${sim.holy.sites[o.seat].name} in year ${o.founded}${o.active ? '' : `, scattered in year ${o.ended}`}.`, 'Holy order'); }
     case 'holy': { const h = sim.holy.sites[item.id]; return note(h.name, `Holy to ${sim.gods[h.god].name}, ${h.why}.${h.holder != null ? ` Kept by ${sim.realms[h.holder].name}.` : ''}`, 'Holy place'); }
     case 'relic': { const r = sim.holy.relics[item.id]; return note(r.name, `A relic of ${sim.gods[r.god].name}. ${relicHolderText(sim, r)}.`, 'Relic'); }
     case 'band': {

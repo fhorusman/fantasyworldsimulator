@@ -6,6 +6,7 @@ import { earn, spend, afford } from './finance.js';
 import { grievance } from './diplomacy.js';
 import { travel } from './logistics.js';
 import { activeWarsOf } from './war.js';
+import * as folk from './folk.js';
 
 const SITE_TYPES = { ley_nexus: ['knowledge', 'moon', 'sky'], peak: ['sun', 'storm', 'sky'], volcano: ['forge'], caldera: ['forge'], ancient_tree: ['nature', 'harvest'], petrified_grove: ['nature', 'death'], crystal_cavern: ['moon', 'knowledge'], waterfall: ['sea', 'sky'], floating_isle: ['sky', 'storm'] };
 const KINDS = { sun: ['Mantle of Dawn', 'Everburning Lamp'], war: ['Broken Spear', 'Blooded Banner'], sea: ['Pearl Shell', 'Drowned Bell'], death: ['Bone Flute', 'Black Bell'], forge: ['Anvil Chip', 'Quenching Tongs'], harvest: ['First Sheaf', 'Golden Ploughshare'], nature: ['Heartwood Staff', 'Seed of the First Tree'], love: ['Marriage Girdle', 'Ring of Vows'], hunt: ['Horn', 'White Hide'], knowledge: ['Tablet', 'Reading Lamp'], trickery: ['Mask', 'Two-Faced Coin'], storm: ['Thunder Drum', 'Storm Feather'], moon: ['Silver Mirror', 'Dream Veil'], sky: ['Wind Feather', 'Star Compass'], serpent: ['Great Fang', 'Shed Scale'] };
@@ -108,6 +109,7 @@ function shrineChange(sim, site, old, now) {
     fields: [['Holy place', site.name], ['God', `${god.name} ${god.title}`], ['Now held by', now ? now.name : 'no one'], ['Before', old ? old.name : 'no one']],
   });
   site.history.push(id); site.lastEvent = id;
+  if (sim.folk) { if (fell) folk.keeperFalls(sim, site, now, id); else folk.keeperReturns(sim, site, id); }
   if (fell) for (const r of faithful) grievance(sim, r, now, 14, 'faith', id);
   if (!fell && old) grievance(sim, now, old, 6, 'faith', id);
   for (const r of sim.holy.relics) if (r.holder.t === 'site' && r.holder.id === site.id) r.checked = null;
@@ -148,7 +150,7 @@ function pilgrimage(sim) {
       const t = travel(sim, r, sim.capital(r), site);
       if (!t || t.days > 220) continue;
       const faithful = sim.placesOf(r).filter((s) => claim.has(s.religion)).reduce((n, s) => n + s.pop, 0);
-      let n = Math.round(faithful * 0.004 * (0.6 + sim.religions[r.religion].zeal) * (great ? 3.5 : 1) * Math.max(0.25, 1 - t.days / 260));
+      let n = Math.round(faithful * 0.004 * (0.6 + sim.religions[r.religion].zeal) * (great ? 3.5 : 1) * Math.max(0.25, 1 - t.days / 260) * folk.priestFactor(sim, r.religion));
       n = Math.min(great ? 6000 : 1500, n);
       if (n < 20) continue;
       const lose = Math.round(n * Math.min(0.12, 0.0001 * t.days * (1 + (1 - Math.min(1, r.stability / 100)))));
@@ -166,7 +168,7 @@ function pilgrimage(sim) {
         x: at.x, y: at.y, realms: [...from.map((r) => r.id), holder?.id].filter((v) => v != null), settlements: site.town != null ? [site.town] : [], importance: 3,
         fields: [['Holy place', site.name], ['God', `${god.name} ${god.title}`], ['Pilgrims', total.toLocaleString('en')], ['Longest journey', `${Math.round(far)} days`], ['Died on the road', String(died)], ['Keeper', holder ? holder.name : 'No one']],
       });
-      site.history.push(id);
+      site.history.push(id); folk.leadsPilgrims(sim, site, from, id);
     } else if (great) site.nextGreat = sim.year + 3;
   }
 }
@@ -218,12 +220,14 @@ function relics(sim) {
     // theft
     if (keeper && (rel.holder.t === 'site' || rel.holder.t === 'realm')) {
       const weak = keeper.stability < 40 ? 2 : 1;
-      if (rng.chance(0.003 * weak)) {
+      if (rng.chance(0.003 * weak * (rel.holder.t === 'site' ? folk.guardFactor(sim, sim.holy.sites[rel.holder.id]) : 1))) {
         const where = heldAt(sim, rel), band = (sim.bands || []).filter((b) => b.state === 'active' && dist(b, where) < 320).sort((a, b) => dist(a, where) - dist(b, where))[0];
         if (band) {
+          const fromSite = rel.holder.t === 'site' ? sim.holy.sites[rel.holder.id] : null;
           rel.holder = { t: 'band', id: band.id }; rel.checked = null;
           note(rel, sim, `Stolen from ${keeper.name} by ${band.name}.`);
-          logRelic(sim, rel, { title: `${rel.name} is stolen`, text: `Thieves out of ${band.name} broke into the keep of ${rel.name} at night and were gone before the watch was raised. ${keeper.name} has put a price on the relic.`, realms: [keeper.id], fields: [['Stolen from', keeper.name], ['Thieves', band.name]], at: where });
+          const sid = logRelic(sim, rel, { title: `${rel.name} is stolen`, text: `Thieves out of ${band.name} broke into the keep of ${rel.name} at night and were gone before the watch was raised. ${keeper.name} has put a price on the relic.`, realms: [keeper.id], fields: [['Stolen from', keeper.name], ['Thieves', band.name]], at: where });
+          if (fromSite) folk.watchAnswers(sim, fromSite, sid);
           continue;
         }
       }
@@ -253,9 +257,11 @@ function relics(sim) {
       if (rng.chance(0.012)) {
         const who = realms.filter((q) => sim.capital(q) && dist(sim.capital(q), rel.holder) < 500).sort((a, b) => dist(sim.capital(a), rel.holder) - dist(sim.capital(b), rel.holder))[0];
         if (who) {
+          const lostAt = { x: rel.holder.x, y: rel.holder.y };
           rel.holder = { t: 'realm', id: who.id }; rel.checked = null; rel.owners++;
           note(rel, sim, `Found again by people of ${who.name}.`);
-          logRelic(sim, rel, { title: `${rel.name} is found again`, text: `Shepherds of ${who.name} dug up a casket with ${rel.name} in it, lost for generations. The priests of ${god.name} came at once.`, realms: [who.id], fields: [['Found by', who.name]] });
+          const fid = logRelic(sim, rel, { title: `${rel.name} is found again`, text: `Shepherds of ${who.name} dug up a casket with ${rel.name} in it, lost for generations. The priests of ${god.name} came at once.`, realms: [who.id], fields: [['Found by', who.name]] });
+          folk.elderFinds(sim, rel, lostAt, fid);
         }
       }
       continue;
@@ -264,7 +270,8 @@ function relics(sim) {
     if (!rel.real && !rel.exposed && keeper && rng.chance(0.01)) {
       rel.exposed = sim.year; note(rel, sim, 'Shown to be a forgery.');
       keeper.legitimacy = Math.max(0, keeper.legitimacy - 6);
-      logRelic(sim, rel, { title: `${rel.name} is shown to be a fake`, text: `A scholar of ${keeper.name} proved that ${rel.name} was made, not given: the tool marks are plain, and the wood was cut within living memory. The faithful are divided between shame and denial.`, realms: [keeper.id], fields: [['Held by', keeper.name]], importance: 3 });
+      const xid = logRelic(sim, rel, { title: `${rel.name} is shown to be a fake`, text: `A scholar of ${keeper.name} proved that ${rel.name} was made, not given: the tool marks are plain, and the wood was cut within living memory. The faithful are divided between shame and denial.`, realms: [keeper.id], fields: [['Held by', keeper.name]], importance: 3 });
+      folk.exposeForger(sim, rel, heldAt(sim, rel), xid);
     }
   }
 }

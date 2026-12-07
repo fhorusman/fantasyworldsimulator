@@ -53,6 +53,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 24 | Demon dynasty and its aftermath | 23 | 1.24 | Done |
 | 25 | Gods and myth: frames, true and false gods, the true myth and each people's version, named ley lines | 24 | 1.25 | Done |
 | 26 | Holy places and relics: sites (nexuses too), pilgrimage, relics with histories, shrine wars, voices | 25 | 1.26 | Done |
+| 27 | Priesthood and orders: the notable tier (named clergy and village roles), keepers, holy orders, forgers | 26 | 1.27 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1399,4 +1400,17 @@ Built in v1.26 (`src/sim/holy.js`, `src/ui/holy.js`; wired in `engine.js`, `caus
 - Measured (`test/holy.mjs`, 4 worlds of 300 years, passes): 32 places, 20 relics (4 fake), 550 pilgrimage records, 22 shrine and 22 relic records, shrine wars 8 of 1015. Balance (5 worlds, 500 years; 1.25 in brackets): wars 355 (390), living realms 26 (29), settlements 424 (432), population 3.85M (4.08M). Speed about 70 ms per year headless, inside the 15% allowance.
 - Checks that pass: `guide` (502 entries), `voice`, `names`, `holy`. Not run: reach, frontiers, rulers, probe3, phone layout.
 - Partly done: "things with histories". Relics have makers, owners, losses, thefts and a card; wonders and hero arms keep their existing records and gain no new card yet.
-- Next: 1.27 events and omens (see the plan doc).
+- Next: 1.27 priesthood and orders, the notable tier (see the revised plan doc; the "events and omens" stage moved to 1.28).
+
+## State after stage 27
+Built in v1.27 (`src/sim/folk.js`, `src/ui/folk.js`; hooks in `holy.js`, `engine.js`). Plan: `claude/chronicle-atlas-plan-gods-and-depth.md` (revised; the omens stage is now 1.28).
+- The notable tier: `sim.folk = { people, heads, orders, tally }`, own stream `folk:<seed>`, own list (not `sim.chars`). People are made only when something needs them (high priest, keeper of a holy place, master of an order, captain of the watch, forger smith, elder), kept once made, and not updated unless they hold a post: age and death are worked out by `stateOf` when read. Cap 2,000 per world. Each has 2-3 traits from `TRAITS`, a home town, deeds with chronicle links.
+- High priests: one per faith over 2,000 followers; succession recorded (importance 1 under 40,000 followers, else 2). A zealous head lifts his pilgrimages (factor 0.88-1.2).
+- Keepers: an oracle, warden or abbot per holy place held by a faithful realm. When the place falls the keeper is killed, flees, serves the new rulers or is taken in chains; a keeper who fled may come home when it is restored.
+- Holy orders: founded by zealous, large faiths at their busiest held holy place, with a master; they make relic theft about three times rarer there; scattered after 25 years without the seat.
+- Stage 26 records now name people: the captain who answers for a theft, the smith who forged an exposed relic, the elder who knew a found relic, the priest who led a great pilgrimage.
+- UI: person and order cards (kinds `folk` and `order`), Priesthood and Holy orders lists in the Gods tab, keeper and maker rows on holy place and relic cards. Voices: three faith families (new head, order sworn, order scattered) and a recall kind `clergy-again`. Dictionary: high priest, holy order, keeper, named people.
+- Measured (`test/folk.mjs`, 4 worlds of 300 years, passes): 515 people, 324 successions, 8 orders (5 still sworn), 3 forgers, 335 clergy records. Balance (5 worlds, 500 years; 1.26 in brackets): wars 372 (355), living realms 24 (26), settlements 429 (424), population 3.98M (3.85M). Speed 74 ms per year headless against 72-75 for 1.26.
+- Checks that pass: `guide` (506 entries), `voice`, `names`, `folk`. Two older voice lines that tripped the glad-word check were reworded. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Open: wonders and hero arms still have no maker or card; clergy are not yet in the chronicle's name links (only on cards and Gods tab); secular roles appear only inside holy events.
+- Next: 1.28 sacred events, divine power, omens, taboos, with named officiants.

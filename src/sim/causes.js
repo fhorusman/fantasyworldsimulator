@@ -4,6 +4,7 @@
 import { claimSet } from './holy.js';
 import { feudBetween } from './ties.js';
 import { cultRuling, FACES } from './cults.js';
+import { shrineHeldBy } from './saints.js';
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { RESOURCES } from '../gen/features.js';
@@ -20,6 +21,7 @@ export const CAUSES = {
   oath: { label: 'Broken oath', just: true, text: 'Unpaid tribute or a vassal that threw off its lord.' },
   reclaim: { label: 'Lost lands', just: true, text: 'Taking back towns the realm held before an enemy captured them. Old losses count for less as the years pass.' },
   kin: { label: 'Kin under foreign rule', just: true, text: 'Freeing towns of the attacker’s own people, or of its faith, ruled by another realm.' },
+  saint: { label: 'Saint’s shrine', just: true, text: 'A faith wants the shrine of its saint back from a realm that does not hold the faith. Pilgrims turned away and bones in strange hands harden the wish.' },
   cultwar: { label: 'Cult-ridden realm', just: true, text: 'A demon cult that has taken a neighbour’s throne and been laid bare. Rulers go to cast it down, and the faithful call it holy.' },
   feud: { label: 'Blood feud', just: true, text: 'A feud between two named families, one in each realm, has left the dead on both sides. The realm of the dead man holds a grievance and a ruler may take it up.' },
   shrine: { label: 'Holy place', just: true, text: 'A faith that holds a place holy wants it back from the realm that keeps it, whatever that realm believes. Pilgrims turned away and a shrine in strange hands harden the wish.' },
@@ -87,6 +89,9 @@ export function warCauses(sim, A, D, { rs, places = (r) => sim.placesOf(r), acti
       break;
     }
   }
+  // a saint's shrine in the hands of a realm of another faith (stage 32)
+  const sh = shrineHeldBy(sim, D, A);
+  if (sh) add(0.2 + Math.min(0.3, sh.c.fame / 300), 'saint', `to win back the shrine of ${sim.folk.people[sh.c.person].name} at ${sh.t.name}, held by ${D.name}`, sh.c.lastEvent ?? null, { aim: sh.t.id });
   // a realm openly held by a demon cult (stage 31)
   const cult = cultRuling(sim, D);
   if (cult) add(0.45 + Math.min(0.3, (sim.year - cult.rule.open) * 0.02), 'cultwar', `to cast down the ${FACES[cult.sin].face} that holds ${D.name}`, cult.history.at(-1) ?? null);

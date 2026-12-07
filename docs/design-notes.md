@@ -529,3 +529,10 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - `realm.cultRule` marks a ruling cult; `cultRuling(sim, D)` returns it only once the rule is open, which is when `causes.js` offers the `cultwar` motive.
 - The voice classifier maps `sub: 'cult'` to six faith families by title words (gathers, joins, exposed or shelters, crushed or scatters, overthrown, else rule). New title wording needs its regex updated.
 \n
+
+## Stage 32: saints and the dead (`src/sim/saints.js`)
+- Candidates are people already in `sim.folk.people`; each death is weighed once (`p._weighed`) so cost stays flat. Dormant people are settled when a saint is made.
+- `c.folk` marks a folk saint (a burned heretic whose followers never founded a faith): venerated, never canonized. `shrineHeldBy` gives `causes.js` the shrine war cause for a held or lost shrine (`c.lost`).
+- Saints are not entries in `sim.holy.relics`: a bones relic there would take part in the theft and fake-exposure rules, which assume a god made the relic.
+- The voice classifier maps `sub: 'saint'` to six faith families by title words (venerated, miracle, named a saint, feast, ascends, else lost). A feast title must contain the years since death, which the `saint-years` recall reads from the field of that name.
+

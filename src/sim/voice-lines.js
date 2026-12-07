@@ -1169,3 +1169,46 @@ faithSet('faith:cult-fall', {
   lo: ['peasant/joy|I did not think I would see it end.', 'elder/grief|It ended. It does not give back the years.', 'child/awe|Everyone is out in the street, and no one is afraid.', 'priest/awe|I opened the temple doors myself.', 'merchant/wry|Now the real work starts, and no one will thank us.'],
   hi: ['noble/cold|Who was loyal, and who was not? That will be asked for years.', 'scribe/plain|The court chronicle for those years is false. I have the true one.', 'bard/hope|I will sing of it, and of the ones who did not live to hear it.', 'soldier/plain|The war is over. The cleaning is not.', 'elder/hope|The stain fades, if we do not feed it.']
 });
+
+// stage 32: the dead, saints and ascension
+faithSet('faith:saint-acclaim', {
+  povs: ['witness'],
+  lead: four([['The people began to pray at a grave.'], ['A tomb that had been ordinary was found hung with ribbons.'], ['Someone left a candle at the tomb, and then so did the next.'], ['The dead one is not being allowed to rest.']], ['The priests had not asked for it.', 'The graveyard keeper stopped counting the offerings.', 'Mothers brought children to touch the stone.', 'It started with one family and it did not stop.']),
+  lo: ['peasant/hope|She was kind to us once. I leave her a coin every feast.', 'elder/grief|I knew the one in the grave. Do not make a god of a neighbour.', 'child/awe|Everyone says the one in the grave can hear us.', 'priest/plain|The people have chosen. We shall see whether the temple agrees.', 'merchant/wry|A saint is good for trade. A bad one is better.'],
+  hi: ['priest/awe|Whatever the temple says, the people have decided.', 'noble/cold|A popular dead one is a power. Watch who tends the tomb.', 'scribe/plain|The prayers at the grave were recorded, with the names of those who led them.', 'bard/hope|I have a verse for the one in the grave, and they want it sung.', 'elder/wry|Half the saints I knew were difficult people, living.']
+});
+faithSet('faith:saint-miracle', {
+  povs: ['witness'],
+  lead: four([['Word of a miracle went out from the tomb.'], ['The sick came to the tomb in carts.'], ['A wonder was told, and the roads filled.'], ['The tomb is said to have answered.']], ['The priests sent men to ask questions.', 'No two people told it the same way.', 'The inn was full by nightfall.', 'It was true enough for those who needed it.']),
+  lo: ['peasant/hope|My mother walked to the tomb and came back lighter.', 'elder/wry|I have heard of three miracles at that tomb. I have seen none.', 'child/awe|The water ran where it had been dry. Everyone saw it.', 'priest/awe|If this is true, then it is the greatest thing in my lifetime.', 'pilgrim/hope|I walked six days. Whatever it was, I felt it.'],
+  hi: ['priest/fear|If it is not true, I will have blessed a lie.', 'noble/cold|A miracle is also a crowd. Post a guard.', 'scribe/plain|I recorded the testimony. It does not agree with itself.', 'merchant/wry|Miracles are the only trade that never has a bad season.', 'pilgrim/awe|I touched the stone. I will say no more.']
+});
+faithSet('faith:saint-canon', {
+  povs: ['witness'],
+  lead: four([['The high priest named a saint.'], ['The bells rang for a name added to the calendar.'], ['The old grave became a shrine.'], ['The faith has a new saint, and the town has a new reason to be proud.']], ['The bones were carried in procession.', 'The ribbons were taken down and gold hung up.', 'The crowd was kept back by soldiers.', 'The name will be read aloud on every feast day now.']),
+  lo: ['priest/awe|I carried the reliquary. My hands shook the whole way.', 'peasant/joy|One of ours, named a saint. I will tell my grandchildren.', 'elder/pride|I knew the family. They would not have believed it.', 'child/awe|They put the bones in gold, and the whole town sang.', 'merchant/wry|The pilgrims are already booking rooms.'],
+  hi: ['priest/pride|The faith has chosen well. The tomb has proved it.', 'noble/cold|A saint in our town is a claim on the offerings. See that the reeve is honest.', 'scribe/plain|The naming was recorded, with the miracles proved and the witnesses sworn.', 'bard/joy|I have a hymn for this day, and the choir has learned it.', 'pilgrim/hope|I have walked to the new shrine. I will walk back.']
+});
+faithSet('faith:saint-feast', {
+  povs: ['witness'],
+  lead: four([['The feast of the saint was kept again.'], ['The bones were carried out, as they have been in every generation.'], ['The whole town stopped work for the day.'], ['The saint’s name was read from the steps of the shrine.']], ['The oldest in the town said it was not what it was.', 'The children walked at the head of the line.', 'Strangers came from three days away.', 'The bells were still ringing at dusk.']),
+  lo: ['elder/hope|I carried the banner when I was a child. I am glad to see it carried again.', 'peasant/joy|The one day a year the whole street eats together.', 'child/awe|They let me carry a candle, and I did not drop it.', 'priest/awe|The feast has not changed in my lifetime, and that is its strength.', 'merchant/wry|A saint who has been dead a long time is still good for trade.'],
+  hi: ['priest/awe|{ago} since the saint died, and still the faith keeps the day.', 'noble/cold|A feast keeps the faithful together. That is its use.', 'scribe/plain|The feast was kept, the offerings counted, the register signed.', 'bard/hope|I sang the old verses, and the crowd knew every word.', 'elder/wry|Every year the saint was a little kinder than the real one.']
+});
+faithSet('faith:saint-ascend', {
+  povs: ['witness'],
+  lead: four([['The saint has been taken up.'], ['The faith declares a patron.'], ['The shrine is no longer only a tomb.'], ['A mortal is named among the powers that watch over the town.']], ['The offerings doubled in a season.', 'The old people wept, and the young ones sang.', 'It is said the lamps lit themselves.', 'The priests say it was only a matter of time.']),
+  lo: ['priest/awe|The one I once buried now watches over us. I cannot find the words.', 'peasant/joy|We have our own protector now. Let the neighbours say what they like.', 'elder/pride|I walked to that tomb as a girl. I always knew.', 'child/awe|Is the saint in the sky now? Can they see me?', 'pilgrim/hope|I have prayed there all my life. Now it is answered.'],
+  hi: ['noble/cold|A patron makes a town harder to take. Remind the neighbours.', 'scribe/plain|The ascension was entered in the book, and the date fixed as a feast.', 'bard/joy|The song of the patron will be sung for a thousand years.', 'priest/awe|The gods have made room. We must be worthy of it.', 'elder/wry|A saint who started as a neighbour. The gods have odd taste.']
+});
+faithSet('faith:saint-lost', {
+  povs: ['witness'],
+  lead: four([['The shrine is dark.'], ['The saint’s name is not said in the town now.'], ['What was holy has been taken or let go.'], ['The tomb is only a tomb again.']], ['No one could say when the last candle was lit.', 'The faithful took what they could carry.', 'The moss will cover the stone in a few years.', 'The old ones still bow when they pass it.']),
+  lo: ['peasant/grief|My mother prayed there every week. Now where do we go?', 'elder/rage|They carried the bones away and left a hole.', 'child/fear|Why is the shrine all broken?', 'priest/shame|I kept the keys. I did not keep the shrine.', 'merchant/fear|The pilgrims have stopped coming. So have the buyers.'],
+  hi: ['priest/grief|The saint is gone from the town, and the town is poorer for it.', 'noble/cold|A lost shrine is a grievance, and grievances are useful.', 'scribe/plain|The shrine was closed, the offerings stopped, the register ended.', 'bard/grief|I sang there once. I will sing of what was lost.', 'elder/wry|Saints, like kings, are forgotten more easily than they are loved.']
+});
+recallSet('recall:saint-years',
+  ['priest/grief|{ago} dead, and still we cannot let go. Is that faith or fear?', 'elder/grief|{ago} since the saint died. I have outlived the memory of the face.', 'peasant/fear|{ago} dead, and the saint is more powerful than the living.', 'scribe/plain|The saint has been dead {ago}. I note the interval.', 'pilgrim/grief|I knelt at the tomb, {ago} after the death. It was still warm.'],
+  ['priest/awe|{ago} since the saint died, and the faith endures.', 'elder/hope|My grandmother knew someone who knew the saint, {ago} ago. That is how a saint lives.', 'noble/cold|{ago} dead, and still the feast fills the square.', 'bard/joy|I sing it as it was sung {ago} ago, and it is as true as ever.', 'merchant/wry|{ago} dead, and still turning a profit.']
+);
+FAMILIES['recall:saint-years'].exclusive = FAMILIES['recall:saint-years'].strict = true;

@@ -58,6 +58,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 29 | Heretics, prophets and faith change: schisms that start in a named person, trials, visions, named missionaries | 28 | 1.29 | Done |
 | 30 | Kin, rivalry, debt, vendetta, marriage and friendship between notables, read by the war and uprising code | 27, 29 | 1.30 | Done |
 | 31 | Demon cults and cult takeover: named leaders and recruits, reasons read from their own lives, a realm taken in secret | 29, 30 | 1.31 | Done |
+| 32 | The dead, saints and ascension: venerated named dead, saints named by their faith, shrines, miracles, jubilee feasts, patrons | 27, 30 | 1.32 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1468,3 +1469,15 @@ Built in v1.31 (`src/sim/cults.js`, `src/ui/cults.js`; hooks in `engine.js`, `ca
 - Checks that pass: `guide` (523 entries), `voice`, `names`, `cults`, `ties`, `creed`, `folk`, `holy`. Fixed on the way: relatives and forgers could be older than their people live (a latent forger bug exposed by new draws on the folk stream). Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
 - Open: only 2 of 143 recruits join for a reason in their own life (feud deaths are few); a ruling cult does not replace the ruler or change laws beyond corruption and stability; heroes and inquisitors do not hunt a leader on their own; outer-god cults are stage 1.34.
 - Next: 1.32 afterlife, saints and ascension.
+
+## State after stage 32
+Built in v1.32 (`src/sim/saints.js`, `src/ui/saints.js`; hooks in `engine.js`, `causes.js`, `voice.js`).
+- `sim.saints = { rng, list, tally, kinds }`, own stream `saints:<seed>`; `sim.cosmos.afterlife` says what the faiths hold becomes of the dead, by the stage 25 frame (rebirth, judgement, halls of the elders, covenant, no one's keeping). It changes only the words.
+- Every 3 years the dead named people are weighed once, 3 to 60 years after death: a burned heretic (folk saint, never named by the faith that burned them unless it later founded one), a founder, a high priest of long service, a keeper or knight killed at a holy place, a blameless feud victim, a good servant of the temple. At most 14 remembered at once.
+- A venerated saint gathers fame, miracles (real only where the faith's god is real; false-god tales are marked "viewer only") and may be named by the faith's living high priest (fame 55, 8 years on, 8% a year). A canonized saint's shrine sends pilgrim offerings to the realm that holds the town and the faith keeps a feast every 25-40 years, counted in years since the death. A rare saint of a true god with 3 miracles and long fame ascends as a patron.
+- If the shrine town passes to a realm of another faith, the bones are carried to a faith town within 400 km or the shrine is desecrated. A held or lost shrine is a just war cause `saint`, "Saint's shrine".
+- UI: saint card (kind `saint`), The dead and the saints list with the afterlife line in the Gods tab, a Saint row on person cards. Voices: six faith families and recall kind `saint-years` (years since a death). Dictionary: saint, shrine and feast, afterlife, ascension, cause.
+- Measured (`test/saints.mjs`, 5 worlds of 500 years, passes): 70 venerated (17 martyrs, 30 high priests, 11 founders, 10 servants, 2 victims), 40 named by their faith, 150 real miracles, 269 feasts, 8 shrines moved and 30 desecrated, 5 ascensions, 0 wars over a shrine. Balance (5 worlds, 500 years): wars 380, realms 30, settlements 436, pop 4.06M. Speed 94.4 to 89.4 ms/yr (noise).
+- Checks that pass: `guide` (528 entries), `voice`, `names`, `saints`, `folk`, `holy`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: no war has yet been fought over a shrine (30 desecrations); high priests are the commonest saints; forgotten saints are rare; a saint's bones are not a relic in `sim.holy.relics` and cannot be stolen.
+- Next: 1.33 prophecies and sacred beasts.

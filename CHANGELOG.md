@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.32 — Stage 32: the dead, saints and ascension
+- New `src/sim/saints.js` (own stream `saints:<seed>`): named people who died memorably (a burned heretic, a founder, a high priest of long service, a keeper killed at a holy place, a blameless feud victim) are venerated, may be named saints by their faith's high priest, gain a shrine that sends offerings, miracles (real only for a true god), feasts counted in years since the death, and rarely an ascension as patron.
+- The world's cosmic frame now says what the faithful hold becomes of the dead. A shrine in the hands of another faith is carried away or desecrated, and a faith may go to war for it (cause "Saint's shrine").
+- UI: saint card, The dead and the saints in the Gods tab, a Saint row on person cards. Voice: six families and a recall of years since a death. Dictionary: four entries and the new cause.
+- Histories shift from 1.31. Balance over 5 worlds of 500 years: wars 380 (was 400); speed unchanged.
+
 ## 1.31 — Stage 31: demon cults and cult takeover
 - New `src/sim/cults.js` (own stream `cults:<seed>`): cults arise where famine, a crushed uprising, plague, taxes or corruption give reason, each under a named hierophant and wearing the face of one sin. Recruits are named people whose reason comes from their own record (grief for a feud death, a disgrace, exile, a broken debt) or from the land.
 - A cult hides, is exposed, and is sheltered or crushed. A large one in a weak realm may take it, rule in secret for 5-15 years, then be laid bare. Neighbours cool towards the realm and may go to war to cast it down (cause "Cult-ridden realm"). It ends by overthrow and the realm keeps a stain.

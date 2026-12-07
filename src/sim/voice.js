@@ -83,7 +83,7 @@ function classify(e) {
     case 'diplomacy': return HOSTILE.has(s) ? { fam: 'hostile', keys: ['hostile'] } : { fam: 'friendly', keys: ['friendly'] };
     case 'trade': return BONDAGE.has(s) ? { fam: 'bondage', keys: ['bondage'] } : { fam: 'market', keys: ['market'] };
     case 'religion': {
-      const t = e.title || '', k = s === 'festival' ? 'festival' : s === 'mission' ? 'mission' : s === 'martyr' ? 'martyr' : s === 'purge' ? 'purge' : /adopts/.test(t) ? 'adopt' : 'schism';
+      const t = e.title || '', k = s === 'festival' ? 'festival' : s === 'mission' ? 'mission' : s === 'martyr' ? 'martyr' : s === 'purge' ? 'purge' : s === 'ascent' ? 'ascent' : /adopts/.test(t) ? 'adopt' : 'schism';
       return { fam: 'faith', keys: [`faith:${k}`] };
     }
     case 'settlement': return s === 'depleted' ? { fam: 'fall', keys: ['fall'] } : { fam: 'settle', keys: ['settle'] };
@@ -491,6 +491,13 @@ function recallStep(sim, e, cls, ids) {
       if (last != null && year - last >= 1 && year - last <= 40 && !found) found = { kind: 'ruler-again', ago: yearsWord(year - last), p: 0.7 };
       R.place.set(k, [...seen, year].slice(-3));
     }
+  }
+  // a schism looks back to the myth the faith was founded on
+  if (cls.fam === 'faith' && cls.keys[0] === 'faith:schism' && !found) {
+    const pf = e.fields?.find((f) => f[0] === 'Parent faith')?.[1];
+    const prel = pf && sim.religions.find((r) => r.name === pf);
+    const age = prel ? year - prel.founded : 0;
+    if (age >= 40) found = { kind: 'founding-myth', ago: yearsWord(age), p: 0.8 };
   }
   if (cls.fam === 'fall' && !found) {
     const r = sim.realms[e.realms?.[0]];

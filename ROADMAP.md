@@ -51,6 +51,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 22 | Seven sins, sovereign movement, sin servants, castle | 21 | 1.22 | Done |
 | 23 | Assassins and redemption | 22 | 1.23 | Done |
 | 24 | Demon dynasty and its aftermath | 23 | 1.24 | Done |
+| 25 | Gods and myth: frames, true and false gods, the true myth and each people's version, named ley lines | 24 | 1.25 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1358,6 +1359,17 @@ Built in v1.24 (`src/sim/dynasty.js`). Design notes in `docs/design-notes.md`.
 - Balance, 5 worlds of 500 years: wars 399, living realms 26, settlements 416, population 3.84M.
 - `test/assassins.mjs` on its default 3 seeds fails "rarely saved" (0 of 27 saved); on seeds 3,4,8,9,10,12 all pass (6 of 46).
 - Open: realms founded by the children may be too common (about 4 wars in 10); their lasting was not measured.
+
+## State after stage 25
+Built in v1.25 (`src/sim/myth.js`, `src/ui/panels.js`, `src/render/overlay.js`). Design: `claude/chronicle-atlas-gods-and-myth.md` and `claude/chronicle-atlas-plan-gods-and-depth.md` (project docs). Notes in `docs/design-notes.md`.
+- `sim.cosmos` = `{ frame, label, motifs, sleeper, cast, chapters, marks, lines, views, falseGods }`. `g.real` (false only when `=== false`), `g.truth`, `g.born`, `g.ascended`. Frame effects on the rules (cycle, duel, succession) are NOT built; the frame is lore and marks so far.
+- Marks are data for later stages: `line` (named ley lines, used on the map), `site`, `holyday`, `taboo`, `grudge`, `prophecy`, and `sleeper` (a rift or nexus for the outer gods of 1.32).
+- Measured (`test/myth.mjs`, 12 worlds for the myth, 4 worlds of 250 years for the runs; all pass): 5 frames seen; false gods per world 0/1/2 = 3/6/3; 130 of 132 versions differ from the true myth; 48 named ley lines; 29 true miracles, no false-god miracle in the runs; 1 false god made true.
+- Balance (5 worlds, 500 years, seeds 1, 2, 7, 42, 99; 1.24.8 in brackets): wars 390 (399), living realms 29 (26), settlements 432 (416), population 4.08M (3.84M). Speed baseline: 191 s for 5 worlds of 500 years in the cloud container, about 76 ms a year headless (browser baseline of about 45 ms a year from 1.24.8 was not re-measured).
+- Checks that pass: `guide` (498 entries), `voice`, `names`, `myth`. Browser: Gods tab toggle works on desktop (no errors but one blocked font request). Not run: reach, frontiers, economy, rulers, probe3, phone layout, the map labels of named ley lines at close zoom.
+- Fixed on the way: `rng.shuffle` shuffles in place, so never shuffle a module-level list; copy it first.
+- Open: frames and the marks have no effect on the rules yet (planned for 1.26 holy sites and 1.27 events); the 1.25 change in miracle and hero-blessing rules shifts histories only where a false god exists.
+- Next: 1.26 holy sites (including nexuses), pilgrimage, divine relics, with "things with histories" (see the plan doc).
 
 ## Voice (v1.24.3): story lines for the chronicle
 Built in `src/sim/voice.js` (engine) and `src/sim/voice-lines.js` (words). Hook: `Sim.log()` calls `voice(sim, e)`, which

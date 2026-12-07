@@ -18,18 +18,41 @@ export function realmsPanel(sim, f) {
     ${fallen.length ? `<details data-keep="fallen"><summary>Fallen realms (${fallen.length})</summary><div class="list">${fallen.map(row).join('')}</div></details>` : ''}`;
 }
 
-export function godsPanel(sim) {
+export function godsPanel(sim, view = 'true') {
   const followers = new Array(sim.religions.length).fill(0);
   for (const s of sim.aliveSettlements()) followers[s.religion] += s.pop;
   const total = followers.reduce((a, b) => a + b, 0) || 1;
   const gods = sim.gods.map((g) => ({ g, faiths: sim.religions.filter((r) => r.god === g.id), sum: sim.religions.reduce((t, r) => t + (r.god === g.id ? followers[r.id] : 0), 0) })).sort((a, b) => b.sum - a.sum);
-  return `<h4>The making of the world</h4><p class="story">${esc(sim.myth.join ? sim.myth.join(' ') : sim.myth)}</p><h4>The gods</h4>${gods.map(({ g, faiths, sum }) => `<article class="god" id="god-${g.id}">
+  return `${mythPanel(sim, view)}<h4>The gods</h4>${gods.map(({ g, faiths, sum }) => `<article class="god" id="god-${g.id}">
     <h3>${esc(g.name)} <small>${esc(g.title)}</small></h3>
-    <p class="sub">${g.female ? 'Goddess' : 'God'} of ${esc(g.domain)} · ${esc(g.nature)} · worshipped by ${short(sum)} (${Math.round((sum / total) * 100)}%)</p>
-    <p>${esc(g.myth)}</p><p><b>Blessing.</b> ${esc(g.blessing)}</p>
+    <p class="sub">${g.female ? 'Goddess' : 'God'} of ${esc(g.domain)} · ${esc(g.nature)}${view === 'true' && g.real === false ? ' · <b>false god</b>' : view === 'true' && g.ascended ? ' · <b>made true</b>' : ''} · worshipped by ${short(sum)} (${Math.round((sum / total) * 100)}%)</p>
+    <p>${esc(g.myth)}</p>${view === 'true' && g.truth ? `<p class="sub"><i>${esc(g.truth)}</i></p>` : ''}<p><b>Blessing.</b> ${esc(g.blessing)}</p>
     ${g.rivals.length ? `<p><b>Rivals.</b> ${g.rivals.map((i) => link('god', i, sim.gods[i].name)).join(', ')}</p>` : ''}
     ${faiths.map((r) => { const realms = sim.aliveRealms().filter((q) => q.religion === r.id); return `<details data-keep="rel${r.id}"><summary>${swatch(r.color)}${esc(r.name)} · ${short(followers[r.id])}</summary><p class="sub">Zeal ${Math.round(r.zeal * 100)} · Tolerance ${Math.round(r.tolerance * 100)} · founded year ${r.founded}${r.parent != null ? ` from the ${esc(sim.religions[r.parent].name)}` : ''}</p><ul class="plain">${(r.tenets || []).slice(0, 2).map((t) => `<li><i>${esc(cap(t))}</i></li>`).join('')}</ul>${realms.length ? `<p><b>State faith of</b> ${realms.map((q) => link('realm', q.id, q.name)).join(', ')}</p>` : '<p class="empty">No realm holds it as its own.</p>'}</details>`; }).join('')}
   </article>`).join('')}`;
+}
+
+// the making of the world: the true telling, or the version of one people (the reader can switch)
+function mythPanel(sim, view) {
+  const c = sim.cosmos;
+  if (!c) return `<h4>The making of the world</h4><p class="story">${esc(sim.myth.join ? sim.myth.join(' ') : sim.myth)}</p>`;
+  const races = Object.keys(c.views);
+  const v = view !== 'true' ? c.views[view] : null;
+  const chips = `<div class="chips" role="group" aria-label="Whose telling">
+    <button type="button" class="chip" data-myth="true" aria-pressed="${!v}">The true myth</button>
+    ${races.map((k) => `<button type="button" class="chip" data-myth="${k}" aria-pressed="${view === k}" style="--c:${RACES[k].color}">${RACES[k].name}</button>`).join('')}</div>`;
+  let body;
+  if (v) {
+    const pat = sim.gods[v.patron];
+    body = `<p class="sub">As the ${esc(RACES[v.race].name)} tell it. Their patron is ${link('god', pat.id, pat.name)}.${v.notes.length ? ` Compared with the true telling, this version ${esc(v.notes.join('; '))}.` : ''}</p>
+      ${v.lines.map((l) => `<p class="story"${l.changed ? ' data-changed="1"' : ''}><b>${esc(l.name)}.</b> ${esc(l.text)}${l.changed ? ' <small>(bent)</small>' : ''}</p>`).join('')}`;
+  } else {
+    body = `<p class="sub"><b>${esc(c.label)}.</b> ${esc(c.about)}</p>
+      ${c.chapters.map((l) => `<p class="story"><b>${esc(l.name)}.</b> ${esc(l.text)}</p>`).join('')}
+      <details data-keep="marks"><summary>What the myth left on the world (${c.marks.length})</summary><ul class="plain">${c.marks.map((m) => `<li>${esc(m.text)}${m.kind === 'holyday' ? ` <i>${esc(cap(m.name))}.</i>` : ''}</li>`).join('')}</ul></details>
+      ${c.falseGods.length ? `<p class="sub">False gods in this world: ${c.falseGods.map((i) => link('god', i, sim.gods[i].name)).join(', ')}. Mortals cannot tell.</p>` : '<p class="sub">Every god in this world is true.</p>'}`;
+  }
+  return `<h4>The making of the world</h4>${chips}${body}`;
 }
 
 export function censusPanel(sim) {

@@ -189,11 +189,17 @@ export function faith(sim) {
         cat: 'legend', sub: 'miracle', title: `Miracle of ${god.name} at ${at.name}`,
         text: `In the depth of its trouble, ${kinds[god.domain]}. The faithful of ${at.name} credit ${god.name} ${god.title}, and ${realm.name} takes heart.`,
         settlements: [at.id], realms: [realm.id], importance: 3, causes: [suffering.event],
-        fields: [['God', `${god.name} ${god.title}`], ['Faith', rel.name], ['Effect', 'Unrest calmed, stability and legitimacy restored']],
+        fields: [['God', `${god.name} ${god.title}`], ['Faith', rel.name], ['Effect', god.real === false ? 'Hope only: a little calm (no god answered)' : 'Unrest calmed, stability and legitimacy restored']],
       });
-      for (const s of places) { s.unrest *= 0.4; s.stores = Math.max(s.stores, 0.5); }
-      realm.stability = Math.min(100, realm.stability + 18);
-      realm.legitimacy = Math.min(100, realm.legitimacy + 10);
+      if (god.real === false) { // no god answered: the people took heart, and that is all
+        for (const s of places) s.unrest *= 0.8;
+        realm.stability = Math.min(100, realm.stability + 5);
+        realm.legitimacy = Math.min(100, realm.legitimacy + 2);
+      } else {
+        for (const s of places) { s.unrest *= 0.4; s.stores = Math.max(s.stores, 0.5); }
+        realm.stability = Math.min(100, realm.stability + 18);
+        realm.legitimacy = Math.min(100, realm.legitimacy + 10);
+      }
       rel.miracles++;
       sim.remember(realm, 'miracle', id);
     }

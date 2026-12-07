@@ -486,3 +486,7 @@ Faith kinds are `faith:<festival|mission|martyr|schism|adopt|purge|miracle>`; `{
 
 ### Plain switch and people's memory (v1.24.8)
 The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `plain` when the switch is on). New memory kinds in voice.js `recallStep()`: `hero-return`, `crown-shaken`, `ruler-again`. Next ideas: memory for gods and creeds, a voice for the census and trade panels.
+
+
+### The making of the world (v1.25)
+`initMyth(sim)` runs right after `initFaith`, with `new RNG('myth:'+seed)`; `year(sim)` runs after `religion.faith` and may make a false god true (needs more than 12% of the world's followers for 100 years, then 3% a year, after year 150). Nothing in it touches `sim.rng`; `test/myth.mjs` counts the draws. Chapters are templates in `MOTIFS` by motif and slot, filled with gods cast by role (`ROLES`: deep, maker, breath, light, end, strife, heart). A people's version re-fills the same template with gods swapped (credit, blame) or replaces the chapter text (omit, kin, ending). To add a motif: add a block to `MOTIFS` (five slots) and list it in the frames that may use it. To add a bend: add it to `BENDS` and handle it in the version loop. False gods are `g.real === false`; always test with `=== false`, since older code and test worlds have no `real` field.

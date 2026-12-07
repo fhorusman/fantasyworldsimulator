@@ -1,5 +1,12 @@
 # Chronicle Atlas: version history
 
+## 1.30 — Stage 30: kin, rivalry, feuds, marriage and debt
+- New `src/sim/ties.js` (own stream `ties:<seed>`): named people now have kin and ties. About a third of new notables gain a relative of the same house; unrelated adults of different houses marry, and a match across a border warms both realms.
+- Rivalries (including a priest passed over for the high priest's staff) end in brawls, duels, denunciations, reconciliation or a blood feud. Feuds kill kin, raise unrest in both towns, pass to kin or house-mates and end in peace. A killing across realms leaves a grievance the war code reads, and a feud is a new war cause, "Blood feud".
+- Exiles may be sheltered across the border; the debt is repaid (friendship) or broken (rivalry). A denounced notable is disgraced, which can feed a heresy.
+- UI: Kin and Ties rows on person cards, Blood feuds and Recent marriages in the Gods tab. Voice: six families. Dictionary: six entries and the new cause.
+- Histories shift from 1.29. Balance over 5 worlds of 500 years: wars 388 (was 380); speed about 7% slower.
+
 ## 1.29 — Stage 29: heretics, prophets and faith change
 - New `src/sim/creed.js` (own stream `creed:<seed>`): a schism now starts in a named person. Preachers arise from corruption, famine, sickness and unrest, or from a priest driven from the altar or a keeper who fled. Each teaches purity, mercy, authority or a vision.
 - The realm tries the preacher (tolerates, makes them recant, exiles or burns them). A burning draws followers. Enough followers in enough towns found a new faith.

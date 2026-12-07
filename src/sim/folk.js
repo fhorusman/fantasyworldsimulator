@@ -8,6 +8,7 @@ import { RACES } from './defs.js';
 import { TRAITS } from './traits.js';
 import { earlyDeath } from './realms.js';
 import { claimSet } from './holy.js';
+import * as ties from './ties.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const CAP = 2000;
@@ -38,7 +39,7 @@ export function stateOf(sim, p) {
   return { alive: true, age };
 }
 
-export function person(sim, { town, role, faith = null, age = null, born = null, bias = null }) {
+export function person(sim, { town, role, faith = null, age = null, born = null, bias = null, house = null }) {
   const F = sim.folk;
   if (!town || F.people.length >= CAP) return null;
   const { rng, namer } = F;
@@ -53,7 +54,7 @@ export function person(sim, { town, role, faith = null, age = null, born = null,
   if (bias) traits.push(rng.pick(bias.filter((k) => TRAITS[k])));
   while (traits.length < (rng.chance(0.4) ? 3 : 2)) { const t = rng.pick(CLERGY); if (!traits.includes(t)) traits.push(t); }
   const p = {
-    id: F.people.length, name: namer.personal(race, female), house: namer.house(race), race, female, born: b, deathAge, alive: true, died: null, cause: null,
+    id: F.people.length, name: namer.personal(race, female), house: house || namer.house(race), race, female, born: b, deathAge, alive: true, died: null, cause: null,
     town: town.id, faith: faith ?? town.religion ?? null, role, traits, deeds: [], history: [], since: sim.year, fate: null,
   };
   F.people.push(p); F.tally.made++;
@@ -157,6 +158,7 @@ function heads(sim) {
     rel.lastSucc = sim.year;
     deed(sim, h, `Died after ${sim.year - h.since} years as ${titleOf(h)} of ${rel.name}.`, id);
     deed(sim, n, `Chosen ${titleOf(n)} of ${rel.name}.`, id);
+    if (sim.ties) ties.rivalAfterSuccession(sim, n, rel);
   }
 }
 

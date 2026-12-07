@@ -56,6 +56,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 27 | Priesthood and orders: the notable tier (named clergy and village roles), keepers, holy orders, forgers | 26 | 1.27 | Done |
 | 28 | Sacred events: great rites with named priests, divine power, omens, taboos | 27 | 1.28 | Done |
 | 29 | Heretics, prophets and faith change: schisms that start in a named person, trials, visions, named missionaries | 28 | 1.29 | Done |
+| 30 | Kin, rivalry, debt, vendetta, marriage and friendship between notables, read by the war and uprising code | 27, 29 | 1.30 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1441,3 +1442,16 @@ Built in v1.29 (`src/sim/creed.js`, `src/ui/creed.js`; hooks in `religion.js`; `
 - Checks that pass: `guide` (512 entries), `voice`, `names`, `creed`. Not run: reach, frontiers, rulers, probe3, phone layout.
 - Open: a heretic's creed is a record, not a belief held by many named people; converts of a heresy are a count, not persons. Prophets are only vision preachers (the dedicated prophecy stage is 1.33). Heresies do not yet start wars (no cause link).
 - Next: 1.30 kin, rivalry, debt, vendetta, marriage and friendship between notables.
+
+## State after stage 30
+Built in v1.30 (`src/sim/ties.js`, `src/ui/ties.js`; hooks in `engine.js`, `folk.js` (`person` takes `house`; a new high priest may gain a rival) and `causes.js`).
+- `sim.ties = { rng, list, seen, tally }`, own stream `ties:<seed>`. A tie is a record `{kind: marriage|rivalry|vendetta|friend|debt, a, b, since, state, history}` between two notables. People gain `kin` (parent, child, sibling, cousin, spouse; links are mutual) and `ties`.
+- Kin: about a third of new notables get a named relative of the same house. Marriages join unrelated adults of different houses; across a border they warm the two realms (+6 opinion each way).
+- Rivalries start between same-faith notables (often across realms) or when a priest is passed over for the high priest's staff. Each year one may fade, end in a brawl, a duel, a denunciation (`disgraced`, which `creed.embitter` reads), an honour killing that opens a blood feud, or a reconciliation (a friendship).
+- Blood feuds (cap 6 active): killings of the rival's kin, unrest +4 in both towns, +0.4 a year while it burns, passed on to kin or a house-mate when a principal dies, ended by peace. A killing across realms gives the dead man's realm a grievance of 24 (`insult`) against the killers' realm, and a feud is a war motive (cause `feud`, "Blood feud").
+- Shelter and debt: an exiled notable may be sheltered across the border; after 5-20 years the debt is repaid (friendship, +4 opinion) or broken (rivalry).
+- UI: Kin and Ties rows on person cards (kind `folk`), Blood feuds and Recent marriages in the Gods tab. Voices: six faith families (wedding, duel, killing, peace, shelter, broken faith). Dictionary: kin and house, wedding, rivalry, blood feud, shelter and debt, friendship, cause Blood feud.
+- Measured (`test/ties.mjs`, 5 worlds of 500 years, passes): 878 relatives, 161 marriages, 246 rivalries (19 duels, 31 denounced, 40 peaces), 148 feud killings (39 across realms, 9 inherited), 52 shelters (21 repaid, 11 broken), 2 wars traced to a tie. Balance (5 worlds, 500 years): wars 388, realms 28, settlements 446, pop 3.97M. Speed about 7% slower than 1.29 (66.5 to 71.0 ms/yr, noisy).
+- Checks that pass: `guide` (519 entries), `voice`, `names`, `ties`, `balance`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: only 2 wars across 5 worlds trace to a feud (the 1.35 target of 5 includes revolts and schisms, not yet counted); feuds seldom cross realms (39 of 148 killings); a feud does not yet raise a revolt directly beyond town unrest.
+- Next: 1.31 per the revised plan.

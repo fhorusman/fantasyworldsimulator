@@ -2,6 +2,7 @@
 import { esc, num, link, rows, img, swatch } from './html.js';
 import { stateOf, titleOf, fullName, traitText } from '../sim/folk.js';
 import { RACES } from '../sim/defs.js';
+import { tiesRows } from './ties.js';
 
 const head = (icon, title, sub) => `<header class="card-head">${icon}<div><h3>${esc(title)}</h3><p>${sub}</p></div></header>`;
 export const personLink = (sim, id) => { const p = sim.folk?.people[id]; return p ? link('folk', p.id, `${titleOf(p)} ${fullName(p)}`) : ''; };
@@ -16,6 +17,7 @@ export function folkCard(sim, p, historyHtml) {
       ['Born', `Year ${p.born}`], [s.alive ? 'Age' : 'Died', s.alive ? num(s.age) : `Year ${s.died}, aged ${num(s.age)}${s.cause ? `, of ${esc(s.cause)}` : ''}`],
       ['Character', esc(traitText(p))], ['Creed', p.creed != null && sim.creed ? link('creed', p.creed, `Preacher of ${sim.creed.list[p.creed].kind}`) : ''], ['Order', order ? esc(order.name) : ''], ['Since', `Year ${p.since}`], ['Fate', esc(where)],
       ['Made', p.made != null ? link('relic', p.made, sim.holy.relics[p.made].name) : ''],
+      ...tiesRows(sim, p),
     ])
     + (p.deeds.length ? `<h4>Deeds</h4><ul class="plain">${p.deeds.map((d) => `<li><b>Year ${d.year}.</b> ${esc(d.text)}</li>`).join('')}</ul>` : '') + (historyHtml || '');
 }

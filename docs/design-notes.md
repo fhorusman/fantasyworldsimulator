@@ -514,3 +514,10 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - A heresy record has a person, never a bare die roll. Founding a faith swaps `sim.rng` for the creed stream around `makeReligion` and restores it in `finally`, so the history stream is untouched.
 - Old schisms and conversions are given people after the fact (`founderOf`, `missionary`); the voice recall for a split reads `rel.lastSchism`, which must be set after `sim.log` (the voice runs inside the log call).
 - `trade.js` already uses `sub: 'heresy'` for guilds under `cat: 'trade'`; religion records use the same sub under `cat: 'religion'`, so filter by both.
+
+## Stage 30: ties between notables (`src/sim/ties.js`)
+- Ties are records between folk people, never a second kind of person. `person()` takes a `house` so relatives share a family name; kin links are always written in both directions.
+- The ties feed existing readers instead of new ones: `grievance(..., 'insult', event)` for the war code, `unrest` on the two towns for uprisings, `disgraced` for `creed.embitter`, `addOpinion` for marriages and repaid debts. `causes.js` imports `feudBetween` and adds a `feud` motive for an active feud with a killing in the last 40 years.
+- Feuds must keep a living relative on each side (`ensureKin`), else the victim is the principal and the feud dies in a year; a first version had cross-realm feuds ending after one killing.
+- The voice classifier maps `sub: 'tie'` to six faith families by title words (weds, duel, killed in a blood feud, reconciled or peace, shelters, else broken faith). A new title wording needs its regex updated.
+

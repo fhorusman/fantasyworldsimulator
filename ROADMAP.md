@@ -54,6 +54,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 25 | Gods and myth: frames, true and false gods, the true myth and each people's version, named ley lines | 24 | 1.25 | Done |
 | 26 | Holy places and relics: sites (nexuses too), pilgrimage, relics with histories, shrine wars, voices | 25 | 1.26 | Done |
 | 27 | Priesthood and orders: the notable tier (named clergy and village roles), keepers, holy orders, forgers | 26 | 1.27 | Done |
+| 28 | Sacred events: great rites with named priests, divine power, omens, taboos | 27 | 1.28 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1414,3 +1415,16 @@ Built in v1.27 (`src/sim/folk.js`, `src/ui/folk.js`; hooks in `holy.js`, `engine
 - Checks that pass: `guide` (506 entries), `voice`, `names`, `folk`. Two older voice lines that tripped the glad-word check were reworded. Not run: reach, frontiers, rulers, probe3, phone layout.
 - Open: wonders and hero arms still have no maker or card; clergy are not yet in the chronicle's name links (only on cards and Gods tab); secular roles appear only inside holy events.
 - Next: 1.28 sacred events, divine power, omens, taboos, with named officiants.
+
+## State after stage 28
+Built in v1.28 (`src/sim/rites.js`, `src/ui/rites.js`; `folk.js` gained `officiantOf`). Plan: the revised plan doc.
+- `sim.rites = { gods, faith, omens, tally }`, own stream `rites:<seed>`. Every god has one signature rite by domain (15 in `RITES`: name, act, good and ill outcomes, taboo, gains) and a season. Each faith over 2,000 followers holds its great rite every 10-30 years at the realm of its high priest (postponed during a war, except for war gods).
+- Every rite is led by a named priest (`folk.officiantOf`, role `priest`). The cost comes from the treasury; greedy or thrifty rulers skimp half the time, which weakens the rite and raises the chance of an ill outcome. Divine power: a true god answers fully, a false one at half strength; a holy place of the god within 250 km of the capital adds 40%; pious priests add 10% each.
+- Outcomes: blessed (record, gains by domain: legitimacy, stability, calm, stores, gold), ordinary (small gains, no record), ill (legitimacy -2, stability -3, an omen, and the priest may be driven out or stoned).
+- Omens foretell a war, a change of crown, a lean year or a sickness within 15 years; they are judged against what really happened (not causes). Settled as true or false with a record each.
+- Taboos: each god's rite has one; a greedy, proud or ambitious ruler sometimes breaks it (legitimacy -5, stability -3) and the priest speaks against it.
+- UI: rite and omen cards (kinds `rite`, `omen`), Great rites and Omens lists in the Gods tab. Voices: five faith families (rite, omen, omen true, omen false, taboo), recall kinds `omen-proved` and `omen-empty`. Dictionary: great rite, omen, taboo.
+- Measured (`test/rites.mjs`, 4 worlds of 300 years, passes): 475 rites held (239 blessed, 93 ill, 114 skimped), 24 omens true and 67 false (26% hit), 49 taboos broken. Balance (5 worlds, 500 years; 1.27 in brackets): wars 342 (372), living realms 28 (24), settlements 422 (429), population 3.91M (3.98M). Speed unchanged within noise (68-76 ms per year headless).
+- Checks that pass: `guide` (509 entries), `voice`, `names`, `rites`. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Open: ley effects on mages and battle are not built (planned here, moved to a later stage); the world's holy day and taboo marks from 1.25 are not used by the rites; rites bless only the realm of the high priest, not other faithful realms.
+- Next: 1.29 heretics, prophets, faith change (a notable's creed can differ from the realm's).

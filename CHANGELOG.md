@@ -1,5 +1,13 @@
 # Chronicle Atlas: version history
 
+## 1.28 — Stage 28: great rites, omens and taboos
+- New `src/sim/rites.js` (own stream `rites:<seed>`): each god has a signature rite by domain with its own season and taboo. Each faith holds a great rite every 10-30 years at the realm of its high priest, led by a named priest.
+- Divine power: a true god answers fully, a false one at half strength; a holy place nearby helps; a ruler who skimps on the cost weakens the rite. Blessed rites lift legitimacy, stability, calm, stores or gold by domain.
+- Ill rites leave omens (war, a new crown, a lean year, a sickness within 15 years), settled later as true or false, with a record each. The priest may be driven out or stoned.
+- Rulers sometimes break the taboo of the rite; the priest speaks against it.
+- UI: rite and omen cards, lists in the Gods tab. Voice: five faith families and two memory kinds. Dictionary: great rite, omen, taboo. New ledger lines: "Rites and feasts" and "Rite offerings".
+- Histories shift a little from 1.27: wars 342 (was 372) over 5 worlds of 500 years.
+
 ## 1.27 — Stage 27: the priesthood and named people
 - New `src/sim/folk.js` (own stream `folk:<seed>`): named people made only when needed and kept on cards; dormant unless they hold a post.
 - High priests of every faith with a few thousand followers, with recorded successions; a zealous head swells pilgrimages.

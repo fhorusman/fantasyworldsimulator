@@ -1,6 +1,7 @@
 // The standing panels for realms, gods and census.
 import { holyPanel } from './holy.js';
 import { folkPanel } from './folk.js';
+import { ritesPanel } from './rites.js';
 import { CATS, RACES } from '../sim/defs.js';
 import { soldiersOf } from '../sim/war.js';
 import { esc, num, short, cap, img, link, swatch } from './html.js';
@@ -25,7 +26,7 @@ export function godsPanel(sim, view = 'true') {
   for (const s of sim.aliveSettlements()) followers[s.religion] += s.pop;
   const total = followers.reduce((a, b) => a + b, 0) || 1;
   const gods = sim.gods.map((g) => ({ g, faiths: sim.religions.filter((r) => r.god === g.id), sum: sim.religions.reduce((t, r) => t + (r.god === g.id ? followers[r.id] : 0), 0) })).sort((a, b) => b.sum - a.sum);
-  return `${mythPanel(sim, view)}${holyPanel(sim, view)}${folkPanel(sim)}<h4>The gods</h4>${gods.map(({ g, faiths, sum }) => `<article class="god" id="god-${g.id}">
+  return `${mythPanel(sim, view)}${holyPanel(sim, view)}${folkPanel(sim)}${ritesPanel(sim)}<h4>The gods</h4>${gods.map(({ g, faiths, sum }) => `<article class="god" id="god-${g.id}">
     <h3>${esc(g.name)} <small>${esc(g.title)}</small></h3>
     <p class="sub">${g.female ? 'Goddess' : 'God'} of ${esc(g.domain)} · ${esc(g.nature)}${view === 'true' && g.real === false ? ' · <b>false god</b>' : view === 'true' && g.ascended ? ' · <b>made true</b>' : ''} · worshipped by ${short(sum)} (${Math.round((sum / total) * 100)}%)</p>
     <p>${esc(g.myth)}</p>${view === 'true' && g.truth ? `<p class="sub"><i>${esc(g.truth)}</i></p>` : ''}<p><b>Blessing.</b> ${esc(g.blessing)}</p>

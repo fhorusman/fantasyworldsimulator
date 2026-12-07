@@ -503,3 +503,9 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - `stateOf` computes age and death without storing; posts (`heads`, site keepers, order masters) call `settle` to record it.
 - Sentences are added to an existing record with `addToEvent`, which must edit `plain` and `text` together (the voice wraps the plain text; `test/voice.mjs` checks this).
 - Effects are small: `priestFactor` (0.88-1.2) on pilgrim numbers, `guardFactor` (0.35) on theft chance. Neither changes how many random numbers holy.js draws.
+
+## Stage 28: rites, omens, taboos (`src/sim/rites.js`)
+- One rite per god by domain, held per faith (not per realm) at the realm of the high priest's town, so the record count stays near 1 in 40 of all events.
+- Omens are graded, not causal: `OMENS[kind].test` looks at war starts, ruler count, famine and plague memory after the omen's year. Hit rate is about one in four; do not tune it up by making omens causal.
+- Voice recall for an opening omen reads the faith's last settled omen (`omen-proved` or `omen-empty`).
+- Priests are made through `folk.officiantOf` (role `priest`); a disgraced one is replaced at the next rite.

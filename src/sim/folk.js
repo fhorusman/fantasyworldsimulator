@@ -15,7 +15,7 @@ const CAP = 2000;
 export const TITLES = {
   head: ['High Priest', 'High Priestess'], abbot: ['Abbot', 'Abbess'], oracle: ['Oracle', 'Oracle'], warden: ['Warden', 'Warden'],
   master: ['Master of the Order', 'Mistress of the Order'], knight: ['Holy Knight', 'Holy Knight'],
-  elder: ['Elder', 'Elder'], captain: ['Captain of the watch', 'Captain of the watch'], smith: ['Smith', 'Smith'], reeve: ['Reeve', 'Reeve'],
+  priest: ['Priest', 'Priestess'], elder: ['Elder', 'Elder'], captain: ['Captain of the watch', 'Captain of the watch'], smith: ['Smith', 'Smith'], reeve: ['Reeve', 'Reeve'],
 };
 const CLERGY = ['wise', 'just', 'charismatic', 'merciful', 'patient', 'generous', 'pious', 'diligent', 'shrewd', 'cunning', 'ambitious', 'proud', 'stubborn', 'bigot', 'greedy', 'cruel', 'idealist', 'cautious'].filter((k) => TRAITS[k]);
 const ZEALOUS = new Set(['pious', 'charismatic', 'idealist', 'bigot']), COOL = new Set(['cautious', 'greedy', 'shrewd']);
@@ -24,7 +24,7 @@ const ORDER_NAMES = ['Knights', 'Brothers', 'Wardens', 'Hand', 'Lances', 'Keeper
 
 export function initFolk(sim) {
   const rng = new RNG(`folk:${sim.world.seed}`);
-  sim.folk = { rng, namer: new Namer(rng), people: [], heads: {}, orders: [], tally: { made: 0, deaths: 0, successions: 0 }, started: false };
+  sim.folk = { rng, namer: new Namer(rng), people: [], heads: {}, officiants: {}, orders: [], tally: { made: 0, deaths: 0, successions: 0 }, started: false };
 }
 
 // ---- people --------------------------------------------------------------------------------------------------
@@ -289,3 +289,15 @@ export function exposeForger(sim, rel, where, id) {
   deed(sim, f.smith, `Made ${rel.name}, which was sold as a gift of the god and shown to be a forgery ${f.ago} years later.`, id);
   addToEvent(sim, id, line);
 }
+
+// the priest who leads a realm's rites: made when first needed, replaced when he dies or is driven out
+export function officiantOf(sim, realm) {
+  const F = sim.folk;
+  let p = F.officiants[realm.id] != null ? F.people[F.officiants[realm.id]] : null;
+  if (p && settle(sim, p) && !p.disgraced) return p;
+  const town = sim.capital(realm) || sim.placesOf(realm)[0];
+  const n = town ? person(sim, { town, role: 'priest', faith: realm.religion }) : null;
+  if (n) F.officiants[realm.id] = n.id;
+  return n;
+}
+export const killPerson = (sim, p, cause) => die(sim, p, cause);

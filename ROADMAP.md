@@ -60,6 +60,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 31 | Demon cults and cult takeover: named leaders and recruits, reasons read from their own lives, a realm taken in secret | 29, 30 | 1.31 | Done |
 | 32 | The dead, saints and ascension: venerated named dead, saints named by their faith, shrines, miracles, jubilee feasts, patrons | 27, 30 | 1.32 | Done |
 | 33 | Prophecies and sacred beasts: named prophets and doubters, judged against what happened; beasts a faith holds sacred | 29, 31 | 1.33 | Done |
+| 34 | Outer gods and world ages: signs, seers, whisperer cults with costs, sealing and the stars-align calamity; ages recalled by the one before | all prior | 1.34 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1493,3 +1494,9 @@ Built in v1.33 (`src/sim/prophecy.js`, `src/ui/prophecy.js`; hooks in `engine.js
 - Checks that pass: `guide` (530 entries), `voice`, `names`, `prophecy`, `saints`, `folk`, `creed`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
 - Open: wars fell from 380 to 348 (within the usual band, not explained); sacred beasts are mostly slain (hunters of other faiths and heroes); beast prophecies are rare (7); a prophecy cannot yet name a child or hero; prophets do not yet found a cult or heresy on their own.
 - Next: 1.34 outer gods and world ages.
+
+## State after stage 34
+- `src/sim/outer.js` (streams `outer:<seed>`, `ages:<seed>`): 0-2 outer gods per world (none in 2 of 5 test worlds), signs, named seers, whisperer cults (madness, blight, new krakens), sealing or delaying, and the rare stars-align calamity (0 in 5 worlds of 500 years; seen in 300-year runs of seeds 2 and 42 before tuning).
+- World ages in `sim.ages`: a turn on a sovereign's rise or fall, a calamity, or a long span; each turn event recalls the length and wars of the age before.
+- Balance 5x500: wars 378, realms 23, settlements 419, pop 3.93M. Speed 73.1 to 80.7 ms/yr (+10%).
+- Open: the calamity path is rarely reached at default odds; feud-led wars and saint wars still few; stage 35 is the final balance review.

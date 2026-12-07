@@ -1,4 +1,5 @@
 // Named people of the faiths (stage 27): person and order cards, and the lists in the Gods tab.
+import { outerName } from './outer.js';
 import { esc, num, link, rows, img, swatch } from './html.js';
 import { stateOf, titleOf, fullName, traitText } from '../sim/folk.js';
 import { RACES } from '../sim/defs.js';
@@ -18,7 +19,7 @@ export function folkCard(sim, p, historyHtml) {
     + rows([
       ['People', esc(RACES[p.race].one)], ['Home', town ? link('settlement', town.id, town.name) : ''],
       ['Born', `Year ${p.born}`], [s.alive ? 'Age' : 'Died', s.alive ? num(s.age) : `Year ${s.died}, aged ${num(s.age)}${s.cause ? `, of ${esc(s.cause)}` : ''}`],
-      ['Character', esc(traitText(p))], ['Creed', p.creed != null && sim.creed ? link('creed', p.creed, `Preacher of ${sim.creed.list[p.creed].kind}`) : ''], ['Prophecy', p.prophet != null && sim.prophecy ? link('prophecy', p.prophet, prophecyName(sim, sim.prophecy.list[p.prophet])) : ''], ['Doubts', p.doubts != null && sim.prophecy ? link('prophecy', p.doubts, prophecyName(sim, sim.prophecy.list[p.doubts])) : ''], ['Saint', p.saint != null && sim.saints ? link('saint', p.saint, `Venerated as ${saintName(sim, sim.saints.list[p.saint])}`) : ''], ['Cult', p.cult != null && sim.cults ? link('cult', p.cult, cultName(sim, sim.cults.list[p.cult])) : ''], ['Order', order ? esc(order.name) : ''], ['Since', `Year ${p.since}`], ['Fate', esc(where)],
+      ['Character', esc(traitText(p))], ['Creed', p.creed != null && sim.creed ? link('creed', p.creed, `Preacher of ${sim.creed.list[p.creed].kind}`) : ''], ['Prophecy', p.prophet != null && sim.prophecy ? link('prophecy', p.prophet, prophecyName(sim, sim.prophecy.list[p.prophet])) : ''], ['Doubts', p.doubts != null && sim.prophecy ? link('prophecy', p.doubts, prophecyName(sim, sim.prophecy.list[p.doubts])) : ''], ['Saint', p.saint != null && sim.saints ? link('saint', p.saint, `Venerated as ${saintName(sim, sim.saints.list[p.saint])}`) : ''], ['Cult', p.cult != null && sim.cults ? link('cult', p.cult, cultName(sim, sim.cults.list[p.cult])) : ''], ['Outer god', (p.sees ?? p.outer) != null && sim.outer?.gods[p.sees ?? p.outer] ? link('outer', p.sees ?? p.outer, outerName(sim.outer.gods[p.sees ?? p.outer])) : ''], ['Order', order ? esc(order.name) : ''], ['Since', `Year ${p.since}`], ['Fate', esc(where)],
       ['Made', p.made != null ? link('relic', p.made, sim.holy.relics[p.made].name) : ''],
       ...tiesRows(sim, p),
     ])

@@ -34,6 +34,7 @@ import { creedCard } from './creed.js';
 import { cultCard } from './cults.js';
 import { saintCard } from './saints.js';
 import { prophecyCard } from './prophecy.js';
+import { outerCard, ageCard } from './outer.js';
 
 const about = (e) => ({ year: e.year, realms: e.realms });
 export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
@@ -270,6 +271,8 @@ export function inspect(sim, item, { pins } = {}) {
         + history(sim, [a.event, a.lostEvent, a.endEvent].filter((v) => v != null), '');
     }
     case 'holy': { const h = sim.holy?.sites[item.id]; return h ? holyCard(sim, h, history(sim, h.history, `holy:${h.id}`)) : ''; }
+    case 'outer': { const g = sim.outer?.gods[item.id]; return g ? outerCard(sim, g, history(sim, g.history, `outer:${g.id}`)) : ''; }
+    case 'age': { const a = sim.ages?.list[item.id]; return a ? ageCard(sim, a, history(sim, a.history, `age:${a.id}`)) : ''; }
     case 'prophecy': { const x = sim.prophecy?.list[item.id]; return x ? prophecyCard(sim, x, history(sim, x.history, `prophecy:${x.id}`)) : ''; }
     case 'saint': { const c = sim.saints?.list[item.id]; return c ? saintCard(sim, c, history(sim, c.history, `saint:${c.id}`)) : ''; }
     case 'cult': { const c = sim.cults?.list[item.id]; return c ? cultCard(sim, c, history(sim, c.history, `cult:${c.id}`)) : ''; }
@@ -330,6 +333,8 @@ export function locate(sim, item) {
     case 'band': return at(sim.bands[item.id], 300);
     case 'holy': return at(sim.holy.sites[item.id], 260);
     case 'rite': return null;
+    case 'outer': return at(sim.outer.gods[item.id], 260);
+    case 'age': { const a = sim.ages.list[item.id]; const e = sim.events[a.event]; return e && e.x != null ? at(e, 200) : null; }
     case 'prophecy': return at(sim.settlements[sim.prophecy.list[item.id].town], 260);
     case 'saint': return at(sim.settlements[sim.saints.list[item.id].town], 260);
     case 'cult': return at(sim.settlements[sim.cults.list[item.id].seat], 260);

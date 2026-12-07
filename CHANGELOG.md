@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.34 — Stage 34: outer gods and world ages
+- New `src/sim/outer.js` (own streams `outer:<seed>`, `ages:<seed>`): 0 to 2 outer gods outside the pantheon with no blessing and no side. They send signs (a falling star, a drowned tower, a shared nightmare); named seers read them; a separate cult of whisperers pays for forbidden words in madness, blight and new sea horrors. Seers may delay or seal a god, and a failed closing costs the seer. When stir reaches 100 the stars align for 12 to 20 years: nearby realms lose stability and gain corruption. It cannot be slain.
+- The world is divided into ages, closed by a sovereign's rise or fall, a calamity or a long span; each new age's record recalls the one before.
+- UI: outer god card, age card, Outer gods and The ages in the Gods tab, a Seer title and an Outer god row on person cards. Voice: seven families and a recall kind. Dictionary: four entries.
+- Histories shift from 1.33. Balance over 5 worlds of 500 years: wars 378 (was 348); speed +10%.
+
 ## 1.33 — Stage 33: prophecies and sacred beasts
 - New `src/sim/prophecy.js` (own stream `prophecy:<seed>`): named prophets foretell a ruler's fall, a realm's ruin, a long peace or the fate of a sacred beast, with a date and a named doubter. They are judged against what happened; a true god leans on the world once and a false god never does. Failed prophets may be disgraced; a ruler may kill a prophet who names the crown; a true prophet may be made a saint.
 - A faith may hold a great beast sacred: its realms will not hunt it, a warden keeps the rite, and its slaying by another faith leaves a grievance.

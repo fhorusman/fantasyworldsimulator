@@ -1259,3 +1259,52 @@ recallSet('recall:prophecy-false',
   ['priest/awe|{ago} ago a prophecy failed. This time we shall wait and see.', 'noble/cold|The last prophecy failed {ago} ago. Treat this one with care.', 'bard/wry|They were wrong {ago} ago. The crowd has forgotten. I have not.', 'elder/wry|A prophet who was wrong {ago} ago can be right now. I have seen it.', 'merchant/wry|Last time, {ago} ago, I lost money. This time I will wait.']
 );
 for (const k of ['recall:prophecy-true', 'recall:prophecy-false']) FAMILIES[k].exclusive = FAMILIES[k].strict = true;
+
+// stage 34: outer gods and ages
+faithSet('faith:outer-sign', {
+  povs: ['witness'],
+  lead: four([['Something was seen at the edge of the sea.'], ['The coast did not sleep well.'], ['A sign came to the shore, and no god of the town claimed it.'], ['The fishermen would not go out that night.']], ['The priests said it was nothing, and said it quickly.', 'The old charts were brought out.', 'Even the dogs would not go down to the water.', 'It was not the sort of omen that comes from a god.']),
+  lo: ['peasant/fear|I saw it. I will not say what I saw.', 'elder/grief|My grandmother said such a thing would come, and that we should leave the shore.', 'child/fear|I dreamed of the stair again. It goes down for ever.', 'priest/fear|I looked for the god in it and found no one.', 'merchant/fear|The harbour is empty. The ships are not leaving.'],
+  hi: ['scribe/plain|The sign was recorded with its date, hour and the names of the witnesses.', 'noble/cold|A sign from nowhere is still a sign. Send someone who can read it.', 'bard/fear|I have no song for this. I do not want one.', 'soldier/fear|Enemies I can fight. This is something else.', 'elder/rage|We were warned, and we called it a story.']
+});
+faithSet('faith:outer-cult', {
+  povs: ['witness'],
+  lead: four([['A few of the coast folk began to whisper in a tongue no one had taught them.'], ['The people who dream the stair found one another.'], ['A cult of the deep was named in the town.'], ['The whisperers were found, or found us.']], ['They ask for nothing, which is the worst of it.', 'No god of the realm is named in their words.', 'The mad ones are never far from them.', 'The priests do not know what to call it.']),
+  lo: ['peasant/fear|They are quiet, and the sea is quiet when they are near.', 'elder/rage|You cannot reason with people who have nothing to want.', 'child/fear|Why do the whisperers smell of salt?', 'priest/fear|They are not heretics. A heretic believes in something we can name.', 'merchant/fear|They pay in old coin. I do not ask where.'],
+  hi: ['noble/cold|Break them. Or understand them. Not one without the other.', 'scribe/plain|The cult has no creed that can be written down.', 'bard/fear|The words they use have no meaning, and I cannot forget them.', 'soldier/plain|They fight like men with nothing to lose, because they have none.', 'elder/grief|The ones who join are the ones who have lost everything.']
+});
+faithSet('faith:outer-seal', {
+  povs: ['witness'],
+  lead: four([['The closing was sung over the water.'], ['The seers closed what could not be killed.'], ['The dreams stopped, or grew faint.'], ['What sleeps under the sea was put down again.']], ['It is not dead. Everyone knows it is not dead.', 'The singers wept, and no one asked why.', 'The coast breathed out.', 'The old song was written down so the next can sing it.']),
+  lo: ['peasant/hope|I slept all night, for the first time in a month.', 'priest/awe|They sang the closing, and the water went still.', 'elder/pride|I knew a seer who could do it. He would have been proud.', 'child/awe|The sea is quiet now. It was very loud before.', 'merchant/wry|The ships will go out. The insurers will not believe it.'],
+  hi: ['scribe/plain|The sealing was entered in the book, with the hour, the singers and the sea’s state.', 'noble/cold|A thing that is sealed can be unsealed. Write down who holds the song.', 'bard/hope|I will keep the closing in my head, in case.', 'soldier/plain|The watch on the shore is doubled.', 'elder/grief|It is only a delay. We have bought years, and not told our children what for.']
+});
+faithSet('faith:outer-cost', {
+  povs: ['witness'],
+  lead: four([['The price of the forbidden words was paid.'], ['Something went wrong on the coast.'], ['The shore gave up another horror.'], ['One of those who listened too long was lost.']], ['No one has been able to say how it began.', 'The healers were called and could do nothing.', 'The sea was calm all that night.', 'The ones who knew would not say.']),
+  lo: ['peasant/fear|The stores went grey overnight. The bread would not rise.', 'elder/grief|I knew her as a girl. She is not there any more.', 'child/fear|Something big went into the water. It did not splash.', 'priest/fear|I prayed for them. I do not think anyone was listening.', 'merchant/fear|I am selling up. I am not telling anyone why.'],
+  hi: ['scribe/plain|The loss was recorded. The cause is unknown.', 'noble/cold|Do not let anyone near the shore until we know.', 'bard/grief|I sang her a song. She did not hear it.', 'soldier/fear|I have seen death. I have not seen this.', 'elder/rage|It was preventable. It is always preventable, afterwards.']
+});
+faithSet('faith:outer-calamity', {
+  povs: ['witness'],
+  lead: four([['The stars stood over the sea, and it woke.'], ['What the seers feared has begun.'], ['The coast knows now what it was warned of.'], ['The stars aligned.']], ['The tide has stopped.', 'The sleepers of the old tales have turned in their sleep.', 'The temples are full and the gods are silent.', 'The ones who could seal it are gone, or mad.']),
+  lo: ['peasant/fear|The sea will not stay where it was. We are going inland.', 'elder/grief|My mother told me it would come. I did not tell my children.', 'child/fear|The stars are in the wrong place. Why are they in the wrong place?', 'priest/fear|No god answered the bell. I rang it all night.', 'merchant/fear|Close the shop. Take what you can carry.'],
+  hi: ['noble/cold|A calamity is a test of the realm. Hold the ports, hold the roads.', 'scribe/plain|The date and hour were recorded. After this the book is blank.', 'bard/fear|I will not sing this. I do not want it remembered.', 'soldier/plain|The orders say hold. I will hold.', 'elder/hope|It will pass. Everything passes, even this.']
+});
+faithSet('faith:outer-pass', {
+  povs: ['witness'],
+  lead: four([['The stars drew apart.'], ['What woke has gone back to sleep.'], ['The calamity is over, if it can be called over.'], ['The sea went still.']], ['The coast will carry the scar for a long time.', 'No one was ready to say it was over.', 'It cannot be slain. The seers say so.', 'The survivors counted the dead and did not count the cost.']),
+  lo: ['peasant/grief|We buried more than we saved.', 'elder/wry|It will come again, and I will be dead, and my grandchildren will curse me.', 'child/awe|The stars look the same again. Are they the same?', 'priest/awe|The gods did not do this. We did, or something that does not care.', 'merchant/wry|Prices will not fall for ten years.'],
+  hi: ['noble/cold|Rebuild, and keep the song. Next time we will be ready.', 'scribe/plain|The calamity lasted as long as the book records, and left what it left.', 'bard/grief|I will sing it, when I can.', 'soldier/plain|The watch is kept. The watch will always be kept.', 'elder/hope|We were not ended. That is something.']
+});
+faithSet('faith:age-turn', {
+  povs: ['witness'],
+  lead: four([['The chroniclers closed one age and opened another.'], ['A new age was named.'], ['The old age is over, and the elders are already speaking of it as old.'], ['The years turned.']], ['The old age will be remembered for its worst day.', 'No one felt it end. They only read of it later.', 'The children will be born into a different name.', 'The scribes disagreed about the date.']),
+  lo: ['elder/wry|I was born in the old age. I do not remember being told it had ended.', 'peasant/plain|They changed the name. The taxes are the same.', 'child/awe|What was the old age like? Did it have dragons?', 'priest/plain|The calendar has a new heading.', 'merchant/wry|Ages come and go. The tolls do not.'],
+  hi: ['scribe/plain|The old age was closed in the register, and the new one opened on a clean page.', 'noble/cold|Every age is named by the people who won it.', 'bard/hope|I will sing the old age, so it is not forgotten, and the new one, so it is not feared.', 'elder/grief|The old age had its cruelties. We shall miss them, because we knew them.', 'soldier/plain|A new age is the same age with a new banner.']
+});
+recallSet('recall:age-before',
+  ['elder/grief|The old age lasted {ago}. It will be remembered less than it deserves.', 'priest/shame|{ago} of the old age, and we learned so little.', 'peasant/fear|After {ago} of one age, I do not trust the next.', 'scribe/plain|The age before lasted {ago}. I note the interval.', 'pilgrim/grief|I knew the old age for {ago}. I will miss its roads.'],
+  ['elder/hope|The old age lasted {ago}. May the new one last as long.', 'noble/cold|{ago} the old age stood. Let us build something to outlast it.', 'bard/joy|I will sing the old age, all {ago} of it.', 'priest/awe|The old age gave us {ago}. We are grateful.', 'merchant/wry|{ago} of the old age, and the new one will not be as kind to trade.']
+);
+FAMILIES['recall:age-before'].exclusive = FAMILIES['recall:age-before'].strict = true;

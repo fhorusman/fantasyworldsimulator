@@ -542,3 +542,9 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - A true god's push is applied once, to realm stability and legitimacy only, never to a ruler directly, so a prophecy cannot kill anyone.
 - The voice classifier maps prophecy titles to four families (foretells, comes true, comes to nothing, put to death) and sacred titles to two; a recall reads the faith's last judged prophecy within 40 years.
 
+
+## Stage 34: outer gods and ages (`src/sim/outer.js`)
+- Outer gods are not in `sim.gods`, so no true/false-god, blessing or relic rule touches them. They use `sub: 'outer'` events (`cat: 'religion'`); ages use `sub: 'age'`.
+- `stir` rises 0 to 0.25 a year and 0.07 more with a cult; signs add 2 to 5. Sealing needs stir 40; odds grow with seers and a great mage and fall with a cult. Calamity at 100 lasts 12 to 20 years and ends with the god asleep again and a scar.
+- Seers are notables (`seer` title, `p.sees`); `p.mad` takes a person out of sealing. Cult leaders carry `p.outer`. These cults are not in `sim.cults`.
+- A turn of the age fires when the demon sovereign's id changes (age at least 20 years), at a calamity's first year, or after 220 years (or 140 with 0.4% a year). The recall reads the `Lasted` field of the turn event.

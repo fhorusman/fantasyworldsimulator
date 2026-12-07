@@ -260,7 +260,7 @@ export function watchAnswers(sim, site, id) {
 export function forger(sim, rel, where) {
   const town = where.id != null && where.type ? where : sim.settlements.filter((s) => s.type === 'town').sort((a, b) => dist(a, where) - dist(b, where))[0];
   if (!town) return null;
-  const F = sim.folk, ago = F.rng.int(25, 140);
+  const F = sim.folk, ago = Math.min(F.rng.int(25, 140), Math.max(10, (RACES[town.race]?.life[1] ?? 80) - 55)); // a short-lived people's forger cannot have worked long ago
   const s = person(sim, { town, role: 'smith', faith: town.religion, age: F.rng.int(26, 50), born: sim.year - ago - 35 });
   if (!s) return null;
   s.born = sim.year - ago - F.rng.int(26, 50); s.deathAge = Math.max(s.deathAge, ago + 5);

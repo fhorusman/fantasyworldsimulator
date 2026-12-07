@@ -57,7 +57,7 @@ function kinPass(sim) {
     if (!town) continue;
     const rel = rng.pick(['parent', 'sibling', 'sibling', 'cousin']), age = sim.year - p.born;
     const a = rel === 'parent' ? age + def.adult + rng.int(2, 18) : Math.max(def.adult, age + rng.int(-8, 8));
-    const r = folk.person(sim, { town, role: rng.pick(['elder', 'reeve', 'captain', 'smith', 'priest']), faith: p.faith, age: a, house: p.house });
+    const r = folk.person(sim, { town, role: rng.pick(['elder', 'reeve', 'captain', 'smith', 'priest']), faith: p.faith, age: Math.max(def.adult, Math.min(a, Math.round(def.life[0] * 0.85))), house: p.house });
     if (!r) continue;
     r.relative = true; addKin(p, r, rel); T.tally.kin++;
   }
@@ -117,7 +117,7 @@ function ensureKin(sim, p) {
   if (kinOf(p, ['sibling', 'parent', 'cousin']).some((k) => live(sim, k.id))) return;
   const town = townOf(sim, p), def = RACES[p.race], rng = sim.ties.rng;
   if (!town) return;
-  const age = Math.max(def.adult, sim.year - p.born + rng.int(-8, 8));
+  const age = Math.max(def.adult, Math.min(sim.year - p.born + rng.int(-8, 8), Math.round(def.life[0] * 0.85)));
   const r = folk.person(sim, { town, role: rng.pick(['elder', 'reeve', 'captain', 'smith']), faith: p.faith, age, house: p.house });
   if (!r) return;
   r.relative = true; addKin(p, r, 'sibling'); sim.ties.tally.kin++;

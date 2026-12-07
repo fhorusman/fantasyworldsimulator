@@ -61,6 +61,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 32 | The dead, saints and ascension: venerated named dead, saints named by their faith, shrines, miracles, jubilee feasts, patrons | 27, 30 | 1.32 | Done |
 | 33 | Prophecies and sacred beasts: named prophets and doubters, judged against what happened; beasts a faith holds sacred | 29, 31 | 1.33 | Done |
 | 34 | Outer gods and world ages: signs, seers, whisperer cults with costs, sealing and the stars-align calamity; ages recalled by the one before | all prior | 1.34 | Done |
+| 35 | Final balance: depth review against the plan's targets (`test/depth.mjs`) and a proposal for the next batch | all prior | 1.35 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1500,3 +1501,19 @@ Built in v1.33 (`src/sim/prophecy.js`, `src/ui/prophecy.js`; hooks in `engine.js
 - World ages in `sim.ages`: a turn on a sovereign's rise or fall, a calamity, or a long span; each turn event recalls the length and wars of the age before.
 - Balance 5x500: wars 378, realms 23, settlements 419, pop 3.93M. Speed 73.1 to 80.7 ms/yr (+10%).
 - Open: the calamity path is rarely reached at default odds; feud-led wars and saint wars still few; stage 35 is the final balance review.
+
+## State after stage 35 (depth review, no sim change)
+Measured with `test/depth.mjs` (5 worlds, 500 years, seeds 1,2,7,42,99). Balance and speed are as 1.34 (wars 378, realms 23, pop 3.93M, 73 to 81 ms/yr, +10% over 1.33; the 40% total budget is not at risk).
+| Target | Result | Met |
+|---|---|---|
+| Events with a named actor who is not a ruler, hero or mage: 50% | 6.3% of all events, 6.0% of importance 3+ (folk notables only; battles, famine and trade name realms) | No |
+| Named people with 3+ deeds per world: 300 | 147 | No |
+| Relics with 3+ owners per world: 20 | 1.6 of about 7 relics (wonders and arms not counted) | No |
+| Feuds leading to a war, revolt or schism per world: 5 | 1.2 (5 wars, 1 revolt, 0 schisms in 5 worlds; 2 wars carry a feud cause) | No |
+| Schisms, cults and prophecies begun by a named person: most | 100% (32 cults, 90 prophecies, 18 schisms) | Yes |
+| Speed and war frequency within budget | Yes | Yes |
+Proposed next batch (for the user to accept or change):
+- 36 Named hands in the common events: a captain, reeve or chronicler named in battles, famines, raids and trade so the share of named actors can reach 50%.
+- 37 Things that pass between owners: more relics, gifts, inheritance, spoils and theft, and wonders and arms counted, to reach 20 with 3 or more owners.
+- 38 Consequences of a feud: a killing raises a revolt or a schism, and shrine and feud wars become more common, to reach 5 per world.
+- 39 More deeds for notables: milestones (marriage, office, journeys, grief) so 300 people have 3 or more deeds.

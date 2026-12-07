@@ -1,5 +1,9 @@
 # Chronicle Atlas: version history
 
+## 1.35 — Stage 35: depth review
+- New `test/depth.mjs` counts the plan's depth targets over 5 worlds of 500 years. No change to the simulation, so histories match 1.34.
+- Result: cults, prophecies and schisms all begin with a named person; named non-ruler actors in 6% of events (target 50%), 147 people with 3+ deeds per world (300), 1.6 relics with 3+ owners (20), 1.2 feud-led wars, revolts and schisms per world (5). A next batch is proposed in ROADMAP.md.
+
 ## 1.34 — Stage 34: outer gods and world ages
 - New `src/sim/outer.js` (own streams `outer:<seed>`, `ages:<seed>`): 0 to 2 outer gods outside the pantheon with no blessing and no side. They send signs (a falling star, a drowned tower, a shared nightmare); named seers read them; a separate cult of whisperers pays for forbidden words in madness, blight and new sea horrors. Seers may delay or seal a god, and a failed closing costs the seer. When stir reaches 100 the stars align for 12 to 20 years: nearby realms lose stability and gain corruption. It cannot be slain.
 - The world is divided into ages, closed by a sovereign's rise or fall, a calamity or a long span; each new age's record recalls the one before.

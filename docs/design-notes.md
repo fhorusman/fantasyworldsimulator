@@ -548,3 +548,8 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - `stir` rises 0 to 0.25 a year and 0.07 more with a cult; signs add 2 to 5. Sealing needs stir 40; odds grow with seers and a great mage and fall with a cult. Calamity at 100 lasts 12 to 20 years and ends with the god asleep again and a scar.
 - Seers are notables (`seer` title, `p.sees`); `p.mad` takes a person out of sealing. Cult leaders carry `p.outer`. These cults are not in `sim.cults`.
 - A turn of the age fires when the demon sovereign's id changes (age at least 20 years), at a calamity's first year, or after 220 years (or 140 with 0.4% a year). The recall reads the `Lasted` field of the turn event.
+
+## Stage 35: depth review (`test/depth.mjs`)
+- 'Named actor' counts events that appear in a notable's `history` (set by `folk.deed`), so rulers, heroes and mages are excluded by construction; battles and trade name realms and are not counted.
+- A war, revolt or schism is 'tie-led' when a `sub: 'tie'` event is among its causes within two links; wars with a feud, cult or saint cause are counted separately.
+- Relics are `sim.holy.relics` with `owners`; wonders and hero arms are not yet counted.

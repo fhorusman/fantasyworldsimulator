@@ -15,7 +15,7 @@ const CAP = 2000;
 export const TITLES = {
   head: ['High Priest', 'High Priestess'], abbot: ['Abbot', 'Abbess'], oracle: ['Oracle', 'Oracle'], warden: ['Warden', 'Warden'],
   master: ['Master of the Order', 'Mistress of the Order'], knight: ['Holy Knight', 'Holy Knight'],
-  priest: ['Priest', 'Priestess'], elder: ['Elder', 'Elder'], captain: ['Captain of the watch', 'Captain of the watch'], smith: ['Smith', 'Smith'], reeve: ['Reeve', 'Reeve'],
+  priest: ['Priest', 'Priestess'], preacher: ['Preacher', 'Preacher'], elder: ['Elder', 'Elder'], captain: ['Captain of the watch', 'Captain of the watch'], smith: ['Smith', 'Smith'], reeve: ['Reeve', 'Reeve'],
 };
 const CLERGY = ['wise', 'just', 'charismatic', 'merciful', 'patient', 'generous', 'pious', 'diligent', 'shrewd', 'cunning', 'ambitious', 'proud', 'stubborn', 'bigot', 'greedy', 'cruel', 'idealist', 'cautious'].filter((k) => TRAITS[k]);
 const ZEALOUS = new Set(['pious', 'charismatic', 'idealist', 'bigot']), COOL = new Set(['cautious', 'greedy', 'shrewd']);
@@ -38,7 +38,7 @@ export function stateOf(sim, p) {
   return { alive: true, age };
 }
 
-export function person(sim, { town, role, faith = null, age = null, born = null }) {
+export function person(sim, { town, role, faith = null, age = null, born = null, bias = null }) {
   const F = sim.folk;
   if (!town || F.people.length >= CAP) return null;
   const { rng, namer } = F;
@@ -50,6 +50,7 @@ export function person(sim, { town, role, faith = null, age = null, born = null 
   const b = born ?? sim.year - a;
   deathAge = Math.max(deathAge, sim.year - b + rng.int(1, 6));
   const traits = [];
+  if (bias) traits.push(rng.pick(bias.filter((k) => TRAITS[k])));
   while (traits.length < (rng.chance(0.4) ? 3 : 2)) { const t = rng.pick(CLERGY); if (!traits.includes(t)) traits.push(t); }
   const p = {
     id: F.people.length, name: namer.personal(race, female), house: namer.house(race), race, female, born: b, deathAge, alive: true, died: null, cause: null,
@@ -301,3 +302,6 @@ export function officiantOf(sim, realm) {
   return n;
 }
 export const killPerson = (sim, p, cause) => die(sim, p, cause);
+export const isAlive = (sim, p) => settle(sim, p);
+// a founder or a missionary named for a record that already exists (used by older schisms and conversions)
+export function preacherAt(sim, town, faith, bias) { return person(sim, { town, role: 'preacher', faith, bias }); }

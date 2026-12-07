@@ -509,3 +509,8 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - Omens are graded, not causal: `OMENS[kind].test` looks at war starts, ruler count, famine and plague memory after the omen's year. Hit rate is about one in four; do not tune it up by making omens causal.
 - Voice recall for an opening omen reads the faith's last settled omen (`omen-proved` or `omen-empty`).
 - Priests are made through `folk.officiantOf` (role `priest`); a disgraced one is replaced at the next rite.
+
+## Stage 29: heretics and prophets (`src/sim/creed.js`)
+- A heresy record has a person, never a bare die roll. Founding a faith swaps `sim.rng` for the creed stream around `makeReligion` and restores it in `finally`, so the history stream is untouched.
+- Old schisms and conversions are given people after the fact (`founderOf`, `missionary`); the voice recall for a split reads `rel.lastSchism`, which must be set after `sim.log` (the voice runs inside the log call).
+- `trade.js` already uses `sub: 'heresy'` for guilds under `cat: 'trade'`; religion records use the same sub under `cat: 'religion'`, so filter by both.

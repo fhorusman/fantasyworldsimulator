@@ -14,7 +14,7 @@ export function folkCard(sim, p, historyHtml) {
     + rows([
       ['People', esc(RACES[p.race].one)], ['Home', town ? link('settlement', town.id, town.name) : ''],
       ['Born', `Year ${p.born}`], [s.alive ? 'Age' : 'Died', s.alive ? num(s.age) : `Year ${s.died}, aged ${num(s.age)}${s.cause ? `, of ${esc(s.cause)}` : ''}`],
-      ['Character', esc(traitText(p))], ['Order', order ? esc(order.name) : ''], ['Since', `Year ${p.since}`], ['Fate', esc(where)],
+      ['Character', esc(traitText(p))], ['Creed', p.creed != null && sim.creed ? link('creed', p.creed, `Preacher of ${sim.creed.list[p.creed].kind}`) : ''], ['Order', order ? esc(order.name) : ''], ['Since', `Year ${p.since}`], ['Fate', esc(where)],
       ['Made', p.made != null ? link('relic', p.made, sim.holy.relics[p.made].name) : ''],
     ])
     + (p.deeds.length ? `<h4>Deeds</h4><ul class="plain">${p.deeds.map((d) => `<li><b>Year ${d.year}.</b> ${esc(d.text)}</li>`).join('')}</ul>` : '') + (historyHtml || '');

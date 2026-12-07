@@ -10,6 +10,7 @@ import * as myth from './myth.js';
 import * as holy from './holy.js';
 import * as folk from './folk.js';
 import * as rites from './rites.js';
+import * as creed from './creed.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
@@ -106,6 +107,7 @@ export class Sim {
     holy.initHoly(this);
     folk.initFolk(this);
     rites.initRites(this);
+    creed.initCreed(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -349,6 +351,7 @@ export class Sim {
     holy.year(this);
     folk.year(this);
     rites.year(this);
+    creed.year(this);
     crafts.year(this);
     mages.year(this);
     diplomacy.diplomacy(this);

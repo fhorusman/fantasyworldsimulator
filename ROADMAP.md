@@ -55,6 +55,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 26 | Holy places and relics: sites (nexuses too), pilgrimage, relics with histories, shrine wars, voices | 25 | 1.26 | Done |
 | 27 | Priesthood and orders: the notable tier (named clergy and village roles), keepers, holy orders, forgers | 26 | 1.27 | Done |
 | 28 | Sacred events: great rites with named priests, divine power, omens, taboos | 27 | 1.28 | Done |
+| 29 | Heretics, prophets and faith change: schisms that start in a named person, trials, visions, named missionaries | 28 | 1.29 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1428,3 +1429,15 @@ Built in v1.28 (`src/sim/rites.js`, `src/ui/rites.js`; `folk.js` gained `officia
 - Checks that pass: `guide` (509 entries), `voice`, `names`, `rites`. Not run: reach, frontiers, rulers, probe3, phone layout.
 - Open: ley effects on mages and battle are not built (planned here, moved to a later stage); the world's holy day and taboo marks from 1.25 are not used by the rites; rites bless only the realm of the high priest, not other faithful realms.
 - Next: 1.29 heretics, prophets, faith change (a notable's creed can differ from the realm's).
+
+## State after stage 29
+Built in v1.29 (`src/sim/creed.js`, `src/ui/creed.js`; hooks in `religion.js`; `folk.js` gained `preacherAt`, `isAlive`, a trait `bias`).
+- `sim.creed = { list, tally }`, own stream `creed:<seed>`. A heresy is a record with a named preacher (a person from `folk.js`), a teaching (purity, mercy, authority or vision, from the preacher's traits), a reason (court corruption, famine, sickness, unrest, lax temples, or a personal grievance), followers and towns. Preachers are made from trouble in a realm, or an embittered priest driven from the altar or a keeper who fled (so personal history leads to heresy). At most 8 active at once.
+- The realm tries the preacher after 3-9 years: tolerated, recants, exiled or burned (more likely under a zealous, intolerant faith). A burned preacher draws more followers. With enough followers in 3 or more towns, the heretic founds a new faith (made with the creed stream; zeal and tolerance follow the teaching) and takes nearby towns. The founder is stored on the faith (`founder`, `heretic`).
+- A vision preacher declares a vision: a true god answers (zeal, legitimacy, calm), a false one gives only hope (stability falls).
+- Older paths now name people: every old-style schism names its founding preacher (`founderOf`), and a ruler's change of faith names the missionary (`missionary`). The old die-roll schism chance fell from 6% to 4% because heretics now found faiths too.
+- UI: heresy card (kind `creed`), Heretics and prophets list in the Gods tab, a Creed row on person cards. Voices: five faith families (heresy, trial, burning, prophet, false prophet) and recall kind `schism-again`. Dictionary: heretic, prophet, missionary.
+- Measured (`test/creed.mjs`, 4 worlds of 300 years, passes): 162 heretics; trials 54 recanted, 25 exiled, 17 burned, 44 tolerated; 16 heretic schisms and 20 older schisms given founders (36 of 36 schism records name one); 8 visions; 6 named missionaries. Balance (5 worlds, 500 years; 1.28 in brackets): wars 380 (342), living realms 25 (28), settlements 429 (422), population 3.83M (3.91M). Speed about 9% slower headless across four paired runs (78 against 71 ms per year, with 10% noise).
+- Checks that pass: `guide` (512 entries), `voice`, `names`, `creed`. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Open: a heretic's creed is a record, not a belief held by many named people; converts of a heresy are a count, not persons. Prophets are only vision preachers (the dedicated prophecy stage is 1.33). Heresies do not yet start wars (no cause link).
+- Next: 1.30 kin, rivalry, debt, vendetta, marriage and friendship between notables.

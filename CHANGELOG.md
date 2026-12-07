@@ -1,5 +1,13 @@
 # Chronicle Atlas: version history
 
+## 1.29 — Stage 29: heretics, prophets and faith change
+- New `src/sim/creed.js` (own stream `creed:<seed>`): a schism now starts in a named person. Preachers arise from corruption, famine, sickness and unrest, or from a priest driven from the altar or a keeper who fled. Each teaches purity, mercy, authority or a vision.
+- The realm tries the preacher (tolerates, makes them recant, exiles or burns them). A burning draws followers. Enough followers in enough towns found a new faith.
+- A vision preacher: a true god answers, a false god gives only hope.
+- Older records now name people: every old-style schism names its founder and a ruler's conversion names its missionary.
+- UI: heresy card, Heretics and prophets list, a Creed row on person cards. Voice: heresy, trial, burning, prophet and false prophet, and a memory kind for a faith that splits again. Dictionary: heretic, prophet, missionary.
+- The old die-roll schism fell from 6% to 4% a year. Histories shift from 1.28: wars 380 (was 342) over 5 worlds of 500 years.
+
 ## 1.28 — Stage 28: great rites, omens and taboos
 - New `src/sim/rites.js` (own stream `rites:<seed>`): each god has a signature rite by domain with its own season and taboo. Each faith holds a great rite every 10-30 years at the realm of its high priest, led by a named priest.
 - Divine power: a true god answers fully, a false one at half strength; a holy place nearby helps; a ruler who skimps on the cost weakens the rite. Blessed rites lift legitimacy, stability, calm, stores or gold by domain.

@@ -52,6 +52,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 23 | Assassins and redemption | 22 | 1.23 | Done |
 | 24 | Demon dynasty and its aftermath | 23 | 1.24 | Done |
 | 25 | Gods and myth: frames, true and false gods, the true myth and each people's version, named ley lines | 24 | 1.25 | Done |
+| 26 | Holy places and relics: sites (nexuses too), pilgrimage, relics with histories, shrine wars, voices | 25 | 1.26 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1388,3 +1389,14 @@ returns `{ lead, tail }` placed around the dry text.
 
 ### Personal voices (v1.24.4)
 Tags after the role pick who may speak: `ruler.<temper|trait|mood|creed|strained|old|young>`, `hero.<nature|belief|trait|situation|renowned|novice|alone|allied>`, `sovereign.<sin>`. All tags must match; more tags = more weight. Add lines to `src/sim/voice-lines.js` (bottom section). Hero records find their hero by name in the title; sovereign lines use `sim.demon.sovereign`. Next: servants/children by name, god and faith voices, lines that remember a realm's past.
+
+## State after stage 26
+Built in v1.26 (`src/sim/holy.js`, `src/ui/holy.js`; wired in `engine.js`, `causes.js`). Design: the gods and myth plan docs (project). Notes in `docs/design-notes.md`.
+- `sim.holy = { sites, relics, tally }`, drawn from its own stream (`holy:<seed>`). 6-12 holy places per world (ley nexuses, peaks, volcanoes, ancient trees, caves and so on), each with a god, a keeping realm, a history of events and notes. A place is claimed by the god's faiths and by faiths with 40% of the people in nearby towns.
+- Pilgrimage: the faithful of a realm walk to claimed places by the travel network; some die, the home realm gains a little legitimacy, the keeper earns offerings (ledger "Pilgrims' offerings"). No journey while at war with the keeper. A great pilgrimage is recorded every 8-20 years per place.
+- Shrines change hands with the realm that holds the town; the faithful gain a grievance (cause "Holy place") and may go to war for it. Relics (3-4 per world): kept at a site or by a realm, stolen by bands, carried off, destroyed, sold and bought back, lost and found, or shown to be forgeries (every relic of a false god is fake). A true keeper gains legitimacy from a relic of its own faith.
+- UI: holy place and relic cards (Gods tab lists both; fakes show only in the "true" view), tooltips, locate, history by scope, icons. Voices: pilgrim role, six new faith families, recall kinds `shrine-again` and `relic-again`. Dictionary: holy place, pilgrimage, relic.
+- Measured (`test/holy.mjs`, 4 worlds of 300 years, passes): 32 places, 20 relics (4 fake), 550 pilgrimage records, 22 shrine and 22 relic records, shrine wars 8 of 1015. Balance (5 worlds, 500 years; 1.25 in brackets): wars 355 (390), living realms 26 (29), settlements 424 (432), population 3.85M (4.08M). Speed about 70 ms per year headless, inside the 15% allowance.
+- Checks that pass: `guide` (502 entries), `voice`, `names`, `holy`. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Partly done: "things with histories". Relics have makers, owners, losses, thefts and a card; wonders and hero arms keep their existing records and gain no new card yet.
+- Next: 1.27 events and omens (see the plan doc).

@@ -27,6 +27,7 @@ import { townLayout, townRadius } from '../render/detail.js';
 import { esc, num, cap, img, link, swatch, rows, table, meter } from './html.js';
 import { sexIcon, useWorld, withRulers } from './people.js';
 import { personCard, timelineOf } from './legends.js';
+import { holyCard, relicCard } from './holy.js';
 
 const about = (e) => ({ year: e.year, realms: e.realms });
 export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
@@ -262,6 +263,8 @@ export function inspect(sim, item, { pins } = {}) {
         + rows([['State', state], ['Might', num(a.power)], ['Made', `Year ${a.year}, from ${esc(a.origin)}`], ['Maker', a.maker != null && notable(sim).has(a.maker) ? link('person', a.maker, a.creator) : esc(a.creator)], [a.lost ? 'Last realm' : 'Held by', realmLink(sim, a.realm)]])
         + history(sim, [a.event, a.lostEvent, a.endEvent].filter((v) => v != null), '');
     }
+    case 'holy': { const h = sim.holy?.sites[item.id]; return h ? holyCard(sim, h, history(sim, h.history, `holy:${h.id}`)) : ''; }
+    case 'relic': { const r = sim.holy?.relics[item.id]; return r ? relicCard(sim, r, history(sim, r.history, `relic:${r.id}`)) : ''; }
     case 'building': {
       const b = item.ref, s = sim.settlements[b.town];
       return header(img({ t: 'badge', sym: b.sym, ring: '#6b5636' }, 46), b.name, `In ${esc(s.name)}`) + `<p class="story">${esc(b.desc)}</p>` + rows([['Settlement', townLink(sim, s.id)], ['Realm', realmLink(sim, s.realm)]]);
@@ -311,6 +314,8 @@ export function locate(sim, item) {
     case 'mage': return at(sim.settlements[sim.chars[item.id]?.mage?.at], 260);
     case 'person': { const c = sim.chars[item.id]; const r = c?.realm != null ? sim.realms[c.realm] : null; return r ? at(sim.settlements[r.capital], 400) : null; }
     case 'band': return at(sim.bands[item.id], 300);
+    case 'holy': return at(sim.holy.sites[item.id], 260);
+    case 'relic': { const r = sim.holy.relics[item.id]; const h = r.holder.t === 'site' ? sim.holy.sites[r.holder.id] : r.holder.t === 'lost' ? r.holder : r.holder.t === 'realm' ? sim.settlements[sim.realms[r.holder.id].capital] : sim.bands?.[r.holder.id]; return at(h || sim.holy.sites[0], 300); }
     default: return at(item, null);
   }
 }

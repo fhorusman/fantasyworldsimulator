@@ -7,6 +7,7 @@ const bucketOf = (x, y) => Math.min(GBY - 1, Math.max(0, Math.floor(y / GB))) * 
 import { RACES } from './defs.js';
 import * as religion from './religion.js';
 import * as myth from './myth.js';
+import * as holy from './holy.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
@@ -100,6 +101,7 @@ export class Sim {
     greatWorks.initWonders(this);
     crafts.initCrafts(this);
     mages.initMages(this);
+    holy.initHoly(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -340,6 +342,7 @@ export class Sim {
     realms.internalPolitics(this);
     religion.faith(this);
     myth.year(this);
+    holy.year(this);
     crafts.year(this);
     mages.year(this);
     diplomacy.diplomacy(this);

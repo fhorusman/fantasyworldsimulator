@@ -490,3 +490,10 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 
 ### The making of the world (v1.25)
 `initMyth(sim)` runs right after `initFaith`, with `new RNG('myth:'+seed)`; `year(sim)` runs after `religion.faith` and may make a false god true (needs more than 12% of the world's followers for 100 years, then 3% a year, after year 150). Nothing in it touches `sim.rng`; `test/myth.mjs` counts the draws. Chapters are templates in `MOTIFS` by motif and slot, filled with gods cast by role (`ROLES`: deep, maker, breath, light, end, strife, heart). A people's version re-fills the same template with gods swapped (credit, blame) or replaces the chapter text (omit, kin, ending). To add a motif: add a block to `MOTIFS` (five slots) and list it in the frames that may use it. To add a bend: add it to `BENDS` and handle it in the version loop. False gods are `g.real === false`; always test with `=== false`, since older code and test worlds have no `real` field.
+
+## Stage 26: holy places and relics (`src/sim/holy.js`)
+- Sites come from `sim.feat.pois`; the god is picked from the domain pool 55% of the time. `claimSet(sim, site)` is cached per year in `site._c` and is also used by the shrine cause of war.
+- First pass of `refreshHolders` is silent (`site.seen`) so the world starts without invented shrine losses.
+- Relic holder is `{t:'site'|'realm'|'band'|'lost'}`; a relic that is ended (destroyed) keeps its card. Fakes are never marked in the default view.
+- Never draw from `sim.rng` here; copy any module-level list before `rng.shuffle`.
+- Tuning: pilgrims = faithful * 0.004 per year, pay 0.6 or 0.25 per pilgrim; a great pilgrimage every 8-20 years.

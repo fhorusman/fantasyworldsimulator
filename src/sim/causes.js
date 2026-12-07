@@ -1,6 +1,7 @@
 // Why realms go to war. Medieval writers held a war just when a lawful ruler fought to recover what
 // was taken, to right an injury, or to defend; in practice dynastic claims were the commonest pretext.
 // Every motive a ruler weighs carries a kind from CAUSES, so the variety can be measured and explained.
+import { claimSet } from './holy.js';
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { RESOURCES } from '../gen/features.js';
@@ -17,6 +18,7 @@ export const CAUSES = {
   oath: { label: 'Broken oath', just: true, text: 'Unpaid tribute or a vassal that threw off its lord.' },
   reclaim: { label: 'Lost lands', just: true, text: 'Taking back towns the realm held before an enemy captured them. Old losses count for less as the years pass.' },
   kin: { label: 'Kin under foreign rule', just: true, text: 'Freeing towns of the attacker’s own people, or of its faith, ruled by another realm.' },
+  shrine: { label: 'Holy place', just: true, text: 'A faith that holds a place holy wants it back from the realm that keeps it, whatever that realm believes. Pilgrims turned away and a shrine in strange hands harden the wish.' },
   faith: { label: 'Holy war', just: true, text: 'A zealous faith fights the followers of a rival god, or avenges its martyrs.' },
   succession: { label: 'Claim to a throne', just: true, text: 'A ruler presses a claim to a neighbour’s throne, won through a royal marriage or offered by an empty or disputed seat.' },
   ally: { label: 'Defence of an ally', just: true, text: 'A realm joins the fight against whoever has attacked its ally or vassal and is winning.' },
@@ -72,6 +74,14 @@ export function warCauses(sim, A, D, { rs, places = (r) => sim.placesOf(r), acti
   if (A.religion !== D.religion && sim.religions[A.religion].zeal > 0.45) {
     const flock = placesD.filter((s) => s.religion === A.religion && s.unrest > 30 && near(placesA, s, 320));
     if (flock.length) add(0.18 + Math.min(0.35, flock.length * 0.09), 'kin', `to protect the faithful of the ${sim.religions[A.religion].name} in ${listOf(flock.slice(0, 2).map((s) => s.name))}`, sim.recall(D, 'persecution', 30)?.event ?? null);
+  }
+  // a place holy to its own god, in the hands of strangers
+  if (sim.holy && sim.religions[A.religion].zeal > 0.3) {
+    for (const site of sim.holy.sites) {
+      if (site.holder !== D.id || !claimSet(sim, site).has(A.religion) || D.religion === A.religion || !site.town || !near(placesA, sim.settlements[site.town], 400)) continue;
+      add(0.2 + Math.min(0.3, sim.religions[A.religion].zeal * 0.35), 'shrine', `to win ${site.name}, holy to ${sim.gods[site.god].name}, from ${D.name}`, site.lastEvent ?? null, { aim: site.town });
+      break;
+    }
   }
   // an empty or disputed throne invites claims; a royal marriage makes one
   const seat = sim.recall(D, 'succession', 4);

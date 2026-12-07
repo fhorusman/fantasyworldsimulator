@@ -62,6 +62,8 @@ export function scopeIds(sim, scope) {
   if (kind === 'hero') return sim.demon.heroes[id]?.events || [];
   if (kind === 'mage') return sim.chars[id].mage?.history || [];
   if (kind === 'band') return sim.bands[id]?.history || [];
+  if (kind === 'holy') return sim.holy?.sites[id]?.history || [];
+  if (kind === 'relic') return sim.holy?.relics[id]?.history || [];
   if (kind === 'person') return timelineOf(sim, +id);
   if (kind === 'den') return sim.dens[id].history || [];
   if (kind === 'event') return sim.events[id].effects;

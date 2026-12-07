@@ -1,5 +1,14 @@
 # Chronicle Atlas: version history
 
+## 1.26 — Stage 26: holy places and relics
+- New `src/sim/holy.js` (own stream `holy:<seed>`): 6-12 holy places per world, claimed by a god's faiths and by faiths strong in nearby towns; pilgrimages, great pilgrimages and pilgrims who die on the road; offerings earned by the keeping realm ("Pilgrims' offerings" in the ledger).
+- Shrines change hands with their town; the faithful gain a grievance and a new cause of war, "Holy place".
+- Relics (a few per world, fake for every false god) are kept, stolen by bands, carried off, destroyed, sold and bought back, lost and found, or exposed as forgeries; each has a card with its history. A faithful keeper gains legitimacy from a relic of its faith.
+- UI: holy place and relic cards, lists in the Gods tab, tooltips, locate, history scopes, icons.
+- Voice: pilgrim speaker, six faith families (pilgrimage, shrine lost and restored, relic lost, found, forged), recall kinds `shrine-again` and `relic-again`.
+- Dictionary: holy place, pilgrimage, relic. `test/holy.mjs` checks counts, fakes, determinism, events and shrine wars.
+- Histories change from 1.25 on: wars 355 (was 390) over 5 worlds of 500 years.
+
 ## 1.25 — Stage 25: the making of the world
 - New `src/sim/myth.js`, drawing only from its own stream (`myth:<seed>`): each world gets one of five cosmology frames (turning wheel, two powers, overthrown elders, hidden maker, unmade world), mixes two motif sets (Norse, Greek, Hindu, Buddhist, Zoroastrian, Abrahamic, cosmic) and tells a six-part true myth (beginning, shaping, first peoples, first wrong, sundering, end foretold). All names and figures are invented.
 - True and false gods: 0-2 per world are false (born of a legend, omen, ancestor-cult, boast or comet). A false god keeps its temples and rites, but its claimed miracles give only a little hope, and it never blesses a hero. Rarely, long and wide worship makes a false god true (`ascent` record).

@@ -57,6 +57,7 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 28 | Sacred events: great rites with named priests, divine power, omens, taboos | 27 | 1.28 | Done |
 | 29 | Heretics, prophets and faith change: schisms that start in a named person, trials, visions, named missionaries | 28 | 1.29 | Done |
 | 30 | Kin, rivalry, debt, vendetta, marriage and friendship between notables, read by the war and uprising code | 27, 29 | 1.30 | Done |
+| 31 | Demon cults and cult takeover: named leaders and recruits, reasons read from their own lives, a realm taken in secret | 29, 30 | 1.31 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1455,3 +1456,15 @@ Built in v1.30 (`src/sim/ties.js`, `src/ui/ties.js`; hooks in `engine.js`, `folk
 - Checks that pass: `guide` (519 entries), `voice`, `names`, `ties`, `balance`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
 - Open: only 2 wars across 5 worlds trace to a feud (the 1.35 target of 5 includes revolts and schisms, not yet counted); feuds seldom cross realms (39 of 148 killings); a feud does not yet raise a revolt directly beyond town unrest.
 - Next: 1.31 per the revised plan.
+
+## State after stage 31
+Built in v1.31 (`src/sim/cults.js`, `src/ui/cults.js`; hooks in `engine.js`, `causes.js`, `folk.js` titles `cultleader` and `cultist`).
+- `sim.cults = { rng, list, tally, why }`, own stream `cults:<seed>`. A cult has a sin (the face it shows: noble order, counting-house circle, blood brotherhood, whisper society, masked salon, hunger feast, dream sleepers), a named leader, a seat, a reason it grew, followers, up to 8 named members, a state (hidden, exposed, tolerated, ruling, ended) and a record. At most 5 active.
+- Founding needs a land with reasons (famine, a crushed uprising, plague, taxes over 1.3, corruption over 50, a restless town) and picks the sin from the reason; half the time a living sovereign's sin (`herald`).
+- Recruits are existing notables with a reason in their own life (a kinsman killed in a feud, a disgrace, exile, a broken debt) or new initiates with a reason read from the land. Exposure grows with size; the court shelters the cult (weak or lenient ruler) or sends inquisitors (members and often the leader die).
+- Takeover: size 150 or more, 3 or more named members, 15 or more years old, a realm with stability or legitimacy under 45; 2% a year. It rules in secret 5-15 years (corruption +0.8 a year, wrath tires the realm, sloth lowers stability), then is laid bare (neighbours within 600 km lose 10 opinion) and a neighbour may declare war (cause `cultwar`, "Cult-ridden realm"). It ends by overthrow; the realm keeps `realm.stigma`.
+- UI: cult card (kind `cult`), Demon cults list in the Gods tab, a Cult row on person cards. Voices: six faith families. Dictionary: cult, why people join, cult rule, cause.
+- Measured (`test/cults.mjs`, 5 worlds of 500 years, passes): 26 cults (2 calling a sovereign master), 143 named recruits, 15 exposed (10 tolerated, 3 crushed, 17 scattered), 3 takeovers (all overthrown), 1 war against a ruling cult, at most 3 active. Balance (5 worlds, 500 years): wars 400, realms 30, settlements 446, pop 4.16M. Speed unchanged within noise (87.6 to 84.2 ms/yr).
+- Checks that pass: `guide` (523 entries), `voice`, `names`, `cults`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: only 2 of 143 recruits join for a reason in their own life (feud deaths are few); a ruling cult does not replace the ruler or change laws beyond corruption and stability; heroes and inquisitors do not hunt a leader on their own; outer-god cults are stage 1.34.
+- Next: 1.32 afterlife, saints and ascension.

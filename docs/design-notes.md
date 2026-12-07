@@ -521,3 +521,11 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 - Feuds must keep a living relative on each side (`ensureKin`), else the victim is the principal and the feud dies in a year; a first version had cross-realm feuds ending after one killing.
 - The voice classifier maps `sub: 'tie'` to six faith families by title words (weds, duel, killed in a blood feud, reconciled or peace, shelters, else broken faith). A new title wording needs its regex updated.
 
+
+
+## Stage 31: demon cults (`src/sim/cults.js`)
+- The older `sim.demon.cults` (a dead sovereign's general) is unchanged; `sim.cults` is the folk-based system and runs with or without a sovereign. Both use `cat` and `sub: 'cult'` but under different cats (`demon` and `religion`).
+- Cult records link to folk people (leader `p.cult`, members `{id, why, year}`); ending a cult clears `p.cult`. Reasons are read from a person's `kin`, `disgraced`, `exile` and `ties` (stage 30).
+- `realm.cultRule` marks a ruling cult; `cultRuling(sim, D)` returns it only once the rule is open, which is when `causes.js` offers the `cultwar` motive.
+- The voice classifier maps `sub: 'cult'` to six faith families by title words (gathers, joins, exposed or shelters, crushed or scatters, overthrown, else rule). New title wording needs its regex updated.
+\n

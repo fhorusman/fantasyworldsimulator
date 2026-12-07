@@ -16,7 +16,7 @@ const CAP = 2000;
 export const TITLES = {
   head: ['High Priest', 'High Priestess'], abbot: ['Abbot', 'Abbess'], oracle: ['Oracle', 'Oracle'], warden: ['Warden', 'Warden'],
   master: ['Master of the Order', 'Mistress of the Order'], knight: ['Holy Knight', 'Holy Knight'],
-  priest: ['Priest', 'Priestess'], preacher: ['Preacher', 'Preacher'], elder: ['Elder', 'Elder'], captain: ['Captain of the watch', 'Captain of the watch'], smith: ['Smith', 'Smith'], reeve: ['Reeve', 'Reeve'],
+  priest: ['Priest', 'Priestess'], preacher: ['Preacher', 'Preacher'], elder: ['Elder', 'Elder'], captain: ['Captain of the watch', 'Captain of the watch'], smith: ['Smith', 'Smith'], reeve: ['Reeve', 'Reeve'], cultleader: ['Hierophant', 'Hierophant'], cultist: ['Initiate', 'Initiate'],
 };
 const CLERGY = ['wise', 'just', 'charismatic', 'merciful', 'patient', 'generous', 'pious', 'diligent', 'shrewd', 'cunning', 'ambitious', 'proud', 'stubborn', 'bigot', 'greedy', 'cruel', 'idealist', 'cautious'].filter((k) => TRAITS[k]);
 const ZEALOUS = new Set(['pious', 'charismatic', 'idealist', 'bigot']), COOL = new Set(['cautious', 'greedy', 'shrewd']);

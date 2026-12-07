@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.31 — Stage 31: demon cults and cult takeover
+- New `src/sim/cults.js` (own stream `cults:<seed>`): cults arise where famine, a crushed uprising, plague, taxes or corruption give reason, each under a named hierophant and wearing the face of one sin. Recruits are named people whose reason comes from their own record (grief for a feud death, a disgrace, exile, a broken debt) or from the land.
+- A cult hides, is exposed, and is sheltered or crushed. A large one in a weak realm may take it, rule in secret for 5-15 years, then be laid bare. Neighbours cool towards the realm and may go to war to cast it down (cause "Cult-ridden realm"). It ends by overthrow and the realm keeps a stain.
+- UI: cult card, Demon cults list in the Gods tab, Cult row on person cards. Voice: six families. Dictionary: three entries and the new cause.
+- Histories shift from 1.30. Balance over 5 worlds of 500 years: wars 400 (was 388); speed unchanged.
+
 ## 1.30 — Stage 30: kin, rivalry, feuds, marriage and debt
 - New `src/sim/ties.js` (own stream `ties:<seed>`): named people now have kin and ties. About a third of new notables gain a relative of the same house; unrelated adults of different houses marry, and a match across a border warms both realms.
 - Rivalries (including a priest passed over for the high priest's staff) end in brawls, duels, denunciations, reconciliation or a blood feud. Feuds kill kin, raise unrest in both towns, pass to kin or house-mates and end in peace. A killing across realms leaves a grievance the war code reads, and a feud is a new war cause, "Blood feud".

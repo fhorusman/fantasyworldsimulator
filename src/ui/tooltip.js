@@ -4,6 +4,7 @@ import { relicHolderText } from '../sim/holy.js';
 import { titleOf, fullName as personName, traitText } from '../sim/folk.js';
 import { RITES, OMENS } from '../sim/rites.js';
 import { KINDS as CREEDS } from '../sim/creed.js';
+import { FACES as CULTFACES } from '../sim/cults.js';
 import { HERO_TRAITS } from '../sim/herotraits.js';
 import { STATUS, statusOf } from '../sim/wonders.js';
 import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
@@ -63,6 +64,7 @@ export function describeItem(sim, item) {
     case 'den': { const d = sim.dens[item.id]; return note(d.species.name, d.alive ? `${num(d.pop)} creatures on land that feeds ${num(d.cap)}.${d.pop > d.cap * 1.15 ? ' Overcrowded: a stampede threatens.' : ''}` : 'Wiped out.', `Monster den · ${d.name}`); }
     case 'poi': { const p = feat.pois.find((q) => q.id === item.id); return note(p.name, clip(p.desc), BY_ID.get(`poi-${p.type}`)?.term || cap(p.type.replace(/_/g, ' '))); }
     case 'resource': { const r = feat.resources.find((q) => q.id === item.id); const e = BY_ID.get(`res-${r.kind}`); return note(r.vein || RESOURCES[r.kind].name, e ? e.what : '', RESOURCES[r.kind].name); }
+    case 'cult': { const c = sim.cults.list[item.id], L = sim.folk.people[c.leader]; return note(`The ${CULTFACES[c.sin].face} of ${L.name}`, `A cult of ${c.sin}, about ${c.followers ?? c.size} followers. ${c.state === 'ended' ? `It ended: ${c.how}.` : c.state === 'ruling' ? `It rules ${sim.realms[c.realm].name}.` : `It is ${c.state}.`}`, 'cult'); }
     case 'creed': { const h = sim.creed.list[item.id], p = sim.folk.people[h.person]; return note(`${p.name}, preacher of ${CREEDS[h.kind].label}`, `Teaches against the ${sim.religions[h.faith].name}. ${h.ended ? 'It has ended.' : `${h.followers.toLocaleString('en')} followers.`}`, 'Heresy'); }
     case 'rite': { const r = sim.rites.gods[item.id]; return note(RITES[r.domain][0], `Kept ${r.held} times by the faithful of ${sim.gods[r.god].name}, ${r.season}.`, 'Great rite'); }
     case 'omen': { const o = sim.rites.omens[item.id]; return note(`Omen of ${o.rite}`, `Foretold that ${OMENS[o.kind].text}. ${o.resolved ? (o.resolved === 'true' ? 'It came true.' : 'It did not come to pass.') : 'Not yet settled.'}`, 'Omen'); }

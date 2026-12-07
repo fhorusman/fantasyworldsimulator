@@ -3,6 +3,7 @@
 // Every motive a ruler weighs carries a kind from CAUSES, so the variety can be measured and explained.
 import { claimSet } from './holy.js';
 import { feudBetween } from './ties.js';
+import { cultRuling, FACES } from './cults.js';
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { RESOURCES } from '../gen/features.js';
@@ -19,6 +20,7 @@ export const CAUSES = {
   oath: { label: 'Broken oath', just: true, text: 'Unpaid tribute or a vassal that threw off its lord.' },
   reclaim: { label: 'Lost lands', just: true, text: 'Taking back towns the realm held before an enemy captured them. Old losses count for less as the years pass.' },
   kin: { label: 'Kin under foreign rule', just: true, text: 'Freeing towns of the attacker’s own people, or of its faith, ruled by another realm.' },
+  cultwar: { label: 'Cult-ridden realm', just: true, text: 'A demon cult that has taken a neighbour’s throne and been laid bare. Rulers go to cast it down, and the faithful call it holy.' },
   feud: { label: 'Blood feud', just: true, text: 'A feud between two named families, one in each realm, has left the dead on both sides. The realm of the dead man holds a grievance and a ruler may take it up.' },
   shrine: { label: 'Holy place', just: true, text: 'A faith that holds a place holy wants it back from the realm that keeps it, whatever that realm believes. Pilgrims turned away and a shrine in strange hands harden the wish.' },
   faith: { label: 'Holy war', just: true, text: 'A zealous faith fights the followers of a rival god, or avenges its martyrs.' },
@@ -85,6 +87,9 @@ export function warCauses(sim, A, D, { rs, places = (r) => sim.placesOf(r), acti
       break;
     }
   }
+  // a realm openly held by a demon cult (stage 31)
+  const cult = cultRuling(sim, D);
+  if (cult) add(0.45 + Math.min(0.3, (sim.year - cult.rule.open) * 0.02), 'cultwar', `to cast down the ${FACES[cult.sin].face} that holds ${D.name}`, cult.history.at(-1) ?? null);
   // a blood feud between named families of the two realms (stage 30)
   const feud = feudBetween(sim, A, D);
   if (feud) add(0.5 + Math.min(0.4, feud.tie.killings * 0.1), 'feud', `over the blood feud between the house of ${feud.a.house} and the house of ${feud.b.house}, ${feud.tie.killings} dead`, feud.tie.history.at(-1) ?? null);

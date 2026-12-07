@@ -31,6 +31,7 @@ import { holyCard, relicCard } from './holy.js';
 import { folkCard, orderCard } from './folk.js';
 import { riteCard, omenCard } from './rites.js';
 import { creedCard } from './creed.js';
+import { cultCard } from './cults.js';
 
 const about = (e) => ({ year: e.year, realms: e.realms });
 export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
@@ -267,6 +268,7 @@ export function inspect(sim, item, { pins } = {}) {
         + history(sim, [a.event, a.lostEvent, a.endEvent].filter((v) => v != null), '');
     }
     case 'holy': { const h = sim.holy?.sites[item.id]; return h ? holyCard(sim, h, history(sim, h.history, `holy:${h.id}`)) : ''; }
+    case 'cult': { const c = sim.cults?.list[item.id]; return c ? cultCard(sim, c, history(sim, c.history, `cult:${c.id}`)) : ''; }
     case 'creed': { const h = sim.creed?.list[item.id]; return h ? creedCard(sim, h, history(sim, h.history, `creed:${h.id}`)) : ''; }
     case 'rite': { const r = sim.rites?.gods[item.id]; return r ? riteCard(sim, r, history(sim, r.history, `rite:${r.god}`)) : ''; }
     case 'omen': { const o = sim.rites?.omens[item.id]; return o ? omenCard(sim, o, history(sim, o.history, `omen:${o.id}`)) : ''; }
@@ -324,6 +326,7 @@ export function locate(sim, item) {
     case 'band': return at(sim.bands[item.id], 300);
     case 'holy': return at(sim.holy.sites[item.id], 260);
     case 'rite': return null;
+    case 'cult': return at(sim.settlements[sim.cults.list[item.id].seat], 260);
     case 'creed': { const t = sim.settlements[sim.creed.list[item.id].towns[0]]; return at(t, 260); }
     case 'omen': { const o = sim.rites.omens[item.id]; const c = sim.capital(sim.realms[o.realm]); return c ? at(c, 260) : null; }
     case 'folk': { const t = sim.settlements[sim.folk.people[item.id].town]; return at(t, 260); }

@@ -1131,3 +1131,41 @@ faithSet('faith:tie-broken', {
   lo: ['peasant/rage|Ate our bread and forgot our name.', 'elder/grief|He gave a roof, and got a silence.', 'child/fear|Why is Father so angry about a letter?', 'merchant/wry|A debt unpaid is the cheapest enemy you can make.', 'priest/shame|I told them to forgive. I was not heard.'],
   hi: ['noble/cold|Gratitude lasts as long as the need. Remember that when you give.', 'bard/grief|I have a song about it. It does not end well.', 'scribe/plain|The debt was recorded, and not met.', 'soldier/rage|Betrayal is easier than loyalty, and costs less at first.', 'elder/wry|The ones who owe the most remember it the least.']
 });
+
+// stage 31: demon cults
+faithSet('faith:cult-found', {
+  povs: ['witness'],
+  lead: four([['A few of the discontented began to meet by night.'], ['A secret circle gathered in a cellar, and swore silence.'], ['Someone taught a new prayer, and it was not to any god of the town.'], ['Candles burned in a shuttered room after the last bell.']], ['No one in the street saw them go in.', 'They swore not to speak of it, even to kin.', 'The first oath was sworn over bread and salt.', 'It looked like a small thing.']),
+  lo: ['peasant/fear|There are lights in the old cellar after dark. I do not ask.', 'elder/rage|Hunger makes men listen to anyone who offers them a reason.', 'child/fear|Why do the neighbours lock the door and whisper?', 'priest/shame|I felt it, and did nothing. I told myself it would pass.', 'merchant/wry|Strange folk are buying a great deal of candle wax.'],
+  hi: ['scribe/fear|Nothing was written down. That is how I know it is serious.', 'noble/cold|Where the bread runs short, other masters step in.', 'bard/grief|I knew the leader once. They were kind, before the winter.', 'soldier/plain|If it is a cult, it is a small one. Watch it.', 'elder/grief|It begins with the ones nobody thought to feed.']
+});
+faithSet('faith:cult-join', {
+  povs: ['witness'],
+  lead: four([['One more name was added to a secret list.'], ['Another came to the cellar door and was let in.'], ['A new hand took the oath.'], ['The circle grew by one.']], ['They asked for nothing, at first.', 'The new one said the words without a stumble.', 'No one outside saw the door open.', 'It was easier than they had expected.']),
+  lo: ['peasant/fear|They said they would feed my family. I did not ask who they served.', 'elder/grief|A good person, driven to it. I could have stopped them.', 'child/fear|Why was Mother crying when she came home?', 'priest/shame|They came to me first. I had nothing to give them.', 'merchant/wry|Desperate people make loyal followers.'],
+  hi: ['noble/cold|Grief and grievance are the best recruiters. Remember that.', 'scribe/plain|The new member was entered under a false name.', 'bard/grief|I saw them go in. I had no song for it.', 'soldier/rage|They were wronged, and no one answered. Now someone has.', 'elder/rage|A town that ignores its grieving will find them somewhere else.']
+});
+faithSet('faith:cult-exposed', {
+  povs: ['witness'],
+  lead: four([['The secret circle was exposed.'], ['Word of the cult reached the court.'], ['The shuttered cellar was found, and what was in it.'], ['A name was whispered to the magistrate, and then another.']], ['The court did not know what to do.', 'Half the town said they had suspected.', 'The leaders of the town were silent.', 'It was larger than anyone had guessed.']),
+  lo: ['peasant/fear|They will search every house. Say nothing.', 'elder/rage|The warnings were there. No one listened.', 'child/fear|Is it true there are monsters in the cellar?', 'priest/awe|I prayed for guidance, and was afraid of the answer.', 'merchant/fear|Close the shop. They will be looking for customers.'],
+  hi: ['noble/cold|A cult that is found is a cult that has already grown. Move quickly.', 'scribe/plain|The court recorded the names, the oaths and the place.', 'bard/fear|I know the verse they chant. I wish I did not.', 'soldier/plain|Orders will come. They always do.', 'elder/grief|If we had fed the hungry, there would have been no cellar.']
+});
+faithSet('faith:cult-crushed', {
+  povs: ['witness'],
+  lead: four([['The inquisitors came at dawn.'], ['The cult was broken, or driven under.'], ['The cellar was emptied, and the doors were nailed shut.'], ['Smoke stood over the town where the leader was burned.']], ['The street was quiet for a long while.', 'Those who got away will not forget.', 'It did not feel like a victory.', 'The priests said it was done. The town was less sure.']),
+  lo: ['peasant/fear|They took my neighbour. He only wanted bread.', 'elder/grief|I knew half of them. I do not know which half was guilty.', 'child/fear|Where have the people gone? Why is there smoke?', 'priest/shame|I blessed the fire, and I am not sure I should have.', 'merchant/fear|Quiet again, and not the good kind.'],
+  hi: ['noble/cold|The leader is dead. What they believed is not.', 'scribe/plain|Names recorded: many. Names confirmed: fewer.', 'bard/grief|I will sing of the ones who burned, whatever they were.', 'soldier/shame|I stood at the door and did as ordered.', 'elder/wry|A cult is never wholly put out. It only waits for a harder winter.']
+});
+faithSet('faith:cult-rule', {
+  povs: ['witness'],
+  lead: four([['The realm has a new master, and no one saw him arrive.'], ['The court looks as it did, and everything has changed.'], ['The throne is held now by the circle.'], ['The old oaths were sworn again, to another name.']], ['The laws will begin to follow its sin.', 'The loyal were quietly removed from their posts.', 'Few outside the court have heard.', 'The chroniclers were told what to write.']),
+  lo: ['peasant/fear|Taxes are the same. The faces at the gate are not.', 'elder/rage|I have seen three rulers. This is the first that does not pray as we do.', 'child/fear|The new robes are black. Why?', 'priest/fear|The temple is open, and no one comes. They are afraid.', 'merchant/wry|A new master pays old debts. That should worry us.'],
+  hi: ['noble/fear|Do not speak in the corridors. They listen.', 'scribe/plain|I wrote what I was told. I kept the other record, hidden.', 'bard/grief|I sing for a court that does not hear me.', 'soldier/shame|I took the oath. I do not know what I swore to.', 'elder/grief|It happened one small order at a time, and no one stopped it.']
+});
+faithSet('faith:cult-fall', {
+  povs: ['witness'],
+  lead: four([['The cult that ruled the realm is overthrown.'], ['The black banners came down.'], ['The circle that held the throne has fallen.'], ['The realm woke, and found the master gone.']], ['The realm will carry the stain for generations.', 'No one sang in the streets. They were too tired.', 'The temples reopened the next morning.', 'The records were burned, and then regretted.']),
+  lo: ['peasant/joy|I did not think I would see it end.', 'elder/grief|It ended. It does not give back the years.', 'child/awe|Everyone is out in the street, and no one is afraid.', 'priest/awe|I opened the temple doors myself.', 'merchant/wry|Now the real work starts, and no one will thank us.'],
+  hi: ['noble/cold|Who was loyal, and who was not? That will be asked for years.', 'scribe/plain|The court chronicle for those years is false. I have the true one.', 'bard/hope|I will sing of it, and of the ones who did not live to hear it.', 'soldier/plain|The war is over. The cleaning is not.', 'elder/hope|The stain fades, if we do not feed it.']
+});

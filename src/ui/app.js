@@ -18,9 +18,11 @@ import { createChronicle, resetChronicle, renderChronicle, chronicleClick, chron
 import { guidePanel, guideList } from './guide.js';
 import { createTooltips } from './tooltip.js';
 import { VERSION } from '../version.js';
+import { families } from './culture.js';
+import { colour } from '../sim/culture.js';
 
 const $ = (id) => document.getElementById(id);
-const MODE_NAMES = { atlas: 'Painted atlas', biome: 'Biomes', political: 'Political realms', race: 'Peoples', religion: 'Faiths', elevation: 'Elevation', temperature: 'Temperature', moisture: 'Rainfall', danger: 'Danger', population: 'Population density', craft: 'Technology, faith & magic' };
+const MODE_NAMES = { atlas: 'Painted atlas', biome: 'Biomes', political: 'Political realms', race: 'Peoples', religion: 'Faiths', elevation: 'Elevation', temperature: 'Temperature', moisture: 'Rainfall', danger: 'Danger', population: 'Population density', craft: 'Technology, faith & magic', culture: 'Cultures' };
 const GROUP_ICONS = {
   capitals: { t: 'settlement', race: 'human', tier: 3, kind: 'capital', color: '#b5432f' }, cities: { t: 'settlement', race: 'human', tier: 3, kind: 'town', color: '#b5432f' }, towns: { t: 'settlement', race: 'human', tier: 2, kind: 'town', color: '#b5432f' },
   forts: { t: 'settlement', race: 'human', tier: 1, kind: 'fort', color: '#b5432f' }, posts: { t: 'settlement', race: 'human', tier: 0, kind: 'post', color: '#b5432f' }, villages: { t: 'settlement', race: 'human', tier: 0, kind: 'town', color: '#b5432f' }, ruins: { t: 'settlement', race: 'human', tier: 2, kind: 'ruin', color: '#777' },
@@ -266,6 +268,7 @@ function renderKey() {
   } else if (mode === 'political') html = list('Largest realms', sim.aliveRealms().slice().sort((a, b) => b.area - a.area).slice(0, 14).map((r) => [r.color, r.name]));
   else if (mode === 'race') html = list('Peoples', [...new Set(sim.aliveRealms().map((r) => r.race))].map((k) => [RACES[k].color, RACES[k].name]));
   else if (mode === 'religion') html = list('State faiths', [...new Set(sim.aliveRealms().map((r) => r.religion))].map((i) => [sim.religions[i].color, sim.religions[i].name]));
+  else if (mode === 'culture') html = `${list('Culture families', families(sim).slice(0, 14).map((f) => [colour(f.members[0]), f.members[0].name]))}<div class="ends"><span>Shades of one colour are branches of one family.</span></div>`;
   else if (mode === 'elevation') html = grad('Elevation', '#4d8c4d,#dbc973,#a36139,#f7f5f2', 'Lowland', 'Peaks');
   else if (mode === 'temperature') html = grad('Temperature', '#4559b8,#8cd1d9,#f7d66b,#bf331f', 'Frozen', 'Scorching');
   else if (mode === 'moisture') html = grad('Rainfall', '#c7995c,#ebde99,#73b880,#1f5c9e', 'Arid', 'Drenched');
@@ -425,6 +428,8 @@ function start() {
     if (e.key === ' ' && !e.target.closest?.('button, summary')) { e.preventDefault(); setPlaying(!playing); }
     else if (e.key === 'Escape') { if (layersOpen) openLayers(false); else if (detail) back(); }
   });
+  // the top bar can wrap to a second line as its figures grow; the panels below must move with it
+  if (window.ResizeObserver) new ResizeObserver(() => layout()).observe($('bar'));
   window.addEventListener('resize', () => { layout(); if (tab === 'census' && !detail) drawCharts($('body'), sim, null); });
   window.addEventListener('hashchange', () => { const s = hashSeed(); if (s != null && s !== seed) build(s); });
   const redrawTheme = () => { if (tab === 'census' && !detail && sim) drawCharts($('body'), sim, null); };

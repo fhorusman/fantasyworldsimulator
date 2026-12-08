@@ -1,5 +1,6 @@
 // The painted ground: one full-screen shader that rebuilds the land from data
 // textures at whatever scale is on screen, so it stays sharp at every zoom.
+import { colour } from '../sim/culture.js';
 import * as THREE from 'three';
 import { GW, GH, N, CELL, B, BIOMES, WORLD_W, WORLD_H } from '../gen/constants.js';
 import { OCT_L, OCT_A, OCT_OFF } from '../gen/noisetex.js';
@@ -21,7 +22,7 @@ export function craftColor(realm) {
   });
 }
 
-export const MODES = ['atlas', 'biome', 'political', 'race', 'religion', 'elevation', 'temperature', 'moisture', 'danger', 'population', 'craft'];
+export const MODES = ['atlas', 'biome', 'political', 'race', 'religion', 'elevation', 'temperature', 'moisture', 'danger', 'population', 'craft', 'culture'];
 export const STYLES = {
   atlas: { label: 'Atlas', river: '#35687a', deep: '#4b7f8d', mid: '#659ca2', shallow: '#8fbfb4', glow: '#cbe3cd', ink: '#3b3327', paper: '#d9c9a0', land: '#e4d5a8', wash: 0.06, bg: '#2f5560', glyph: '#ffffff' },
   parchment: { label: 'Parchment', river: '#6d6248', deep: '#b3ad8d', mid: '#bfb898', shallow: '#cdc5a2', glow: '#e3d9b4', ink: '#4a3520', paper: '#e2cfa0', land: '#dcc58d', wash: 0.68, bg: '#a8966c', glyph: '#f3dfb4' },
@@ -267,7 +268,7 @@ void main() {
   float borderPx = second < 0 ? 1e5 : (w1 - w2) * 0.5 * CELL / uKpp;
   int palRow = uMode == 3 ? 1 : uMode == 4 ? 2 : uMode == 10 ? 3 : 0;
   vec3 realm = texelFetch(uPal, ivec2(top & 1023, palRow), 0).rgb;
-  bool political = (uMode >= 2 && uMode <= 4) || uMode == 10;
+  bool political = (uMode >= 2 && uMode <= 4) || uMode == 10 || uMode == 11;
   float lineW = uDpr * clamp(1.7 - uKpp * 0.22, 0.7, 1.7);
 
   // ---- wounds on the land -----------------------------------------------------------
@@ -298,7 +299,7 @@ void main() {
       vec3 other = texelFetch(uPal, ivec2(second & 1023, palRow), 0).rgb;
       bool frontier = top == 0 || second == 0;
       float line = 1.0 - smoothstep(lineW * 0.45, lineW * 0.45 + 1.1, borderPx);
-      if (political && uMode > 2 && uMode < 10 && all(lessThan(abs(other - realm), vec3(0.004)))) line = 0.0;
+      if (political && ((uMode > 2 && uMode < 10) || uMode == 11) && all(lessThan(abs(other - realm), vec3(0.004)))) line = 0.0;
       vec3 ink = frontier ? (top == 0 ? other : realm) * 0.5 : uInk * (uStyle == 2 ? 0.9 : 0.8);
       float dash = frontier ? 0.75 : 0.95;
       shaded = mix(shaded, ink, line * dash);
@@ -458,10 +459,12 @@ export function createTerrain() {
     let d1 = false, d2 = false;
     const biome = world.biome, blight = sim.blight, scorch = sim.scorch, flood = sim.flood, owner = sim.owner, shore = world.shoreDist, danger = sim.danger;
     const anyHeld = held.size > 0;
+    // the culture view paints by the ways people keep, not by who rules them: the realm's, except around towns that keep others
+    const ways = mode === 'culture' && sim.culture ? waysField(sim) : null;
     for (let i = 0, k = 0; i < N; i++, k += 4) {
       const v0 = biome[i], v1 = Math.min(255, blight[i] * 255) | 0, v2 = Math.min(255, scorch[i] * 255) | 0, v3 = Math.min(255, flood[i] * 255) | 0;
       if (a[k] !== v0 || a[k + 1] !== v1 || a[k + 2] !== v2 || a[k + 3] !== v3) { a[k] = v0; a[k + 1] = v1; a[k + 2] = v2; a[k + 3] = v3; d1 = true; }
-      const o = anyHeld && held.has(i) ? 1023 : owner[i] + 1;
+      const o = anyHeld && held.has(i) ? 1023 : ways ? ways[i] : owner[i] + 1;
       // the last channel carries whichever scalar field is being mapped
       const w0 = o & 255, w1 = o >> 8, w2 = Math.min(255, shore[i] * 2) | 0;
       const w3 = (popField ? Math.min(255, Math.log2(1 + popField[i] / 60) * 30) : Math.min(255, danger[i] * 190)) | 0;
@@ -471,7 +474,8 @@ export function createTerrain() {
     if (d2) t2.needsUpdate = true;
     const p = pal.image.data;
     p.fill(0);
-    for (const r of sim.realms) {
+    if (ways) for (const c of sim.culture.list) { const [cr, cg, cb] = rgb(colour(c)); p.set([cr * 255, cg * 255, cb * 255, 255], cultureSlot(c.id) * 4); }
+    else for (const r of sim.realms) {
       const slot = (r.id + 1) & 1023;
       const colors = [r.dominion ? '#4a0d2a' : r.color, RACES[r.race].color, sim.religions[r.religion].color || '#888888'];
       colors.forEach((c, row) => { const [cr, cg, cb] = rgb(c); p.set([cr * 255, cg * 255, cb * 255, 255], (row * 1024 + slot) * 4); });
@@ -481,6 +485,24 @@ export function createTerrain() {
     const neutral = [200, 190, 160, 255];
     for (let row = 0; row < 4; row++) p.set(neutral, row * 1024 * 4);
     pal.needsUpdate = true;
+  }
+
+  // slots 1 to 1022 of the palette; 0 is unclaimed and 1023 the sovereign's
+  const cultureSlot = (id) => (id % 1022) + 1;
+  function waysField(sim) {
+    const K = sim.culture, owner = sim.owner, out = new Uint16Array(N);
+    for (let i = 0; i < N; i++) { const o = owner[i], id = o >= 0 ? K.ofRealm[o] : null; if (id != null) out[i] = cultureSlot(id); }
+    for (const s of sim.settlements) {
+      const id = s.state === 'alive' ? K.ofTown[s.id] : null;
+      if (id == null || id === K.ofRealm[s.realm]) continue;
+      const cx = s.cell % GW, cy = (s.cell / GW) | 0, R = 5;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= GW || y >= GH || dx * dx + dy * dy > R * R) continue;
+        if (owner[y * GW + x] === s.realm) out[y * GW + x] = cultureSlot(id);
+      }
+    }
+    return out;
   }
 
   function setStyle(name) {

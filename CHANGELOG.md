@@ -1,5 +1,12 @@
 # Chronicle Atlas: version history
 
+## 1.38 — Stage 38: cultures
+- Every realm has a culture and every town keeps its own: ten leanings, customs, sayings and a family tree.
+- A realm born from another starts as a copy of its origin's culture and then parts from it, faster after a bitter break. Cultures drift with land, war, trade, hardship, neighbours, rulers, faith and chance; far provinces grow their own.
+- New culture card, culture rows on realm and town cards, a list on the Realms tab and a "Cultures" map mode.
+- The history is the same as 1.37 for the same seed: culture is not yet used by war or law. New tests `test/culture.mjs` and `test/culture.cjs`.
+- Fixed: when the top bar wrapped to a second line it covered the side panel's tabs (also present in 1.37).
+
 ## 1.37 — Stage 37: stitched stories and pacing
 - Story cards for wars, heroes, ruling houses, great beasts and realms, told in chapters from the cause and effect links, with names linking to cards.
 - Stories can be followed; the journal shows the current chapter of each, and pinned wars, beasts and realms show theirs.

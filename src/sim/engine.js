@@ -16,6 +16,7 @@ import * as cults from './cults.js';
 import * as saints from './saints.js';
 import * as prophecy from './prophecy.js';
 import * as outer from './outer.js';
+import * as culture from './culture.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
@@ -120,6 +121,7 @@ export class Sim {
     saints.initSaints(this);
     prophecy.initProphecy(this);
     outer.initOuter(this);
+    culture.initCulture(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -408,6 +410,7 @@ export class Sim {
     for (const r of this.realms) if (r.alive && !this.ruler(r)?.alive) realms.succession(this, r, this.ruler(r), null);
     if (this.year % 3 === 0) this.computeDanger();
     if (this.territoryDirty || this.year % 4 === 0) settle.computeTerritory(this);
+    culture.year(this); // after the year's borders and realms are settled (stage 38)
     this.refreshStats();
     this.noteTerritories();
     this.record();

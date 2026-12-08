@@ -22,6 +22,7 @@ import { LAWS, REVOLTS, CONDITIONS } from '../sim/slavery.js';
 import { CORNERS, MIXES, RACE_PULL, CRISIS_FROM } from '../sim/crafts.js';
 import { MIN_GREAT, MAX_GREAT, HOW_FAR } from '../sim/mages.js';
 import { KINDS, WAGE, TITLES } from '../sim/lawless.js';
+import { AXES } from '../sim/culture-data.js';
 
 const badge = (sym, ring = '#6b5636', tint) => ({ t: 'badge', sym, ring, ...(tint ? { tint } : {}) });
 const town = (tier, kind = 'town', color = '#b5432f') => ({ t: 'settlement', race: 'human', tier, kind, color });
@@ -130,9 +131,17 @@ export const SECTIONS = [
     E('mode-danger', 'Danger', 'How threatened the land is by monsters and horrors.', 'Settlers avoid dangerous ground.'),
     E('mode-population', 'Population density', 'Where people live most thickly.', ''),
     E('mode-craft', 'Technology, faith & magic', 'Orange realms lean to technology, gold to faith, violet to magic; mixed leanings give mixed colours.', 'The colour grows stronger as the realm masters more. Grey is the realm of the dead.', { match: ['technology, faith and magic'] }),
+    E('mode-culture', 'Cultures', 'Colours show the ways people keep, one hue to a culture family.', 'Land takes its realm’s culture, except around towns that keep another. Border lines here mark where one culture meets another. See “Cultures”.', { match: ['culture families'] }),
     E('style', 'Paper style', 'The look of the map: Atlas, Parchment or Midnight.', 'Appearance only.'),
   ] },
 
+  { id: 'cultures', title: 'Cultures', entries: [
+    E('culture', 'Culture', 'The ways a people live by: ten leanings, a few customs and some sayings.', 'Each realm has one, and each town keeps its own, so a conquered town holds on to what it had. Open it from a realm or town card, or from the Realms tab. For now culture describes the world and does not change wars or laws.', { match: ['culture', 'cultures', 'ways', 'other ways within'] }),
+    E('culture-leanings', 'Leanings', 'Ten measures from 0 to 100: honour in war, hierarchy, tradition, kin loyalty, ritual, commerce, welcome to strangers, harmony with nature, openness to magic and mercy.', 'A high number means more of what is named. They drift slowly with the land, wars, trade, hardship, neighbours, rulers, faith and chance. Long-lived peoples change slowly and the dead hardly at all.', { match: ['leanings', ...AXES.map((a) => a[1].toLowerCase())] }),
+    E('culture-customs', 'Customs and sayings', 'Three to six customs and a handful of sayings that mark a culture.', 'A daughter culture starts with the same ones, then loses, replaces or adds them over the generations.', { match: ['customs', 'sayings'] }),
+    E('culture-family', 'Culture family', 'Cultures that descend from one another, like branches of a tree.', 'A realm born from another starts as an exact copy of its origin’s culture and then parts from it, faster after a bitter break. A province far from its capital for generations may also grow its own.', { match: ['kin', 'descends from', 'daughter', 'cousin', 'sister'] }),
+    E('culture-contact', 'Learning from neighbours', 'Neighbours, trade partners, marriage ties, shared faith and conquest pull cultures toward each other.', 'The pull weakens with distance, and a people that holds to tradition resists it. A vassal bends toward its overlord.', { match: ['learns from'] }),
+  ] },
   { id: 'realms', title: 'Realms and rulers', entries: [
     E('realm', 'Realm', 'A kingdom, empire, republic, clan or other state with a ruler, a capital and a faith.', 'Realms grow, trade, marry, fight, split and fall.', { match: ['realms', 'living realms'] }),
     E('ruler', 'Ruler', 'The person who leads a realm.', 'Their character weighs on choices of war and peace, and on how the realm is governed.', { match: ['ruled by'] }),

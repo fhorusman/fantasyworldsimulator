@@ -12,6 +12,7 @@ import { CATS, RACES } from '../sim/defs.js';
 import { soldiersOf } from '../sim/war.js';
 import { esc, num, short, cap, img, link, swatch } from './html.js';
 import { sexIcon } from './people.js';
+import { culturePanel } from './culture.js';
 
 export function realmsPanel(sim, f) {
   const alive = sim.aliveRealms().slice().sort((a, b) => b.population - a.population);
@@ -24,6 +25,7 @@ export function realmsPanel(sim, f) {
     <h4>Living realms (${alive.length})</h4>
     <div class="chips"><button type="button" class="chip" data-race="" aria-pressed="${!f.race}">All</button>${Object.entries(RACES).filter(([k]) => alive.some((r) => r.race === k)).map(([k, d]) => `<button type="button" class="chip" data-race="${k}" aria-pressed="${f.race === k}" style="--c:${d.color}">${d.name}</button>`).join('')}</div>
     <div class="list">${alive.filter((r) => !f.race || r.race === f.race).map(row).join('')}</div>
+    ${culturePanel(sim)}
     ${fallen.length ? `<details data-keep="fallen"><summary>Fallen realms (${fallen.length})</summary><div class="list">${fallen.map(row).join('')}</div></details>` : ''}`;
 }
 

@@ -63,9 +63,9 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 34 | Outer gods and world ages: signs, seers, whisperer cults with costs, sealing and the stars-align calamity; ages recalled by the one before | all prior | 1.34 | Done |
 | 35 | Final balance: depth review against the plan's targets (`test/depth.mjs`) and a proposal for the next batch | all prior | 1.35 | Done |
 | 36 | Voices that know the event, named hands, echoes (`test/dryness.mjs`, `test/identity.mjs`) | 35 | 1.36 | Done |
-| 37 | Stitched stories and pacing: story cards from cause links, yearly digest of minor records | 36 | 1.37 | Next |
-| 38 | Cultures I: model, origin and inheritance, drift, contact, cards, map mode | - | 1.38 | Planned |
-| 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Planned |
+| 37 | Stitched stories and pacing: story cards from cause links, yearly digest of minor records | 36 | 1.37 | Done |
+| 38 | Cultures I: model, origin and inheritance, drift, contact, cards, map mode | - | 1.38 | Done |
+| 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Next |
 | 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Planned |
 | 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Planned |
 | 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Planned |
@@ -1555,3 +1555,14 @@ The plan for stages 36 to 44 (agreed 8 Dec 2026) is in the claude.ai project:
 - Open: a beast's rampage can be recorded as striking 0 places (sim text, older than this stage);
   `test/journal.cjs` fails "read older entries lists them all" on 1.36 and 1.37 alike (a matter's button counts fewer
   records than the list it opens).
+
+## Stage 38 - Cultures I (done, v1.38)
+- `src/sim/culture.js` and `culture-data.js` (own stream `culture:<seed>`): one culture per realm, each town keeping its own;
+  ten leanings, 3 to 6 customs, sayings, lineage. Start from people, land and founder noise, or as a copy of the origin.
+  Yearly drift by land, life, ruler, faith, contact and chance; a push away after a bitter break; far provinces part.
+- UI: culture card, rows on realm and town cards, list on the Realms tab, a Cultures map mode, tooltips, dictionary.
+- Culture changes nothing in the history (`node test/identity.mjs <v1.37 src> 3,7,11,42`). Effects are stage 39.
+- Choices beyond the plan: a realm later founded in empty country starts fresh, like the first realms; a break counts as
+  bitter after a war that year, an uprising, a band's or demon-born seizure; songs are an empty list until stage 43.
+- Checks: `test/culture.mjs`, `test/culture.cjs [phone]`.
+

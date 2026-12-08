@@ -706,7 +706,7 @@ function proclaim(sim, b, s, former) {
   leader.realm = nr.id;
   pickCapital(sim, nr);
   nr.name = nameRealm(sim, nr, s);
-  nr.treasury = Math.min(600, Math.max(30, b.purse)); nr.usurper = sim.year; nr.foundedBy = b.kind;
+  nr.treasury = Math.min(600, Math.max(30, b.purse)); nr.usurper = sim.year; nr.foundedBy = b.kind; nr.bandHome = b.home;
   nr.stability = 48; nr.legitimacy = 30;
   // the banner draws a few weakly held places nearby, and the neighbours wait to see whether it lasts
   let drawn = 0;

@@ -1,6 +1,7 @@
 // Tragedy cards: what befalls a hero on the road, how the hero answers, and what the answer leaves behind.
 // A card answers itself, weighted by nature, belief and traits, so a seed always keeps one history.
 // All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { mindOf, think, broke, heroBreak } from './mind.js';
 import { clamp } from '../core/rng.js';
 import { fullName, kill } from './realms.js';
 import * as company from './company.js';
@@ -83,8 +84,10 @@ function strained(sim, h, much, api) {
   const open = ['haunted', 'despairing', 'paranoid', 'broken', 'cynical'].filter((k) => !has(h, k));
   h.strain = 0;
   if (!open.length) return;
-  const key = sim.demonRng.pick(open);
+  const key = sim.demonRng.weighted(open, (k) => heroBreak(sim, sim.chars[h.ch], k));
   gain(sim, h, key);
+  const m = mindOf(sim, sim.chars[h.ch]);
+  if (m) broke(sim, m, key === 'paranoid' ? 'madness' : key === 'cynical' ? 'drink' : 'retreat');
   const n = nameOf(sim, h);
   record(sim, h, api, 'breaking', `${n} reaches a breaking point`, `Too much has happened too close together. Something in ${n} gave way: ${HERO_TRAITS[key].what.toLowerCase()}`, [['Hero', n], ['Gained', HERO_TRAITS[key].label]], 4);
 }
@@ -107,6 +110,8 @@ export function play(sim, h, key, x, api, extra = '') {
     ['Other answers', card.answers.filter((b) => b !== a).map((b) => b.label).join(', ')],
   ], 4, person);
   api.tally(sim, `card:${key}`); api.tally(sim, `answer:${key}:${a.key}`);
+  // the card stays with the hero
+  think(sim, mindOf(sim, sim.chars[h.ch]), { key: `card:${key}`, text: `${card.title.toLowerCase()} on the road`, w: a.strain > 0 ? -9 * a.strain - 6 : 12, about: 'loyalty', years: 15, event: entry.event });
   strained(sim, h, a.strain, api);
   return a.key;
 }

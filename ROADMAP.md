@@ -66,8 +66,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 37 | Stitched stories and pacing: story cards from cause links, yearly digest of minor records | 36 | 1.37 | Done |
 | 38 | Cultures I: model, origin and inheritance, drift, contact, cards, map mode | - | 1.38 | Done |
 | 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Done |
-| 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Next |
-| 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Planned |
+| 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Done |
+| 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Next |
 | 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Planned |
 | 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Planned |
 | 44 | Review: dryness, culture, mind, body and song tests | all | 1.44 | Planned |
@@ -1579,3 +1579,21 @@ The plan for stages 36 to 44 (agreed 8 Dec 2026) is in the claude.ai project:
 - Checks: `test/ways.mjs`, `test/culture.mjs`, `test/culture.cjs [phone]`.
 
 Known test faults, older than this stage (1.38 fails them too): `test/legends.mjs` (shared names linked to someone not alive that year) and `test/audit.mjs` (six record kinds with text such as "a idealist" or a double space).
+
+## Stage 40 - Minds I (done, v1.40)
+Plan: project doc "plan for dryness, cultures, minds, bodies and songs". Code: `src/sim/mind.js`, `mind-data.js`, `src/ui/mind.js`.
+
+Built as planned: facets, values, needs, a ring of thoughts and stress for every principal; traits stay the effect layer; prose card.
+
+Choices beyond the plan:
+- A ruler keeps the old strain meter; the mind adds to or takes from it each year (at most -5 to +2.5). Others have their own strain.
+- A ruler's creed, mood and traits still drive war and policy; minds only bend chances by bounded factors.
+- A war over an old wrong needs an unforgiving ruler; it is rare (about 1 war in 100).
+- The sovereign's mind is shown but has no effects until stage 42.
+
+Left for later stages: goals (42), pain and wounds as thoughts (41), generals as commanders with their own decisions (41), voices
+that quote a ruler's own memories (only breakdowns, some court decisions and grudge wars do so now).
+
+Test notes: `legends.mjs` and `audit.mjs` fail as they did before this stage. `names.mjs` fails at its default 400 years on seed 1:
+the ruler with the highest numeral was crowned in a succession crisis four years before the end, and that record does not name the
+new ruler. It passes at 430 years.

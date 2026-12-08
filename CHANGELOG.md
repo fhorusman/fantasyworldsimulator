@@ -1,5 +1,14 @@
 # Chronicle Atlas: version history
 
+## 1.40 — Stage 40: minds
+- Rulers, generals, heroes and companions, mages, the demon sovereign and its generals each have a mind: eighteen facets of temperament, twelve values, eight needs and up to a dozen thoughts.
+- Values start from the person's culture. Kin deaths, defeats, victories, insults, trials on the road and great workings are remembered, and values decide how deeply.
+- Minds bend court decisions, which traits a ruler gains or loses, generals' plots, and the way a person gives way under strain. An unforgiving ruler may go to war over an old wrong.
+- Generals, mages and companions can now break under strain too.
+- Cards say each mind in a sentence, with the numbers behind a click. Realm cards list the generals.
+- New `src/sim/mind.js`, `mind-data.js` (streams `mind:<seed>:...`), `src/ui/mind.js`, new tests `test/mind.mjs` and `test/mind.cjs`.
+- Histories differ from 1.39 for the same seed.
+
 ## 1.39 — Stage 39: what culture does
 - Culture bends a realm's choices beside the ruler's character: readiness for war, envoys, goodwill between like and kin peoples, slave law, witch hunts, a mage's contentment, and how readily the dead rise.
 - A ruler who cuts across the people's ways has a weaker claim, uneasier towns and more strain.

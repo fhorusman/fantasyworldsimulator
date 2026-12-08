@@ -1,4 +1,5 @@
 import { PATHS } from '../sim/assassins.js';
+import { mindCard } from './mind.js';
 import { FATES as DFATES, STATUS as DSTATUS } from '../sim/dynasty.js';
 import { sovLink } from './demon.js';
 // Biographies: a card for any notable person, and the records that name them.
@@ -114,6 +115,7 @@ export function personCard(sim, c, historyHtml = '') {
       ['Leads', band ? link('band', band.id, band.name) : ''],
       ['Under the sovereign', c.demon ? `Since year ${num(c.demon.year)}${c.demon.free ? ', now free of it' : ''}${c.demon.fallen ? ', a fallen hero' : ''}` : ''],
     ])
+    + mindCard(c.mind, { female: c.female, alive: c.alive })
     + works(sim, c)
     + (c.deeds?.length ? `<h4>Deeds</h4><ul class="plain">${c.deeds.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : '')
     + (h ? roadList(h) : '')

@@ -1,4 +1,5 @@
 // Realms and the people who rule them: succession, coups, uprisings, hordes, rise and fall.
+import { plotting } from './mind.js';
 import { realmBorn } from './culture.js';
 import { heirOf, shares, legitimacyFrom, unrestFrom } from './ways.js';
 import { clamp } from '../core/rng.js';
@@ -410,7 +411,7 @@ export function internalPolitics(sim) {
     // ambitious generals move against a ruler who has lost legitimacy
     if (realm.legitimacy < 44 && realm.stability < 55 && !sim.recall(realm, 'coup', 20) && GOVS[realm.gov].titles) {
       const general = realm.generals.map((id) => sim.chars[id]).filter((g) => g.alive && g.ambition > 0.58).sort((a, b) => b.ambition + b.martial - a.ambition - a.martial)[0];
-      if (general && rng.chance(0.05 + (44 - realm.legitimacy) / 220 + 0.04 * grace(sim, realm, 'trickery'))) coup(sim, realm, ruler, general);
+      if (general && rng.chance((0.05 + (44 - realm.legitimacy) / 220 + 0.04 * grace(sim, realm, 'trickery')) * plotting(sim, general))) coup(sim, realm, ruler, general);
     }
   }
 }

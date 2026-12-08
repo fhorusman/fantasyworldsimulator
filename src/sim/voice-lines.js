@@ -1327,3 +1327,10 @@ recallSet('recall:age-before',
   ['elder/hope|The old age lasted {ago}. May the new one last as long.', 'noble/cold|{ago} the old age stood. Let us build something to outlast it.', 'bard/joy|I will sing the old age, all {ago} of it.', 'priest/awe|The old age gave us {ago}. We are grateful.', 'merchant/wry|{ago} of the old age, and the new one will not be as kind to trade.']
 );
 FAMILIES['recall:age-before'].exclusive = FAMILIES['recall:age-before'].strict = true;
+
+// stage 40: someone close to the throne, the war or the art gives way
+FAMILIES['gossip:mind-break'] = {
+  povs: ['witness'], strict: true,
+  lead: [['Those who knew them had seen it coming, and said so afterwards.'], ['Something that had held for years stopped holding.'], ['It happened quietly, and then all at once.'], ['A person can carry much, and not one thing more.']],
+  witness: { lo: ['peasant/plain|I left bread at the door and found it there in the morning.', 'peasant/grief|We spoke, and it was like speaking through a wall.', 'elder/cold|Everyone has a load. Not everyone is given help to set it down.'], hi: ['elder/grief|I should have asked sooner.', 'priest/fear|Pray for that one. I am no longer sure what else will serve.'] },
+};

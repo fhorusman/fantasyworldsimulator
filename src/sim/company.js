@@ -107,7 +107,7 @@ function companyYear(sim, h, api) {
       m.lover = true;
       record(sim, h, api, 'romance', `${nm} and ${fullName(o)} become sweethearts`, `Somewhere between one danger and the next, ${nm} and ${fullName(o)} pledged themselves to each other.`, [c, o]);
     }
-    if (m.child) continue; // a child of the throne in disguise has its own reckoning (src/sim/dynasty.js)
+    if (m.child != null) continue; // a child of the throne in disguise has its own reckoning (src/sim/dynasty.js)
     // a hired blade, or a thin loyalty, can be bought without much of a quarrel
     const bought = !m.lover && m.bond < 60 && rng.chance(m.belief === 'coin' || m.why === 'is paid, for now' ? 0.02 : 0.004);
     if (bought || (m.grievance >= 40 && m.grievance > m.bond * 0.6 && rng.chance(0.35))) {

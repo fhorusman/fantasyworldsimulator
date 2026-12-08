@@ -75,7 +75,7 @@ export function sceneHtml(sim, e) {
   const lines = sceneOf(sim, e);
   if (!lines.length) return '';
   const near = around(sim, [e, ...e.causes.map((i) => sim.events[i]), ...e.effects.map((i) => sim.events[i])]);
-  return `<p class="scene">${named(sim, lines.join(' '), { ...near, year: e.year })}</p>`;
+  return `<p class="scene">${named(sim, lines.join(' '), { ...near, year: e.year, hands: e.hands })}</p>`;
 }
 
 // ---- year by year ------------------------------------------------------------------

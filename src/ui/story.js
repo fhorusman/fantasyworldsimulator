@@ -93,7 +93,7 @@ function tie(sim, events, inStory, opening, { said: said_ = new Set(), ending = 
     const reason = /\s*The cause: .*$/.exec(said)?.[0];
     if (reason) { if (said_.has(reason)) said = said.slice(0, -reason.length); else said_.add(reason); }
     const stop = /[.!?]”?$/.exec(said)?.[0] || '.';
-    return { id: e.id, year: e.year, realms: e.realms, settlements: e.settlements, text: `${said.replace(/[.!?]”?$/, '')} (${[when, why].filter(Boolean).join(', ')})${stop}` };
+    return { id: e.id, year: e.year, realms: e.realms, settlements: e.settlements, hands: e.hands, text: `${said.replace(/[.!?]”?$/, '')} (${[when, why].filter(Boolean).join(', ')})${stop}` };
   });
 }
 

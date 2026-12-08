@@ -490,3 +490,66 @@ The UI reads event text through `said(e)` in src/ui/view.js (voiced text, or `pl
 
 ### The making of the world (v1.25)
 `initMyth(sim)` runs right after `initFaith`, with `new RNG('myth:'+seed)`; `year(sim)` runs after `religion.faith` and may make a false god true (needs more than 12% of the world's followers for 100 years, then 3% a year, after year 150). Nothing in it touches `sim.rng`; `test/myth.mjs` counts the draws. Chapters are templates in `MOTIFS` by motif and slot, filled with gods cast by role (`ROLES`: deep, maker, breath, light, end, strife, heart). A people's version re-fills the same template with gods swapped (credit, blame) or replaces the chapter text (omit, kin, ending). To add a motif: add a block to `MOTIFS` (five slots) and list it in the frames that may use it. To add a bend: add it to `BENDS` and handle it in the version loop. False gods are `g.real === false`; always test with `=== false`, since older code and test worlds have no `real` field.
+
+## Stage 26: holy places and relics (`src/sim/holy.js`)
+- Sites come from `sim.feat.pois`; the god is picked from the domain pool 55% of the time. `claimSet(sim, site)` is cached per year in `site._c` and is also used by the shrine cause of war.
+- First pass of `refreshHolders` is silent (`site.seen`) so the world starts without invented shrine losses.
+- Relic holder is `{t:'site'|'realm'|'band'|'lost'}`; a relic that is ended (destroyed) keeps its card. Fakes are never marked in the default view.
+- Never draw from `sim.rng` here; copy any module-level list before `rng.shuffle`.
+- Tuning: pilgrims = faithful * 0.004 per year, pay 0.6 or 0.25 per pilgrim; a great pilgrimage every 8-20 years.
+
+## Stage 27: the notable tier (`src/sim/folk.js`)
+- People live in `sim.folk.people`, not `sim.chars`, so ids of rulers and heroes do not move. Link kind is `folk` (`person` already means a character).
+- `stateOf` computes age and death without storing; posts (`heads`, site keepers, order masters) call `settle` to record it.
+- Sentences are added to an existing record with `addToEvent`, which must edit `plain` and `text` together (the voice wraps the plain text; `test/voice.mjs` checks this).
+- Effects are small: `priestFactor` (0.88-1.2) on pilgrim numbers, `guardFactor` (0.35) on theft chance. Neither changes how many random numbers holy.js draws.
+
+## Stage 28: rites, omens, taboos (`src/sim/rites.js`)
+- One rite per god by domain, held per faith (not per realm) at the realm of the high priest's town, so the record count stays near 1 in 40 of all events.
+- Omens are graded, not causal: `OMENS[kind].test` looks at war starts, ruler count, famine and plague memory after the omen's year. Hit rate is about one in four; do not tune it up by making omens causal.
+- Voice recall for an opening omen reads the faith's last settled omen (`omen-proved` or `omen-empty`).
+- Priests are made through `folk.officiantOf` (role `priest`); a disgraced one is replaced at the next rite.
+
+## Stage 29: heretics and prophets (`src/sim/creed.js`)
+- A heresy record has a person, never a bare die roll. Founding a faith swaps `sim.rng` for the creed stream around `makeReligion` and restores it in `finally`, so the history stream is untouched.
+- Old schisms and conversions are given people after the fact (`founderOf`, `missionary`); the voice recall for a split reads `rel.lastSchism`, which must be set after `sim.log` (the voice runs inside the log call).
+- `trade.js` already uses `sub: 'heresy'` for guilds under `cat: 'trade'`; religion records use the same sub under `cat: 'religion'`, so filter by both.
+
+## Stage 30: ties between notables (`src/sim/ties.js`)
+- Ties are records between folk people, never a second kind of person. `person()` takes a `house` so relatives share a family name; kin links are always written in both directions.
+- The ties feed existing readers instead of new ones: `grievance(..., 'insult', event)` for the war code, `unrest` on the two towns for uprisings, `disgraced` for `creed.embitter`, `addOpinion` for marriages and repaid debts. `causes.js` imports `feudBetween` and adds a `feud` motive for an active feud with a killing in the last 40 years.
+- Feuds must keep a living relative on each side (`ensureKin`), else the victim is the principal and the feud dies in a year; a first version had cross-realm feuds ending after one killing.
+- The voice classifier maps `sub: 'tie'` to six faith families by title words (weds, duel, killed in a blood feud, reconciled or peace, shelters, else broken faith). A new title wording needs its regex updated.
+
+
+
+## Stage 31: demon cults (`src/sim/cults.js`)
+- The older `sim.demon.cults` (a dead sovereign's general) is unchanged; `sim.cults` is the folk-based system and runs with or without a sovereign. Both use `cat` and `sub: 'cult'` but under different cats (`demon` and `religion`).
+- Cult records link to folk people (leader `p.cult`, members `{id, why, year}`); ending a cult clears `p.cult`. Reasons are read from a person's `kin`, `disgraced`, `exile` and `ties` (stage 30).
+- `realm.cultRule` marks a ruling cult; `cultRuling(sim, D)` returns it only once the rule is open, which is when `causes.js` offers the `cultwar` motive.
+- The voice classifier maps `sub: 'cult'` to six faith families by title words (gathers, joins, exposed or shelters, crushed or scatters, overthrown, else rule). New title wording needs its regex updated.
+\n
+
+## Stage 32: saints and the dead (`src/sim/saints.js`)
+- Candidates are people already in `sim.folk.people`; each death is weighed once (`p._weighed`) so cost stays flat. Dormant people are settled when a saint is made.
+- `c.folk` marks a folk saint (a burned heretic whose followers never founded a faith): venerated, never canonized. `shrineHeldBy` gives `causes.js` the shrine war cause for a held or lost shrine (`c.lost`).
+- Saints are not entries in `sim.holy.relics`: a bones relic there would take part in the theft and fake-exposure rules, which assume a god made the relic.
+- The voice classifier maps `sub: 'saint'` to six faith families by title words (venerated, miracle, named a saint, feast, ascends, else lost). A feast title must contain the years since death, which the `saint-years` recall reads from the field of that name.
+
+## Stage 33: prophecies and sacred beasts (`src/sim/prophecy.js`)
+- Prophecies use `sub: 'prophecy'` and sacred beasts `sub: 'sacred'`, both under `cat: 'religion'`; the older stage 29 visions keep `sub: 'prophet'`. A person's `prophet` and `doubts` fields hold a prophecy id while it is pending; `prophecies` counts the true ones, which `saints.js` reads.
+- `shielded(sim, b, realm)` is called from `apex.hunters` and counts a withheld hunt in `tally.shielded` each time it is asked, so the figure counts checks, not hunts.
+- A true god's push is applied once, to realm stability and legitimacy only, never to a ruler directly, so a prophecy cannot kill anyone.
+- The voice classifier maps prophecy titles to four families (foretells, comes true, comes to nothing, put to death) and sacred titles to two; a recall reads the faith's last judged prophecy within 40 years.
+
+
+## Stage 34: outer gods and ages (`src/sim/outer.js`)
+- Outer gods are not in `sim.gods`, so no true/false-god, blessing or relic rule touches them. They use `sub: 'outer'` events (`cat: 'religion'`); ages use `sub: 'age'`.
+- `stir` rises 0 to 0.25 a year and 0.07 more with a cult; signs add 2 to 5. Sealing needs stir 40; odds grow with seers and a great mage and fall with a cult. Calamity at 100 lasts 12 to 20 years and ends with the god asleep again and a scar.
+- Seers are notables (`seer` title, `p.sees`); `p.mad` takes a person out of sealing. Cult leaders carry `p.outer`. These cults are not in `sim.cults`.
+- A turn of the age fires when the demon sovereign's id changes (age at least 20 years), at a calamity's first year, or after 220 years (or 140 with 0.4% a year). The recall reads the `Lasted` field of the turn event.
+
+## Stage 35: depth review (`test/depth.mjs`)
+- 'Named actor' counts events that appear in a notable's `history` (set by `folk.deed`), so rulers, heroes and mages are excluded by construction; battles and trade name realms and are not counted.
+- A war, revolt or schism is 'tie-led' when a `sub: 'tie'` event is among its causes within two links; wars with a feud, cult or saint cause are counted separately.
+- Relics are `sim.holy.relics` with `owners`; wonders and hero arms are not yet counted.

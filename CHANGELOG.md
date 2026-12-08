@@ -1,5 +1,73 @@
 # Chronicle Atlas: version history
 
+## 1.35 — Stage 35: depth review
+- New `test/depth.mjs` counts the plan's depth targets over 5 worlds of 500 years. No change to the simulation, so histories match 1.34.
+- Result: cults, prophecies and schisms all begin with a named person; named non-ruler actors in 6% of events (target 50%), 147 people with 3+ deeds per world (300), 1.6 relics with 3+ owners (20), 1.2 feud-led wars, revolts and schisms per world (5). A next batch is proposed in ROADMAP.md.
+
+## 1.34 — Stage 34: outer gods and world ages
+- New `src/sim/outer.js` (own streams `outer:<seed>`, `ages:<seed>`): 0 to 2 outer gods outside the pantheon with no blessing and no side. They send signs (a falling star, a drowned tower, a shared nightmare); named seers read them; a separate cult of whisperers pays for forbidden words in madness, blight and new sea horrors. Seers may delay or seal a god, and a failed closing costs the seer. When stir reaches 100 the stars align for 12 to 20 years: nearby realms lose stability and gain corruption. It cannot be slain.
+- The world is divided into ages, closed by a sovereign's rise or fall, a calamity or a long span; each new age's record recalls the one before.
+- UI: outer god card, age card, Outer gods and The ages in the Gods tab, a Seer title and an Outer god row on person cards. Voice: seven families and a recall kind. Dictionary: four entries.
+- Histories shift from 1.33. Balance over 5 worlds of 500 years: wars 378 (was 348); speed +10%.
+
+## 1.33 — Stage 33: prophecies and sacred beasts
+- New `src/sim/prophecy.js` (own stream `prophecy:<seed>`): named prophets foretell a ruler's fall, a realm's ruin, a long peace or the fate of a sacred beast, with a date and a named doubter. They are judged against what happened; a true god leans on the world once and a false god never does. Failed prophets may be disgraced; a ruler may kill a prophet who names the crown; a true prophet may be made a saint.
+- A faith may hold a great beast sacred: its realms will not hunt it, a warden keeps the rite, and its slaying by another faith leaves a grievance.
+- UI: prophecy card, Prophecies and Sacred beasts in the Gods tab, Prophecy and Doubts rows on person cards, a Sacred row on beast cards. Voice: six families and two recall kinds. Dictionary: two entries.
+- Histories shift from 1.32. Balance over 5 worlds of 500 years: wars 348 (was 380); speed unchanged.
+
+## 1.32 — Stage 32: the dead, saints and ascension
+- New `src/sim/saints.js` (own stream `saints:<seed>`): named people who died memorably (a burned heretic, a founder, a high priest of long service, a keeper killed at a holy place, a blameless feud victim) are venerated, may be named saints by their faith's high priest, gain a shrine that sends offerings, miracles (real only for a true god), feasts counted in years since the death, and rarely an ascension as patron.
+- The world's cosmic frame now says what the faithful hold becomes of the dead. A shrine in the hands of another faith is carried away or desecrated, and a faith may go to war for it (cause "Saint's shrine").
+- UI: saint card, The dead and the saints in the Gods tab, a Saint row on person cards. Voice: six families and a recall of years since a death. Dictionary: four entries and the new cause.
+- Histories shift from 1.31. Balance over 5 worlds of 500 years: wars 380 (was 400); speed unchanged.
+
+## 1.31 — Stage 31: demon cults and cult takeover
+- New `src/sim/cults.js` (own stream `cults:<seed>`): cults arise where famine, a crushed uprising, plague, taxes or corruption give reason, each under a named hierophant and wearing the face of one sin. Recruits are named people whose reason comes from their own record (grief for a feud death, a disgrace, exile, a broken debt) or from the land.
+- A cult hides, is exposed, and is sheltered or crushed. A large one in a weak realm may take it, rule in secret for 5-15 years, then be laid bare. Neighbours cool towards the realm and may go to war to cast it down (cause "Cult-ridden realm"). It ends by overthrow and the realm keeps a stain.
+- UI: cult card, Demon cults list in the Gods tab, Cult row on person cards. Voice: six families. Dictionary: three entries and the new cause.
+- Histories shift from 1.30. Balance over 5 worlds of 500 years: wars 400 (was 388); speed unchanged.
+
+## 1.30 — Stage 30: kin, rivalry, feuds, marriage and debt
+- New `src/sim/ties.js` (own stream `ties:<seed>`): named people now have kin and ties. About a third of new notables gain a relative of the same house; unrelated adults of different houses marry, and a match across a border warms both realms.
+- Rivalries (including a priest passed over for the high priest's staff) end in brawls, duels, denunciations, reconciliation or a blood feud. Feuds kill kin, raise unrest in both towns, pass to kin or house-mates and end in peace. A killing across realms leaves a grievance the war code reads, and a feud is a new war cause, "Blood feud".
+- Exiles may be sheltered across the border; the debt is repaid (friendship) or broken (rivalry). A denounced notable is disgraced, which can feed a heresy.
+- UI: Kin and Ties rows on person cards, Blood feuds and Recent marriages in the Gods tab. Voice: six families. Dictionary: six entries and the new cause.
+- Histories shift from 1.29. Balance over 5 worlds of 500 years: wars 388 (was 380); speed about 7% slower.
+
+## 1.29 — Stage 29: heretics, prophets and faith change
+- New `src/sim/creed.js` (own stream `creed:<seed>`): a schism now starts in a named person. Preachers arise from corruption, famine, sickness and unrest, or from a priest driven from the altar or a keeper who fled. Each teaches purity, mercy, authority or a vision.
+- The realm tries the preacher (tolerates, makes them recant, exiles or burns them). A burning draws followers. Enough followers in enough towns found a new faith.
+- A vision preacher: a true god answers, a false god gives only hope.
+- Older records now name people: every old-style schism names its founder and a ruler's conversion names its missionary.
+- UI: heresy card, Heretics and prophets list, a Creed row on person cards. Voice: heresy, trial, burning, prophet and false prophet, and a memory kind for a faith that splits again. Dictionary: heretic, prophet, missionary.
+- The old die-roll schism fell from 6% to 4% a year. Histories shift from 1.28: wars 380 (was 342) over 5 worlds of 500 years.
+
+## 1.28 — Stage 28: great rites, omens and taboos
+- New `src/sim/rites.js` (own stream `rites:<seed>`): each god has a signature rite by domain with its own season and taboo. Each faith holds a great rite every 10-30 years at the realm of its high priest, led by a named priest.
+- Divine power: a true god answers fully, a false one at half strength; a holy place nearby helps; a ruler who skimps on the cost weakens the rite. Blessed rites lift legitimacy, stability, calm, stores or gold by domain.
+- Ill rites leave omens (war, a new crown, a lean year, a sickness within 15 years), settled later as true or false, with a record each. The priest may be driven out or stoned.
+- Rulers sometimes break the taboo of the rite; the priest speaks against it.
+- UI: rite and omen cards, lists in the Gods tab. Voice: five faith families and two memory kinds. Dictionary: great rite, omen, taboo. New ledger lines: "Rites and feasts" and "Rite offerings".
+- Histories shift a little from 1.27: wars 342 (was 372) over 5 worlds of 500 years.
+
+## 1.27 — Stage 27: the priesthood and named people
+- New `src/sim/folk.js` (own stream `folk:<seed>`): named people made only when needed and kept on cards; dormant unless they hold a post.
+- High priests of every faith with a few thousand followers, with recorded successions; a zealous head swells pilgrimages.
+- Keepers of holy places (oracle, warden or abbot) with fates when a place falls; holy orders sworn at a faith's busiest holy place, which make relic theft rarer and are scattered when the seat is lost.
+- Holy records now name people: the captain who answers for a theft, the forger of an exposed fake, the elder who recognises a found relic, the priest who leads a great pilgrimage.
+- UI: person and order cards, Priesthood and Holy orders lists in the Gods tab, keeper and maker rows. Voice: new head, order sworn and scattered, and a memory kind for a quick second succession. Dictionary: four entries.
+- Histories shift a little from 1.26: wars 372 (was 355) over 5 worlds of 500 years.
+
+## 1.26 — Stage 26: holy places and relics
+- New `src/sim/holy.js` (own stream `holy:<seed>`): 6-12 holy places per world, claimed by a god's faiths and by faiths strong in nearby towns; pilgrimages, great pilgrimages and pilgrims who die on the road; offerings earned by the keeping realm ("Pilgrims' offerings" in the ledger).
+- Shrines change hands with their town; the faithful gain a grievance and a new cause of war, "Holy place".
+- Relics (a few per world, fake for every false god) are kept, stolen by bands, carried off, destroyed, sold and bought back, lost and found, or exposed as forgeries; each has a card with its history. A faithful keeper gains legitimacy from a relic of its faith.
+- UI: holy place and relic cards, lists in the Gods tab, tooltips, locate, history scopes, icons.
+- Voice: pilgrim speaker, six faith families (pilgrimage, shrine lost and restored, relic lost, found, forged), recall kinds `shrine-again` and `relic-again`.
+- Dictionary: holy place, pilgrimage, relic. `test/holy.mjs` checks counts, fakes, determinism, events and shrine wars.
+- Histories change from 1.25 on: wars 355 (was 390) over 5 worlds of 500 years.
+
 ## 1.25 — Stage 25: the making of the world
 - New `src/sim/myth.js`, drawing only from its own stream (`myth:<seed>`): each world gets one of five cosmology frames (turning wheel, two powers, overthrown elders, hidden maker, unmade world), mixes two motif sets (Norse, Greek, Hindu, Buddhist, Zoroastrian, Abrahamic, cosmic) and tells a six-part true myth (beginning, shaping, first peoples, first wrong, sundering, end foretold). All names and figures are invented.
 - True and false gods: 0-2 per world are false (born of a legend, omen, ancestor-cult, boast or comet). A false god keeps its temples and rites, but its claimed miracles give only a little hope, and it never blesses a hero. Rarely, long and wide worship makes a false god true (`ascent` record).

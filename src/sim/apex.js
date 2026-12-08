@@ -2,6 +2,7 @@
 // who is blamed, and the protection deals and secret schemes that grow up around it.
 // All numbers are tuning choices. Entry points: `year` (once a year, after the beasts act), `grow`, `learn`,
 // `startRampage`, `afterRaid` and `afterSlaying`, which `src/sim/monsters.js` calls.
+import { shielded } from './prophecy.js';
 import { RNG, clamp } from '../core/rng.js';
 import { CELL, GW, GH, N, B, isWaterBiome, cellCenterKm } from '../gen/constants.js';
 import { APEX, NATURES, DEEDS } from './defs.js';
@@ -415,6 +416,7 @@ export function hunters(sim, b) {
   const { rng } = sim;
   const knowing = sim.aliveRealms().filter((r) => r.race !== 'undead' && knowsOf(sim, r, b) && !sim.recall(r, 'hunt', 6));
   for (const r of rng.shuffle ? rng.shuffle(knowing.slice()) : knowing) {
+    if (b.sacred != null && sim.prophecy && shielded(sim, b, r)) continue; // a faith that holds it sacred does not hunt it
     const q = motive(sim, r, b);
     if (!q || !rng.chance(q)) continue;
     const wronged = sim.recall(r, 'beast', 9)?.beast === b.id;

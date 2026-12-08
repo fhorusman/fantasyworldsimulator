@@ -62,6 +62,18 @@ export function scopeIds(sim, scope) {
   if (kind === 'hero') return sim.demon.heroes[id]?.events || [];
   if (kind === 'mage') return sim.chars[id].mage?.history || [];
   if (kind === 'band') return sim.bands[id]?.history || [];
+  if (kind === 'outer') return sim.outer?.gods[id]?.history || [];
+  if (kind === 'age') return sim.ages?.list[id]?.history || [];
+  if (kind === 'prophecy') return sim.prophecy?.list[id]?.history || [];
+  if (kind === 'saint') return sim.saints?.list[id]?.history || [];
+  if (kind === 'cult') return sim.cults?.list[id]?.history || [];
+  if (kind === 'creed') return sim.creed?.list[id]?.history || [];
+  if (kind === 'rite') return sim.rites?.gods[id]?.history || [];
+  if (kind === 'omen') return sim.rites?.omens[id]?.history || [];
+  if (kind === 'folk') return sim.folk?.people[id]?.history || [];
+  if (kind === 'order') return sim.folk?.orders[id]?.history || [];
+  if (kind === 'holy') return sim.holy?.sites[id]?.history || [];
+  if (kind === 'relic') return sim.holy?.relics[id]?.history || [];
   if (kind === 'person') return timelineOf(sim, +id);
   if (kind === 'den') return sim.dens[id].history || [];
   if (kind === 'event') return sim.events[id].effects;

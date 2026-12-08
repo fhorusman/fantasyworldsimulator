@@ -1,6 +1,10 @@
 // Why realms go to war. Medieval writers held a war just when a lawful ruler fought to recover what
 // was taken, to right an injury, or to defend; in practice dynastic claims were the commonest pretext.
 // Every motive a ruler weighs carries a kind from CAUSES, so the variety can be measured and explained.
+import { claimSet } from './holy.js';
+import { feudBetween } from './ties.js';
+import { cultRuling, FACES } from './cults.js';
+import { shrineHeldBy } from './saints.js';
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { RESOURCES } from '../gen/features.js';
@@ -17,6 +21,10 @@ export const CAUSES = {
   oath: { label: 'Broken oath', just: true, text: 'Unpaid tribute or a vassal that threw off its lord.' },
   reclaim: { label: 'Lost lands', just: true, text: 'Taking back towns the realm held before an enemy captured them. Old losses count for less as the years pass.' },
   kin: { label: 'Kin under foreign rule', just: true, text: 'Freeing towns of the attacker’s own people, or of its faith, ruled by another realm.' },
+  saint: { label: 'Saint’s shrine', just: true, text: 'A faith wants the shrine of its saint back from a realm that does not hold the faith. Pilgrims turned away and bones in strange hands harden the wish.' },
+  cultwar: { label: 'Cult-ridden realm', just: true, text: 'A demon cult that has taken a neighbour’s throne and been laid bare. Rulers go to cast it down, and the faithful call it holy.' },
+  feud: { label: 'Blood feud', just: true, text: 'A feud between two named families, one in each realm, has left the dead on both sides. The realm of the dead man holds a grievance and a ruler may take it up.' },
+  shrine: { label: 'Holy place', just: true, text: 'A faith that holds a place holy wants it back from the realm that keeps it, whatever that realm believes. Pilgrims turned away and a shrine in strange hands harden the wish.' },
   faith: { label: 'Holy war', just: true, text: 'A zealous faith fights the followers of a rival god, or avenges its martyrs.' },
   succession: { label: 'Claim to a throne', just: true, text: 'A ruler presses a claim to a neighbour’s throne, won through a royal marriage or offered by an empty or disputed seat.' },
   ally: { label: 'Defence of an ally', just: true, text: 'A realm joins the fight against whoever has attacked its ally or vassal and is winning.' },
@@ -73,6 +81,23 @@ export function warCauses(sim, A, D, { rs, places = (r) => sim.placesOf(r), acti
     const flock = placesD.filter((s) => s.religion === A.religion && s.unrest > 30 && near(placesA, s, 320));
     if (flock.length) add(0.18 + Math.min(0.35, flock.length * 0.09), 'kin', `to protect the faithful of the ${sim.religions[A.religion].name} in ${listOf(flock.slice(0, 2).map((s) => s.name))}`, sim.recall(D, 'persecution', 30)?.event ?? null);
   }
+  // a place holy to its own god, in the hands of strangers
+  if (sim.holy && sim.religions[A.religion].zeal > 0.3) {
+    for (const site of sim.holy.sites) {
+      if (site.holder !== D.id || !claimSet(sim, site).has(A.religion) || D.religion === A.religion || !site.town || !near(placesA, sim.settlements[site.town], 400)) continue;
+      add(0.2 + Math.min(0.3, sim.religions[A.religion].zeal * 0.35), 'shrine', `to win ${site.name}, holy to ${sim.gods[site.god].name}, from ${D.name}`, site.lastEvent ?? null, { aim: site.town });
+      break;
+    }
+  }
+  // a saint's shrine in the hands of a realm of another faith (stage 32)
+  const sh = shrineHeldBy(sim, D, A);
+  if (sh) add(0.2 + Math.min(0.3, sh.c.fame / 300), 'saint', `to win back the shrine of ${sim.folk.people[sh.c.person].name} at ${sh.t.name}, held by ${D.name}`, sh.c.lastEvent ?? null, { aim: sh.t.id });
+  // a realm openly held by a demon cult (stage 31)
+  const cult = cultRuling(sim, D);
+  if (cult) add(0.45 + Math.min(0.3, (sim.year - cult.rule.open) * 0.02), 'cultwar', `to cast down the ${FACES[cult.sin].face} that holds ${D.name}`, cult.history.at(-1) ?? null);
+  // a blood feud between named families of the two realms (stage 30)
+  const feud = feudBetween(sim, A, D);
+  if (feud) add(0.5 + Math.min(0.4, feud.tie.killings * 0.1), 'feud', `over the blood feud between the house of ${feud.a.house} and the house of ${feud.b.house}, ${feud.tie.killings} dead`, feud.tie.history.at(-1) ?? null);
   // an empty or disputed throne invites claims; a royal marriage makes one
   const seat = sim.recall(D, 'succession', 4);
   if (seat && D.race === A.race) {

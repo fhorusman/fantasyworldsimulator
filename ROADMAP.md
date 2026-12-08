@@ -52,6 +52,16 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 23 | Assassins and redemption | 22 | 1.23 | Done |
 | 24 | Demon dynasty and its aftermath | 23 | 1.24 | Done |
 | 25 | Gods and myth: frames, true and false gods, the true myth and each people's version, named ley lines | 24 | 1.25 | Done |
+| 26 | Holy places and relics: sites (nexuses too), pilgrimage, relics with histories, shrine wars, voices | 25 | 1.26 | Done |
+| 27 | Priesthood and orders: the notable tier (named clergy and village roles), keepers, holy orders, forgers | 26 | 1.27 | Done |
+| 28 | Sacred events: great rites with named priests, divine power, omens, taboos | 27 | 1.28 | Done |
+| 29 | Heretics, prophets and faith change: schisms that start in a named person, trials, visions, named missionaries | 28 | 1.29 | Done |
+| 30 | Kin, rivalry, debt, vendetta, marriage and friendship between notables, read by the war and uprising code | 27, 29 | 1.30 | Done |
+| 31 | Demon cults and cult takeover: named leaders and recruits, reasons read from their own lives, a realm taken in secret | 29, 30 | 1.31 | Done |
+| 32 | The dead, saints and ascension: venerated named dead, saints named by their faith, shrines, miracles, jubilee feasts, patrons | 27, 30 | 1.32 | Done |
+| 33 | Prophecies and sacred beasts: named prophets and doubters, judged against what happened; beasts a faith holds sacred | 29, 31 | 1.33 | Done |
+| 34 | Outer gods and world ages: signs, seers, whisperer cults with costs, sealing and the stars-align calamity; ages recalled by the one before | all prior | 1.34 | Done |
+| 35 | Final balance: depth review against the plan's targets (`test/depth.mjs`) and a proposal for the next batch | all prior | 1.35 | Done |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1388,3 +1398,122 @@ returns `{ lead, tail }` placed around the dry text.
 
 ### Personal voices (v1.24.4)
 Tags after the role pick who may speak: `ruler.<temper|trait|mood|creed|strained|old|young>`, `hero.<nature|belief|trait|situation|renowned|novice|alone|allied>`, `sovereign.<sin>`. All tags must match; more tags = more weight. Add lines to `src/sim/voice-lines.js` (bottom section). Hero records find their hero by name in the title; sovereign lines use `sim.demon.sovereign`. Next: servants/children by name, god and faith voices, lines that remember a realm's past.
+
+## State after stage 26
+Built in v1.26 (`src/sim/holy.js`, `src/ui/holy.js`; wired in `engine.js`, `causes.js`). Design: the gods and myth plan docs (project). Notes in `docs/design-notes.md`.
+- `sim.holy = { sites, relics, tally }`, drawn from its own stream (`holy:<seed>`). 6-12 holy places per world (ley nexuses, peaks, volcanoes, ancient trees, caves and so on), each with a god, a keeping realm, a history of events and notes. A place is claimed by the god's faiths and by faiths with 40% of the people in nearby towns.
+- Pilgrimage: the faithful of a realm walk to claimed places by the travel network; some die, the home realm gains a little legitimacy, the keeper earns offerings (ledger "Pilgrims' offerings"). No journey while at war with the keeper. A great pilgrimage is recorded every 8-20 years per place.
+- Shrines change hands with the realm that holds the town; the faithful gain a grievance (cause "Holy place") and may go to war for it. Relics (3-4 per world): kept at a site or by a realm, stolen by bands, carried off, destroyed, sold and bought back, lost and found, or shown to be forgeries (every relic of a false god is fake). A true keeper gains legitimacy from a relic of its own faith.
+- UI: holy place and relic cards (Gods tab lists both; fakes show only in the "true" view), tooltips, locate, history by scope, icons. Voices: pilgrim role, six new faith families, recall kinds `shrine-again` and `relic-again`. Dictionary: holy place, pilgrimage, relic.
+- Measured (`test/holy.mjs`, 4 worlds of 300 years, passes): 32 places, 20 relics (4 fake), 550 pilgrimage records, 22 shrine and 22 relic records, shrine wars 8 of 1015. Balance (5 worlds, 500 years; 1.25 in brackets): wars 355 (390), living realms 26 (29), settlements 424 (432), population 3.85M (4.08M). Speed about 70 ms per year headless, inside the 15% allowance.
+- Checks that pass: `guide` (502 entries), `voice`, `names`, `holy`. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Partly done: "things with histories". Relics have makers, owners, losses, thefts and a card; wonders and hero arms keep their existing records and gain no new card yet.
+- Next: 1.27 priesthood and orders, the notable tier (see the revised plan doc; the "events and omens" stage moved to 1.28).
+
+## State after stage 27
+Built in v1.27 (`src/sim/folk.js`, `src/ui/folk.js`; hooks in `holy.js`, `engine.js`). Plan: `claude/chronicle-atlas-plan-gods-and-depth.md` (revised; the omens stage is now 1.28).
+- The notable tier: `sim.folk = { people, heads, orders, tally }`, own stream `folk:<seed>`, own list (not `sim.chars`). People are made only when something needs them (high priest, keeper of a holy place, master of an order, captain of the watch, forger smith, elder), kept once made, and not updated unless they hold a post: age and death are worked out by `stateOf` when read. Cap 2,000 per world. Each has 2-3 traits from `TRAITS`, a home town, deeds with chronicle links.
+- High priests: one per faith over 2,000 followers; succession recorded (importance 1 under 40,000 followers, else 2). A zealous head lifts his pilgrimages (factor 0.88-1.2).
+- Keepers: an oracle, warden or abbot per holy place held by a faithful realm. When the place falls the keeper is killed, flees, serves the new rulers or is taken in chains; a keeper who fled may come home when it is restored.
+- Holy orders: founded by zealous, large faiths at their busiest held holy place, with a master; they make relic theft about three times rarer there; scattered after 25 years without the seat.
+- Stage 26 records now name people: the captain who answers for a theft, the smith who forged an exposed relic, the elder who knew a found relic, the priest who led a great pilgrimage.
+- UI: person and order cards (kinds `folk` and `order`), Priesthood and Holy orders lists in the Gods tab, keeper and maker rows on holy place and relic cards. Voices: three faith families (new head, order sworn, order scattered) and a recall kind `clergy-again`. Dictionary: high priest, holy order, keeper, named people.
+- Measured (`test/folk.mjs`, 4 worlds of 300 years, passes): 515 people, 324 successions, 8 orders (5 still sworn), 3 forgers, 335 clergy records. Balance (5 worlds, 500 years; 1.26 in brackets): wars 372 (355), living realms 24 (26), settlements 429 (424), population 3.98M (3.85M). Speed 74 ms per year headless against 72-75 for 1.26.
+- Checks that pass: `guide` (506 entries), `voice`, `names`, `folk`. Two older voice lines that tripped the glad-word check were reworded. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Open: wonders and hero arms still have no maker or card; clergy are not yet in the chronicle's name links (only on cards and Gods tab); secular roles appear only inside holy events.
+- Next: 1.28 sacred events, divine power, omens, taboos, with named officiants.
+
+## State after stage 28
+Built in v1.28 (`src/sim/rites.js`, `src/ui/rites.js`; `folk.js` gained `officiantOf`). Plan: the revised plan doc.
+- `sim.rites = { gods, faith, omens, tally }`, own stream `rites:<seed>`. Every god has one signature rite by domain (15 in `RITES`: name, act, good and ill outcomes, taboo, gains) and a season. Each faith over 2,000 followers holds its great rite every 10-30 years at the realm of its high priest (postponed during a war, except for war gods).
+- Every rite is led by a named priest (`folk.officiantOf`, role `priest`). The cost comes from the treasury; greedy or thrifty rulers skimp half the time, which weakens the rite and raises the chance of an ill outcome. Divine power: a true god answers fully, a false one at half strength; a holy place of the god within 250 km of the capital adds 40%; pious priests add 10% each.
+- Outcomes: blessed (record, gains by domain: legitimacy, stability, calm, stores, gold), ordinary (small gains, no record), ill (legitimacy -2, stability -3, an omen, and the priest may be driven out or stoned).
+- Omens foretell a war, a change of crown, a lean year or a sickness within 15 years; they are judged against what really happened (not causes). Settled as true or false with a record each.
+- Taboos: each god's rite has one; a greedy, proud or ambitious ruler sometimes breaks it (legitimacy -5, stability -3) and the priest speaks against it.
+- UI: rite and omen cards (kinds `rite`, `omen`), Great rites and Omens lists in the Gods tab. Voices: five faith families (rite, omen, omen true, omen false, taboo), recall kinds `omen-proved` and `omen-empty`. Dictionary: great rite, omen, taboo.
+- Measured (`test/rites.mjs`, 4 worlds of 300 years, passes): 475 rites held (239 blessed, 93 ill, 114 skimped), 24 omens true and 67 false (26% hit), 49 taboos broken. Balance (5 worlds, 500 years; 1.27 in brackets): wars 342 (372), living realms 28 (24), settlements 422 (429), population 3.91M (3.98M). Speed unchanged within noise (68-76 ms per year headless).
+- Checks that pass: `guide` (509 entries), `voice`, `names`, `rites`. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Open: ley effects on mages and battle are not built (planned here, moved to a later stage); the world's holy day and taboo marks from 1.25 are not used by the rites; rites bless only the realm of the high priest, not other faithful realms.
+- Next: 1.29 heretics, prophets, faith change (a notable's creed can differ from the realm's).
+
+## State after stage 29
+Built in v1.29 (`src/sim/creed.js`, `src/ui/creed.js`; hooks in `religion.js`; `folk.js` gained `preacherAt`, `isAlive`, a trait `bias`).
+- `sim.creed = { list, tally }`, own stream `creed:<seed>`. A heresy is a record with a named preacher (a person from `folk.js`), a teaching (purity, mercy, authority or vision, from the preacher's traits), a reason (court corruption, famine, sickness, unrest, lax temples, or a personal grievance), followers and towns. Preachers are made from trouble in a realm, or an embittered priest driven from the altar or a keeper who fled (so personal history leads to heresy). At most 8 active at once.
+- The realm tries the preacher after 3-9 years: tolerated, recants, exiled or burned (more likely under a zealous, intolerant faith). A burned preacher draws more followers. With enough followers in 3 or more towns, the heretic founds a new faith (made with the creed stream; zeal and tolerance follow the teaching) and takes nearby towns. The founder is stored on the faith (`founder`, `heretic`).
+- A vision preacher declares a vision: a true god answers (zeal, legitimacy, calm), a false one gives only hope (stability falls).
+- Older paths now name people: every old-style schism names its founding preacher (`founderOf`), and a ruler's change of faith names the missionary (`missionary`). The old die-roll schism chance fell from 6% to 4% because heretics now found faiths too.
+- UI: heresy card (kind `creed`), Heretics and prophets list in the Gods tab, a Creed row on person cards. Voices: five faith families (heresy, trial, burning, prophet, false prophet) and recall kind `schism-again`. Dictionary: heretic, prophet, missionary.
+- Measured (`test/creed.mjs`, 4 worlds of 300 years, passes): 162 heretics; trials 54 recanted, 25 exiled, 17 burned, 44 tolerated; 16 heretic schisms and 20 older schisms given founders (36 of 36 schism records name one); 8 visions; 6 named missionaries. Balance (5 worlds, 500 years; 1.28 in brackets): wars 380 (342), living realms 25 (28), settlements 429 (422), population 3.83M (3.91M). Speed about 9% slower headless across four paired runs (78 against 71 ms per year, with 10% noise).
+- Checks that pass: `guide` (512 entries), `voice`, `names`, `creed`. Not run: reach, frontiers, rulers, probe3, phone layout.
+- Open: a heretic's creed is a record, not a belief held by many named people; converts of a heresy are a count, not persons. Prophets are only vision preachers (the dedicated prophecy stage is 1.33). Heresies do not yet start wars (no cause link).
+- Next: 1.30 kin, rivalry, debt, vendetta, marriage and friendship between notables.
+
+## State after stage 30
+Built in v1.30 (`src/sim/ties.js`, `src/ui/ties.js`; hooks in `engine.js`, `folk.js` (`person` takes `house`; a new high priest may gain a rival) and `causes.js`).
+- `sim.ties = { rng, list, seen, tally }`, own stream `ties:<seed>`. A tie is a record `{kind: marriage|rivalry|vendetta|friend|debt, a, b, since, state, history}` between two notables. People gain `kin` (parent, child, sibling, cousin, spouse; links are mutual) and `ties`.
+- Kin: about a third of new notables get a named relative of the same house. Marriages join unrelated adults of different houses; across a border they warm the two realms (+6 opinion each way).
+- Rivalries start between same-faith notables (often across realms) or when a priest is passed over for the high priest's staff. Each year one may fade, end in a brawl, a duel, a denunciation (`disgraced`, which `creed.embitter` reads), an honour killing that opens a blood feud, or a reconciliation (a friendship).
+- Blood feuds (cap 6 active): killings of the rival's kin, unrest +4 in both towns, +0.4 a year while it burns, passed on to kin or a house-mate when a principal dies, ended by peace. A killing across realms gives the dead man's realm a grievance of 24 (`insult`) against the killers' realm, and a feud is a war motive (cause `feud`, "Blood feud").
+- Shelter and debt: an exiled notable may be sheltered across the border; after 5-20 years the debt is repaid (friendship, +4 opinion) or broken (rivalry).
+- UI: Kin and Ties rows on person cards (kind `folk`), Blood feuds and Recent marriages in the Gods tab. Voices: six faith families (wedding, duel, killing, peace, shelter, broken faith). Dictionary: kin and house, wedding, rivalry, blood feud, shelter and debt, friendship, cause Blood feud.
+- Measured (`test/ties.mjs`, 5 worlds of 500 years, passes): 878 relatives, 161 marriages, 246 rivalries (19 duels, 31 denounced, 40 peaces), 148 feud killings (39 across realms, 9 inherited), 52 shelters (21 repaid, 11 broken), 2 wars traced to a tie. Balance (5 worlds, 500 years): wars 388, realms 28, settlements 446, pop 3.97M. Speed about 7% slower than 1.29 (66.5 to 71.0 ms/yr, noisy).
+- Checks that pass: `guide` (519 entries), `voice`, `names`, `ties`, `balance`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: only 2 wars across 5 worlds trace to a feud (the 1.35 target of 5 includes revolts and schisms, not yet counted); feuds seldom cross realms (39 of 148 killings); a feud does not yet raise a revolt directly beyond town unrest.
+- Next: 1.31 per the revised plan.
+
+## State after stage 31
+Built in v1.31 (`src/sim/cults.js`, `src/ui/cults.js`; hooks in `engine.js`, `causes.js`, `folk.js` titles `cultleader` and `cultist`).
+- `sim.cults = { rng, list, tally, why }`, own stream `cults:<seed>`. A cult has a sin (the face it shows: noble order, counting-house circle, blood brotherhood, whisper society, masked salon, hunger feast, dream sleepers), a named leader, a seat, a reason it grew, followers, up to 8 named members, a state (hidden, exposed, tolerated, ruling, ended) and a record. At most 5 active.
+- Founding needs a land with reasons (famine, a crushed uprising, plague, taxes over 1.3, corruption over 50, a restless town) and picks the sin from the reason; half the time a living sovereign's sin (`herald`).
+- Recruits are existing notables with a reason in their own life (a kinsman killed in a feud, a disgrace, exile, a broken debt) or new initiates with a reason read from the land. Exposure grows with size; the court shelters the cult (weak or lenient ruler) or sends inquisitors (members and often the leader die).
+- Takeover: size 150 or more, 3 or more named members, 15 or more years old, a realm with stability or legitimacy under 45; 2% a year. It rules in secret 5-15 years (corruption +0.8 a year, wrath tires the realm, sloth lowers stability), then is laid bare (neighbours within 600 km lose 10 opinion) and a neighbour may declare war (cause `cultwar`, "Cult-ridden realm"). It ends by overthrow; the realm keeps `realm.stigma`.
+- UI: cult card (kind `cult`), Demon cults list in the Gods tab, a Cult row on person cards. Voices: six faith families. Dictionary: cult, why people join, cult rule, cause.
+- Measured (`test/cults.mjs`, 5 worlds of 500 years, passes): 26 cults (2 calling a sovereign master), 143 named recruits, 15 exposed (10 tolerated, 3 crushed, 17 scattered), 3 takeovers (all overthrown), 1 war against a ruling cult, at most 3 active. Balance (5 worlds, 500 years): wars 400, realms 30, settlements 446, pop 4.16M. Speed unchanged within noise (87.6 to 84.2 ms/yr).
+- Checks that pass: `guide` (523 entries), `voice`, `names`, `cults`, `ties`, `creed`, `folk`, `holy`. Fixed on the way: relatives and forgers could be older than their people live (a latent forger bug exposed by new draws on the folk stream). Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: only 2 of 143 recruits join for a reason in their own life (feud deaths are few); a ruling cult does not replace the ruler or change laws beyond corruption and stability; heroes and inquisitors do not hunt a leader on their own; outer-god cults are stage 1.34.
+- Next: 1.32 afterlife, saints and ascension.
+
+## State after stage 32
+Built in v1.32 (`src/sim/saints.js`, `src/ui/saints.js`; hooks in `engine.js`, `causes.js`, `voice.js`).
+- `sim.saints = { rng, list, tally, kinds }`, own stream `saints:<seed>`; `sim.cosmos.afterlife` says what the faiths hold becomes of the dead, by the stage 25 frame (rebirth, judgement, halls of the elders, covenant, no one's keeping). It changes only the words.
+- Every 3 years the dead named people are weighed once, 3 to 60 years after death: a burned heretic (folk saint, never named by the faith that burned them unless it later founded one), a founder, a high priest of long service, a keeper or knight killed at a holy place, a blameless feud victim, a good servant of the temple. At most 14 remembered at once.
+- A venerated saint gathers fame, miracles (real only where the faith's god is real; false-god tales are marked "viewer only") and may be named by the faith's living high priest (fame 55, 8 years on, 8% a year). A canonized saint's shrine sends pilgrim offerings to the realm that holds the town and the faith keeps a feast every 25-40 years, counted in years since the death. A rare saint of a true god with 3 miracles and long fame ascends as a patron.
+- If the shrine town passes to a realm of another faith, the bones are carried to a faith town within 400 km or the shrine is desecrated. A held or lost shrine is a just war cause `saint`, "Saint's shrine".
+- UI: saint card (kind `saint`), The dead and the saints list with the afterlife line in the Gods tab, a Saint row on person cards. Voices: six faith families and recall kind `saint-years` (years since a death). Dictionary: saint, shrine and feast, afterlife, ascension, cause.
+- Measured (`test/saints.mjs`, 5 worlds of 500 years, passes): 70 venerated (17 martyrs, 30 high priests, 11 founders, 10 servants, 2 victims), 40 named by their faith, 150 real miracles, 269 feasts, 8 shrines moved and 30 desecrated, 5 ascensions, 0 wars over a shrine. Balance (5 worlds, 500 years): wars 380, realms 30, settlements 436, pop 4.06M. Speed 94.4 to 89.4 ms/yr (noise).
+- Checks that pass: `guide` (528 entries), `voice`, `names`, `saints`, `folk`, `holy`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: no war has yet been fought over a shrine (30 desecrations); high priests are the commonest saints; forgotten saints are rare; a saint's bones are not a relic in `sim.holy.relics` and cannot be stolen.
+- Next: 1.33 prophecies and sacred beasts.
+
+## State after stage 33
+Built in v1.33 (`src/sim/prophecy.js`, `src/ui/prophecy.js`; hooks in `engine.js`, `apex.js` (hunters), `saints.js`, `voice.js`).
+- `sim.prophecy = { rng, list, sacred, tally }`, own stream `prophecy:<seed>`. A prophecy is spoken by a named notable (an oracle, preacher, priest or abbot of a pious or wise character; one is made if none), 4.5% a year, at most 8 pending. Kinds: a ruler's fall (names the ruler, 8-25 years), a realm's ruin (capital lost or towns halved, 25-60), a long peace (15-30), the fate of a sacred beast. Each has a named doubter (a rival from stage 30 if there is one).
+- Judged at its date (a fall or ruin is judged as soon as it holds): came true or came to nothing. A true god leans on the world once, in the last 30% of the window (stability and legitimacy of the realm); a false god never does. A true one raises the faith's zeal (+0.03) and may leave the prophet a saint candidate; a failed one lowers zeal, may disgrace the prophet (feeds `creed.embitter`) and vindicates the doubter. A cruel or paranoid ruler named in a fall prophecy may put the prophet to death (a martyr for saints).
+- Sacred beasts: a faith with over 3,000 followers may hold a living beast within 800 km of its seat sacred (2% a year, 6 at a time, one per faith). A named warden keeps the rite; `apex.hunters` skips it for realms of that faith. If it is slain by a realm of another faith, the faith's three nearest realms gain a grievance (`faith`, 14) against the killer.
+- UI: prophecy card (kind `prophecy`), Prophecies and Sacred beasts lists in the Gods tab, Prophecy, Doubts rows on person cards, a Sacred row on beast cards. Voices: six families and recall kinds `prophecy-true` and `prophecy-false`. Dictionary: prophecy, sacred beast.
+- Measured (`test/prophecy.mjs`, 5 worlds of 500 years, passes): 92 spoken (40 fall, 17 doom, 28 peace, 7 beast), 36 true and 54 false, 56 pushed by a true god, 1 prophet put to death, 27 sacred beasts of which 14 were slain, at most 4 pending. Balance (5 worlds, 500 years): wars 348, realms 26, settlements 420, pop 3.96M. Speed unchanged (94.5 to 95.5 ms/yr).
+- Checks that pass: `guide` (530 entries), `voice`, `names`, `prophecy`, `saints`, `folk`, `creed`. Not run: reach, frontiers, rulers, probe3, phone layout, browser check.
+- Open: wars fell from 380 to 348 (within the usual band, not explained); sacred beasts are mostly slain (hunters of other faiths and heroes); beast prophecies are rare (7); a prophecy cannot yet name a child or hero; prophets do not yet found a cult or heresy on their own.
+- Next: 1.34 outer gods and world ages.
+
+## State after stage 34
+- `src/sim/outer.js` (streams `outer:<seed>`, `ages:<seed>`): 0-2 outer gods per world (none in 2 of 5 test worlds), signs, named seers, whisperer cults (madness, blight, new krakens), sealing or delaying, and the rare stars-align calamity (0 in 5 worlds of 500 years; seen in 300-year runs of seeds 2 and 42 before tuning).
+- World ages in `sim.ages`: a turn on a sovereign's rise or fall, a calamity, or a long span; each turn event recalls the length and wars of the age before.
+- Balance 5x500: wars 378, realms 23, settlements 419, pop 3.93M. Speed 73.1 to 80.7 ms/yr (+10%).
+- Open: the calamity path is rarely reached at default odds; feud-led wars and saint wars still few; stage 35 is the final balance review.
+
+## State after stage 35 (depth review, no sim change)
+Measured with `test/depth.mjs` (5 worlds, 500 years, seeds 1,2,7,42,99). Balance and speed are as 1.34 (wars 378, realms 23, pop 3.93M, 73 to 81 ms/yr, +10% over 1.33; the 40% total budget is not at risk).
+| Target | Result | Met |
+|---|---|---|
+| Events with a named actor who is not a ruler, hero or mage: 50% | 6.3% of all events, 6.0% of importance 3+ (folk notables only; battles, famine and trade name realms) | No |
+| Named people with 3+ deeds per world: 300 | 147 | No |
+| Relics with 3+ owners per world: 20 | 1.6 of about 7 relics (wonders and arms not counted) | No |
+| Feuds leading to a war, revolt or schism per world: 5 | 1.2 (5 wars, 1 revolt, 0 schisms in 5 worlds; 2 wars carry a feud cause) | No |
+| Schisms, cults and prophecies begun by a named person: most | 100% (32 cults, 90 prophecies, 18 schisms) | Yes |
+| Speed and war frequency within budget | Yes | Yes |
+Proposed next batch (for the user to accept or change):
+- 36 Named hands in the common events: a captain, reeve or chronicler named in battles, famines, raids and trade so the share of named actors can reach 50%.
+- 37 Things that pass between owners: more relics, gifts, inheritance, spoils and theft, and wonders and arms counted, to reach 20 with 3 or more owners.
+- 38 Consequences of a feud: a killing raises a revolt or a schism, and shrine and feud wars become more common, to reach 5 per world.
+- 39 More deeds for notables: milestones (marriage, office, journeys, grief) so 300 people have 3 or more deeds.

@@ -3,6 +3,7 @@ import { clamp } from '../core/rng.js';
 import { DOMAINS, GOD_RIVALS, RACES, REALM_COLORS } from './defs.js';
 import { RESOURCES } from '../gen/features.js';
 import { envoy } from './logistics.js';
+import * as creed from './creed.js';
 
 const GOD_SYL_A = ['Aur', 'Vael', 'Ith', 'Mor', 'Sol', 'Neth', 'Kar', 'Ysh', 'Orm', 'Thal', 'Ela', 'Zor', 'Umbr', 'Hesh', 'Cael', 'Dro', 'Ava', 'Quor',
   'Bel', 'Cyr', 'Dagh', 'Eos', 'Fen', 'Gal', 'Hal', 'Isk', 'Jor', 'Khe', 'Lum', 'Mael', 'Nyx', 'Oph', 'Pyr', 'Rha', 'Sar', 'Tyr', 'Ulm', 'Ven', 'Wyr', 'Xan', 'Yl', 'Zeph'];
@@ -142,7 +143,7 @@ export function faith(sim) {
       else s.unrest = Math.min(100, s.unrest + (1 - rel.tolerance) * rel.zeal * 5);
     }
     // schism: a zealous church under a corrupt crown splits
-    if (places.length >= 5 && realm.corruption > 55 && rel.zeal > 0.5 && !sim.recall(realm, 'schism', 120) && sim.year - rel.founded > 60 && sim.religions.length < 34 && rng.chance(0.06)) {
+    if (places.length >= 5 && realm.corruption > 55 && rel.zeal > 0.5 && !sim.recall(realm, 'schism', 120) && sim.year - rel.founded > 60 && sim.religions.length < 34 && rng.chance(0.04)) {
       const god = sim.gods[rel.god];
       const reformed = makeReligion(sim, god, { parent: rel.id, zeal: clamp(rel.zeal + 0.2, 0, 1), tolerance: clamp(rel.tolerance - 0.15, 0, 1), name: schismName(sim, rel.name) });
       const converts = rng.sample(places.filter((s) => !s.capital), Math.ceil(places.length * 0.35));
@@ -156,6 +157,7 @@ export function faith(sim) {
         causes: sim.causesOf(realm, ['scandal', 'famine', 'defeat'], 25),
       });
       sim.remember(realm, 'schism', id);
+      if (sim.creed) creed.founderOf(sim, rel, reformed, at, id);
       realm.stability -= 8;
     }
     // a pious ruler changes the faith of state
@@ -171,6 +173,7 @@ export function faith(sim) {
           text: `${sim.rulerTitle(realm)} knelt before the altars of ${sim.gods[nr.god].name} and declared the ${nr.name} the faith of ${realm.name}, ending the primacy of the ${rel.name}.`,
           realms: [realm.id], importance: 3, fields: [['Old faith', rel.name], ['New faith', nr.name]],
         });
+        if (sim.creed) creed.missionary(sim, realm, nr, ruler, id);
         realm.religion = nr.id; ruler.converted = true; realm.stability -= 6;
         sim.remember(realm, 'conversion', id);
       }

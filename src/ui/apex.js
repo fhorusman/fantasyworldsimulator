@@ -4,6 +4,7 @@ import { CATS, APEX, NATURES, DEEDS } from '../sim/defs.js';
 import { CELL } from '../gen/constants.js';
 import { knowsOf, legendary } from '../sim/apex.js';
 import { fullName } from '../sim/realms.js';
+import { sacredLine } from './prophecy.js';
 import { esc, num, link, rows, img, meter } from './html.js';
 
 const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.monster.color });
@@ -36,7 +37,7 @@ export function beastCard(sim, b) {
       ['Relics in its eyrie', b.relics?.length ? esc(listOf(b.relics.map((i) => sim.artifacts[i].name))) : ''],
       ['Rampage', r ? `Since year ${r.start}: ${r.queue.length} place${r.queue.length === 1 ? '' : 's'} still in its path` : ''],
       ['Known to', b.alive ? (known.length ? `${known.length} realm${known.length === 1 ? '' : 's'}: ${known.slice(0, 5).map((q) => link('realm', q.id, q.name)).join(', ')}${known.length > 5 ? ' …' : ''}` : 'No realm has a report of it') : ''],
-      ['Slain by', b.alive ? '' : esc(b.slainBy || 'unknown')], ['Lair', esc(sim.placeName(b.cell))],
+      ['Sacred', sacredLine(sim, b)], ['Slain by', b.alive ? '' : esc(b.slainBy || 'unknown')], ['Lair', esc(sim.placeName(b.cell))],
     ]);
 }
 

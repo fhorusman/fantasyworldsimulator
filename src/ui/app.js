@@ -236,7 +236,7 @@ function select(item, { move = true, push = true, again = false } = {}) {
   renderPanel();
   if (again) restore(item.snap);
   const at = locate(sim, item);
-  map.select(item.kind === 'cluster' ? null : { kind: item.kind, id: item.id, x: at?.x, y: at?.y });
+  map.select(item.kind === 'cluster' || item.kind === 'story' ? null : { kind: item.kind, id: item.id, x: at?.x, y: at?.y });
   if (move && at) map.focus(at.x, at.y, at.width || undefined);
 }
 
@@ -363,11 +363,13 @@ function start() {
       if (did) {
         tips.hide();
         // leaving a record card or another tab for the chronicle
-        if (detail || tab !== 'chronicle') { if (e.target.closest('[data-chron="pin"]')) { renderPanel(true); return; } if (detail) detail.snap = snap(); chron.back = detail; tab = 'chronicle'; detail = null; trail = []; map.select(null); $('body').innerHTML = ''; }
+        if (detail || tab !== 'chronicle') { if (e.target.closest('[data-chron="pin"], [data-chron="follow"]')) { renderPanel(true); return; } if (detail) detail.snap = snap(); chron.back = detail; tab = 'chronicle'; detail = null; trail = []; map.select(null); $('body').innerHTML = ''; }
         renderPanel(did === 'keep');
         return;
       }
     }
+    const story = e.target.closest('[data-story]');
+    if (story) { tips.hide(); select({ kind: 'story', id: story.dataset.story }); return; }
     const go = e.target.closest('[data-go]');
     if (go) {
       const [kind, id] = go.dataset.go.split(':');

@@ -1542,3 +1542,16 @@ The plan for stages 36 to 44 (agreed 8 Dec 2026) is in the claude.ai project:
   79% (none). With names and numbers removed, 62% of quotes are distinct sentence shapes.
 - Records of importance 2+ rose from 20.6 to 24 a year; the digest of stage 37 is meant to fold them.
 
+
+## Stage 37 - Stitched stories and pacing (done, v1.37)
+
+- `src/ui/story.js`, `storyview.js`: story cards for a war, a hero's road, a ruling house, a great beast and a realm,
+  in chapters joined by the records' cause links. A story can be followed; the journal shows its current chapter.
+- Chronicle "Year by year": records of importance 3+ are shown, those of 1-2 fold into one line a year that opens
+  into one line for each realm. "All records" is unchanged.
+- Records of importance 4+ carry a longer scene: reign, what the place had seen before, causes, consequences, echoes.
+- Reads records only; `node test/identity.mjs <v1.36 src> 3,7,11,42` shows the same history.
+- `node test/story.mjs` (seeds 7, 4242, 300 years): about 32-37 records a year become 10-11 shown plus one folded line.
+- Open: a beast's rampage can be recorded as striking 0 places (sim text, older than this stage);
+  `test/journal.cjs` fails "read older entries lists them all" on 1.36 and 1.37 alike (a matter's button counts fewer
+  records than the list it opens).

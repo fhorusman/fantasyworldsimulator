@@ -67,7 +67,19 @@ small, .sub { color: var(--muted); font-size: 12.5px; }
 .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; border: 1px solid rgba(0, 0, 0, 0.45); flex: none; }
 .card-head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
 .card-head p { margin: 2px 0 0; color: var(--muted); }
-.actions { display: flex; gap: 6px; margin: 6px 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+/* stage 37: stories, longer scenes and the year-by-year view */
+.chapter { font: 15px/1.6 "IM Fell English", "Palatino Linotype", Georgia, serif; margin: 6px 0 0; }
+.more { background: none; border: 0; padding: 0 5px; color: var(--muted); font-weight: 700; cursor: pointer; }
+.more:hover, .more:focus-visible { color: var(--accent); }
+.scene { font: italic 14px/1.5 "IM Fell English", "Palatino Linotype", Georgia, serif; margin: 6px 0 10px; padding-left: 10px; border-left: 2px solid var(--rule); }
+.lesser { margin: 6px 0 10px; }
+.lesser > summary, .fold > summary { cursor: pointer; padding: 4px 0; }
+.lesser > summary { color: var(--muted); }
+.fold { margin-left: 10px; font-size: 13px; }
+.fold .inside { margin-left: 12px; }
+.followed > header { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; }
+.followed > header > span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .facts { margin: 8px 0; }
 .facts div { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
 .facts dt { color: var(--muted); }
@@ -157,7 +169,7 @@ figure { margin: 0; }
 /* ---- journal, records and summaries ---------------------------------------- */
 #version { margin-right: 6px; font-weight: 700; }
 .subtabs { display: flex; gap: 4px; margin-bottom: 8px; }
-.subtabs button { flex: 1; background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; font-weight: 700; color: var(--muted); }
+.subtabs button { flex: 1; background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 3px; font-weight: 700; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .subtabs button[aria-selected="true"] { background: var(--panel-2); color: var(--ink); border-color: var(--accent); }
 #chrontools .tools { position: static; margin-top: 0; padding-top: 0; }
 .scope { margin: 0 0 6px; }

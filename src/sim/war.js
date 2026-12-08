@@ -243,6 +243,7 @@ export function declarations(sim) {
       if (!best || desire > best.desire) best = { D, desire, m, odds: rs * front.share };
     }
     if (best && best.desire > 0.2 && rng.chance(best.m.aim != null ? Math.min(0.4, best.desire * 0.3) : Math.min(0.22, best.desire * 0.12))) {
+      if (best.m.grudge) sim.mind.grudgeWars++;
       startWar(sim, A, best.D, { type: best.m.type, cb: best.m.cb, cause: best.m.kind, causes: [best.m.event], notes: warNotes(sim, A, best.m, best.odds), saviour: best.m.saving ? A.ruler : null, aim: best.m.aim ?? null });
     } else if (held && !best && rng.chance(0.03)) restraint(sim, A, held.D);
   }

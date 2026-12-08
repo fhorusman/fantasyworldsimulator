@@ -1,6 +1,7 @@
 // The people on the thrones: traits, beliefs, strain, moods, choices, nicknames and forced abdication.
 // Rolls come from the history's own stream, so a seed still tells the same story every time.
 import { strainFrom } from './ways.js';
+import * as mind from './mind.js';
 import { clamp } from '../core/rng.js';
 import { RACES, GOVS } from './defs.js';
 import { ATTRS, SCALES, SUMS, TRAITS, RACE_LEAN, CREEDS, MOODS, EPITHETS } from './traits.js';
@@ -117,7 +118,7 @@ const woeOf = (sim, r) => WOES.map(([k, word]) => ({ word, m: sim.recall(r, k, 2
 export function motives(sim, A, D, op) {
   const c = sim.ruler(A);
   if (!c?.traits || temperOf(sim, A) !== c.temper) return [];
-  const out = [];
+  const out = mind.motives(sim, A, D);
   const add = (w, cb, trait, more = {}) => out.push({ w, type: 'conquest', cb, trait, event: null, ...more });
   // racism is common, so it mostly sours relations; only the bitterest scorn is reason enough for war
   if (has(c, 'bigot') && D.race !== A.race) add(0.32, `scorn for the ${RACES[D.race].name.toLowerCase()} of ${D.name}`, 'bigot', { free: op < -30 });
@@ -277,13 +278,16 @@ export const DECISIONS = [
 
 function decide(sim, realm, c, places) {
   if (sim.year - (c.decided ?? c.crowned - 3) < 6 || !sim.rng.chance(0.042 + Math.max(0, c.temper.whim) * 0.035)) return;
-  const options = DECISIONS.map((d) => ({ d, v: d.weight(c) })).filter((o) => o.v > 0);
+  const options = DECISIONS.map((d) => ({ d, v: d.weight(c) * mind.choiceBent(c, d.key) })).filter((o) => o.v > 0);
   for (let tries = 0; tries < 3 && options.length; tries++) {
     const pick = sim.rng.weighted(options, (o) => o.v);
     const out = pick.d.act({ sim, realm, c, places, who: styled(sim, realm, c) });
     if (!out) { options.splice(options.indexOf(pick), 1); continue; }
     const { effect, after, ...e } = out;
     c.decided = sim.year;
+    // a heavy memory shows in what a ruler does
+    const t = c.mind && mind.worst(c.mind);
+    if (t && t.w <= -16 && (c.id * 7 + sim.year) % 2 === 0) e.text += ` ${c.female ? 'She' : 'He'} had not been the same since ${t.text}.`;
     const id = court(sim, realm, c, { sub: 'decision', ...e, fields: [['Character', characterLine(c)], ['Effect', effect]] });
     after?.(id);
     return;
@@ -336,7 +340,7 @@ function happenings(sim, realm, c, news) {
 }
 
 const STRAIN = { bankrupt: 14, defeat: 28, lastLoss: 12, famine: 12, plague: 16, disaster: 7, uprising: 20, coup: 30, scandal: 8, beast: 10, grief: 36 };
-function strain(sim, c, got) {
+function strain(sim, c, got, inner = 0) {
   let add = Object.entries(STRAIN).reduce((s, [k, v]) => s + (k in got ? v : 0), 0);
   // acting against one's own nature costs the most
   if ('declared' in got && has(c, 'timid', 'merciful', 'cautious', 'slothful')) add += 28;
@@ -350,7 +354,9 @@ function strain(sim, c, got) {
   if (!add) ease += 4;
   if (has(c, 'alcoholic')) ease += 4;
   if (has(c, 'philanderer', 'temperate')) ease += 2;
-  c.stress = clamp(c.stress + add * c.temper.strain - ease, 0, 150);
+  // what weighs on this mind in particular, more or less than on most (mind.js)
+  c.stress = clamp(c.stress + add * c.temper.strain - ease + inner, 0, 150);
+  if (c.mind) c.mind.stress = c.stress;
 }
 
 function take(c, k, changes, why, event) {
@@ -387,10 +393,10 @@ function learn(sim, realm, c, got) {
   const room = () => changes.length < 1;
   for (const [key, [why, list]] of Object.entries(LESSONS)) {
     if (!(key in got)) continue;
-    for (const [k, p, gain = true] of list) if (room() && rng.chance(p * LEARNING) && (gain ? take : shed)(c, k, changes, why, got[key])) break;
+    for (const [k, p, gain = true] of list) if (room() && rng.chance(p * LEARNING * mind.readiness(c, k, gain)) && (gain ? take : shed)(c, k, changes, why, got[key])) break;
   }
   const old = ageShare(sim, c), years = sim.year - c.crowned;
-  const maybe = (p, k, why, gain = true) => { if (room() && rng.chance(p * LEARNING)) (gain ? take : shed)(c, k, changes, why, null); };
+  const maybe = (p, k, why, gain = true) => { if (room() && rng.chance(p * LEARNING * mind.readiness(c, k, gain))) (gain ? take : shed)(c, k, changes, why, null); };
   if (old > 0.82 && RACES[c.race].lifespan !== 'immortal' && breeds(c.race, 'doddering') > 0) maybe(old > 0.95 ? 0.08 : 0.025, 'doddering', 'great age');
   if (old > 0.7) { maybe(0.05, 'philanderer', 'the cooling of age', false); maybe(0.04, 'wrathful', 'the mellowing of age', false); }
   if (years >= 10) { maybe(0.018 * c.wisdom, 'wise', 'long experience of rule'); maybe(0.008, 'patient', 'long experience of rule'); }
@@ -408,13 +414,17 @@ function breakdown(sim, realm, c) {
   c.stress = 35; c.breakdowns++; c.mood = 'broken'; c.moodSince = sim.year;
   c.deathAge = Math.max(sim.age(c) + 2, c.deathAge - Math.round(RACES[c.race].life[0] * 0.03));
   const vices = { alcoholic: 3, philanderer: 1.2, reclusive: 1.5, paranoid: 1.5, wrathful: 1.5, melancholic: 2, pious: 1, cruel: 0.8, timid: 0.8, insecure: 1, spendthrift: 0.8, maniac: c.breakdowns > 1 ? 2.5 : 0.25 };
-  const k = pickTrait(sim, c, (q) => vices[q] > 0, (q) => vices[q] / Math.max(0.05, TRAITS[q].weight * breeds(c.race, q) * leaning(c, TRAITS[q].lean)));
+  const k = pickTrait(sim, c, (q) => vices[q] > 0, (q) => vices[q] * mind.vice(c, q) / Math.max(0.05, TRAITS[q].weight * breeds(c.race, q) * leaning(c, TRAITS[q].lean)));
   if (!k || !take(c, k, changes, 'strain beyond bearing', null)) {
     const virtue = rng.pick(c.traits.filter((q) => TRAITS[q].kind === 'good'));
     if (virtue) shed(c, virtue, changes, 'strain beyond bearing', null);
   }
+  if (c.mind) mind.broke(sim, c.mind, mind.wayOf(changes[0]?.gained));
   return changes;
 }
+
+// the hurt that those close by point to
+const blamed = (c) => { const t = c.mind && mind.worst(c.mind); return t ? ` Those closest speak of ${t.text}.` : ''; };
 
 function tellChanges(sim, realm, c, changes, broke) {
   if (!changes.length && !broke) return;
@@ -424,7 +434,7 @@ function tellChanges(sim, realm, c, changes, broke) {
   court(sim, realm, c, {
     sub: broke ? 'breakdown' : 'trait',
     title: broke ? `${fullName(c)} breaks under the strain` : `${fullName(c)} ${gained.length ? `${NOUNS.has(gained[0]) ? 'becomes' : 'grows'} ${listOf(gained.map(said))}` : `is no longer ${listOf(lost.map(said))}`}`,
-    text: broke ? `The burdens of the crown proved too much. ${styled(sim, realm, c)} ${turn || 'withdrew from the world for a time'}.` : `After ${why}, ${styled(sim, realm, c)} ${turn}.`,
+    text: broke ? `The burdens of the crown proved too much. ${styled(sim, realm, c)} ${turn || 'withdrew from the world for a time'}.${blamed(c)}` : `After ${why}, ${styled(sim, realm, c)} ${turn}.`,
     causes: changes.map((q) => q.event), importance: broke ? 3 : gained.some((k) => TRAITS[k].cripple >= 1.4) ? 2 : 1,
     fields: [['Gained', gained.map((k) => TRAITS[k].label).join(', ')], ['Lost', lost.map((k) => TRAITS[k].label).join(', ')], ['Cause', why[0].toUpperCase() + why.slice(1)], ['Character now', characterLine(c)]].filter((f) => f[1]),
   });
@@ -607,10 +617,11 @@ export function reign(sim) {
     const got = happenings(sim, realm, c, news);
     const fixed = !!sim.forceTraits;
     if (!fixed) {
-      strain(sim, c, got);
+      strain(sim, c, got, mind.ruling(sim, realm, c, got));
       const broke = c.stress >= 100;
       const changes = broke ? breakdown(sim, realm, c) : learn(sim, realm, c, got);
       if (changes.length || broke) compose(c);
+      for (const q of changes) { if (q.gained) mind.shaped(c, q.gained, true); for (const k of q.lost) mind.shaped(c, k, false); }
       tellChanges(sim, realm, c, changes, broke);
       convictions(sim, realm, c, got);
     }

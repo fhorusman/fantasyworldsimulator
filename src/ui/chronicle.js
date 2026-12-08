@@ -1,6 +1,8 @@
 // The chronicle: a journal of ongoing matters, the paged annals, and summaries.
 // Nothing scrolls without end: every list is a short page, and every record can still be reached.
 import { arcanaMatters } from './arcana.js';
+import { warIds } from './story.js';
+import { followedHtml, chapterNow, toggleFollow, storyButton, yearHtml, YEARS_A_PAGE } from './storyview.js';
 import { tradeMatters } from './trade.js';
 import { lawMatters } from './lawless.js';
 import { apexMatters } from './apex.js';
@@ -26,7 +28,9 @@ export const createChronicle = () => ({
   // annals
   page: 0, query: '', cats: new Set(Object.keys(CATS)), major: false, oldest: false, century: null, decade: null, year: null, scope: null, anchor: null,
   // journal
-  done: 0, pins: new Set(),
+  done: 0, pins: new Set(), follows: new Set(),
+  // year by year: the newest year on the page, or null to keep up with the world
+  upto: null,
   // summaries
   sc: null, sd: null,
   key: '', back: null,
@@ -35,23 +39,6 @@ export const createChronicle = () => ({
 export function resetChronicle(st) { Object.assign(st, createChronicle()); }
 
 // ---- which records -------------------------------------------------------------
-const warCache = new WeakMap();
-// every record belonging to each war, gathered as the years pass
-function warIndex(sim) {
-  let c = warCache.get(sim);
-  if (!c) warCache.set(sim, (c = { n: 0, byName: new Map() }));
-  for (; c.n < sim.events.length; c.n++) {
-    const e = sim.events[c.n];
-    const f = e.fields.find((q) => q[0] === 'War');
-    if (!f) continue;
-    let list = c.byName.get(f[1]);
-    if (!list) c.byName.set(f[1], (list = []));
-    list.push(e.id);
-  }
-  return c.byName;
-}
-const warIds = (sim, w) => [...new Set([w.event, ...(warIndex(sim).get(w.name) || []), ...w.battles, ...(sim.events[w.event]?.effects || [])])].sort((a, b) => a - b);
-
 export function scopeIds(sim, scope) {
   const [kind, id] = scope.split(':');
   if (kind === 'war') return warIds(sim, sim.wars[id]);
@@ -139,7 +126,7 @@ function annalsTools(sim, st) {
   }
   return `<div class="tools">
     ${st.back ? '<button type="button" class="btn" data-act="return">← Back to the card</button>' : ''}
-    ${st.scope ? `<p class="scope">Records of <b>${esc(scopeName(sim, st.scope))}</b> <button type="button" class="lnk" data-chron="unscope">Show all records</button></p>` : ''}
+    ${st.scope ? `<p class="scope">Records of <b>${esc(scopeName(sim, st.scope))}</b> <button type="button" class="lnk" data-chron="unscope">Show all records</button>${STORY_SCOPE.test(st.scope) ? ` ${storyButton(st.scope, 'Read it as a story')}` : ''}</p>` : ''}
     <input type="search" id="q" placeholder="Search names, words or a year" value="${esc(st.query)}" aria-label="Search the chronicle">
     <div class="row periods">${parts.join('')}</div>
     <details data-keep="filters"><summary>Filter by kind (${st.cats.size} of ${Object.keys(CATS).length})</summary>
@@ -267,12 +254,13 @@ function followed(sim, id) {
   return { key: `realm:${id}`, group: 'Pinned', scope: `realm:${id}`, title: r.name, icon: eventSpec({ cat: r.alive ? 'rise' : 'fall' }), status: r.alive ? `${num(r.places)} settlements · ${num(r.population)} people` : `Fell in year ${r.fallen}`, ids: r.history, body: `<p>${link('realm', r.id, r.name)}</p>` };
 }
 
+const STORY_SCOPE = /^(war|hero|beast|realm):\d+$/;
 function card(sim, st, m) {
   const ids = [...new Set(m.ids)].filter((i) => sim.events[i]).sort((a, b) => b - a);
   const pinned = st.pins.has(m.key);
   return `<details class="matter" data-keep="m:${m.key}"><summary>${img(m.icon, 24)}<span><b>${pinned ? '★ ' : ''}${esc(m.title)}</b><small>${esc(m.status)}</small>${m.bar || ''}</span></summary>
-    <div class="inside">${m.body || ''}<div class="evs">${ids.slice(0, 3).map((i) => eventRow(sim.events[i], { snippet: false })).join('')}</div>
-    <div class="row actions">${m.scope ? `<button type="button" class="btn" data-chron="scope" data-scope="${m.scope}">Read older entries (${num(ids.length)})</button>` : ''}${m.show != null ? `<button type="button" class="btn" data-go="event:${m.show}">Show on map</button>` : ''}<button type="button" class="btn" data-chron="pin" data-key="${m.key}">${pinned ? 'Unpin' : 'Pin'}</button></div></div></details>`;
+    <div class="inside">${m.body || ''}${pinned ? chapterNow(sim, m.key) : ''}<div class="evs">${ids.slice(0, 3).map((i) => eventRow(sim.events[i], { snippet: false })).join('')}</div>
+    <div class="row actions">${STORY_SCOPE.test(m.scope || '') && (m.scope === m.key || m.scope.startsWith('hero:')) ? storyButton(m.scope, 'Read the story') : ''}${m.scope ? `<button type="button" class="btn" data-chron="scope" data-scope="${m.scope}">Read older entries (${num(ids.length)})</button>` : ''}${m.show != null ? `<button type="button" class="btn" data-go="event:${m.show}">Show on map</button>` : ''}<button type="button" class="btn" data-chron="pin" data-key="${m.key}">${pinned ? 'Unpin' : 'Pin'}</button></div></div></details>`;
 }
 
 function journal(sim, st) {
@@ -287,6 +275,7 @@ function journal(sim, st) {
   st.done = Math.max(0, Math.min(st.done, pages - 1));
   return `<h4>Latest news</h4>${news.length ? `<div class="evs">${news.map((e) => eventRow(e)).join('')}</div>` : `<p class="empty">${sim.year === 0 ? 'The first year has not yet passed. Press play, or skip ahead.' : 'A quiet few years.'}</p>`}
     <button type="button" class="btn wide" data-chron="annals">Read older entries (${num(sim.events.length)} records)</button>
+    ${followedHtml(sim, st, new Set(pinned.map((m) => m.key)))}
     ${group('Pinned', pinned)}
     ${group('Wars', all.filter((m) => m.group === 'Wars' && !st.pins.has(m.key)), 'No war is being fought.')}
     ${group('Threats', all.filter((m) => m.group === 'Threats' && !st.pins.has(m.key)))}
@@ -303,6 +292,22 @@ function journal(sim, st) {
     ${group('Great works', all.filter((m) => m.group === 'Great works' && !st.pins.has(m.key)))}
     ${done.length ? `<details class="concluded" data-keep="concluded"><summary>Concluded wars (${num(done.length)})</summary><div class="list">${done.slice(st.done * DONE_PAGE, (st.done + 1) * DONE_PAGE).map((w) => `<button type="button" class="ev" data-chron="scope" data-scope="war:${w.id}">${img(eventSpec({ cat: 'peace' }), 24)}<span><b>${esc(w.name)}</b><small>Years ${w.start}–${w.end} · ${w.battles.length} battle${w.battles.length === 1 ? '' : 's'}</small></span></button>`).join('')}</div>${pager('done', st.done, pages)}</details>` : ''}`;
 }
+
+// ---- year by year --------------------------------------------------------------
+const newestYear = (sim, st) => Math.max(1, Math.min(st.upto ?? sim.year, sim.year));
+function yearsView(sim, st) {
+  if (sim.year === 0) return '<p class="empty">The first year has not yet passed.</p>';
+  const top = newestYear(sim, st);
+  const shown = Array.from({ length: YEARS_A_PAGE }, (_, i) => top - i).filter((y) => y >= 1);
+  return `<nav class="pager" aria-label="Years">
+    <button type="button" class="btn" data-upto="${Math.max(1, top - YEARS_A_PAGE)}"${top - YEARS_A_PAGE >= 1 ? '' : ' disabled'} aria-label="Earlier years">‹</button>
+    <label>Year <input type="number" data-jump="upto" min="1" max="${sim.year}" value="${top}" aria-label="Year to show"> of ${num(sim.year)}</label>
+    <button type="button" class="btn" data-upto="${top + YEARS_A_PAGE}"${top < sim.year ? '' : ' disabled'} aria-label="Later years">›</button>
+    <button type="button" class="btn" data-upto="latest"${st.upto == null ? ' disabled' : ''}>Latest</button></nav>
+    ${shown.map((y) => yearHtml(sim, y, eventRow)).join('')}`;
+}
+// a chosen year stays put; the latest one keeps up with the world
+const goToYear = (sim, st, y) => { st.upto = y >= sim.year ? null : Math.max(1, y); };
 
 // ---- summaries view ------------------------------------------------------------
 const sentence = (parts) => parts.map((p) => (typeof p === 'string' ? withRulers(p) : `<button type="button" class="lnk" data-go="${p.ref}">${withRulers(p.label)}</button>`)).join('');
@@ -341,7 +346,7 @@ function summaries(sim, st) {
 export function renderChronicle(body, sim, st) {
   useWorld(sim);
   if (!body.querySelector('#chron')) { body.innerHTML = '<div class="subtabs" role="tablist"></div><div id="chrontools"></div><div id="chron"></div>'; st.key = ''; }
-  body.querySelector('.subtabs').innerHTML = [['journal', 'Journal'], ['annals', 'All records'], ['summaries', 'Summaries']].map(([k, l]) => `<button type="button" role="tab" data-view="${k}" aria-selected="${st.view === k}">${l}</button>`).join('');
+  body.querySelector('.subtabs').innerHTML = [['journal', 'Journal'], ['years', 'Year by year'], ['annals', 'All records'], ['summaries', 'Summaries']].map(([k, l]) => `<button type="button" role="tab" data-view="${k}" aria-selected="${st.view === k}">${l}</button>`).join('');
   const tools = body.querySelector('#chrontools');
   const key = st.view === 'annals' ? [!!st.back, st.scope, st.century, st.decade, st.year, st.oldest, st.major, [...st.cats].join(), Math.floor(sim.year / (st.decade != null ? 1 : st.century != null ? 10 : 100))].join('|') : st.view;
   // the search box is left alone while someone is typing in it
@@ -352,7 +357,7 @@ export function renderChronicle(body, sim, st) {
     const filters = tools.querySelector('details'); // only the annals have filters
     if (open && filters) filters.open = true;
   }
-  body.querySelector('#chron').innerHTML = st.view === 'annals' ? annalsList(sim, st) : st.view === 'journal' ? journal(sim, st) : summaries(sim, st);
+  body.querySelector('#chron').innerHTML = st.view === 'annals' ? annalsList(sim, st) : st.view === 'journal' ? journal(sim, st) : st.view === 'years' ? yearsView(sim, st) : summaries(sim, st);
 }
 
 // returns what changed: null (not ours), 'page' (scroll to top) or 'keep'
@@ -362,6 +367,8 @@ export function chronicleClick(target, sim, st) {
   if (view) { st.view = view.dataset.view; st.anchor = null; st.page = 0; st.back = null; st.key = ''; return 'page'; }
   const page = target.closest('[data-page]');
   if (page) { turnPage(sim, st, Number(page.dataset.page)); return 'page'; }
+  const upto = target.closest('[data-upto]');
+  if (upto) { goToYear(sim, st, upto.dataset.upto === 'latest' ? sim.year : Number(upto.dataset.upto)); return 'page'; }
   const done = target.closest('[data-done]');
   if (done) { st.done = Number(done.dataset.done); return 'keep'; }
   const sum = target.closest('[data-sum]');
@@ -375,6 +382,7 @@ export function chronicleClick(target, sim, st) {
   const b = target.closest('[data-chron]');
   if (!b) return null;
   const act = b.dataset.chron;
+  if (act === 'follow') { toggleFollow(st, b.dataset.key); return 'keep'; }
   if (act === 'annals') openAnnals(st);
   else if (act === 'scope') openAnnals(st, { scope: b.dataset.scope });
   else if (act === 'read') openAnnals(st, { range: [Number(b.dataset.from), Number(b.dataset.to)] });
@@ -407,6 +415,7 @@ export function chronicleChange(target, sim, st) {
     st.page = 0; st.anchor = null;
     return 'keep';
   }
+  if (target.dataset.jump === 'upto') { goToYear(sim, st, parseInt(target.value, 10) || sim.year); return 'page'; }
   if (target.dataset.jump) {
     const p = Math.max(0, (parseInt(target.value, 10) || 1) - 1);
     if (target.dataset.jump === 'page') turnPage(sim, st, p); else st.done = p;

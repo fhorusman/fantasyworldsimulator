@@ -22,6 +22,8 @@ import { GREAT, STATUS, statusOf } from '../sim/wonders.js';
 import { notable } from '../sim/notable.js';
 import { sovereignCard, heroCard, demonCard, sovereignOf, castleCard, frontCard, frontOf } from './demon.js';
 import { courtCard, characterTags, fateOf } from './court.js';
+import { storyOf, warOf } from './story.js';
+import { storyCard, storyButton, realmStories, sceneHtml, isFollowed } from './storyview.js';
 import { settlementSpec, eventSpec, resourceSpec, poiSpec } from '../render/icons.js';
 import { townLayout, townRadius } from '../render/detail.js';
 import { esc, num, cap, img, link, swatch, rows, table, meter } from './html.js';
@@ -148,6 +150,7 @@ function realm(sim, r, pinned) {
   const past = r.rulers.slice().reverse().map((i) => { const c = sim.chars[i]; return [{ html: `${esc(fullName(c))}${sexIcon(c.female)}${characterTags(c)}` }, String(c.crowned ?? c.since ?? '—'), fateOf(c, i === r.ruler && r.alive)]; });
   return header(`<span class="crest" style="--c:${r.color}">${img({ t: 'settlement', race: r.race, tier: 3, kind: 'capital', color: r.color }, 46)}</span>`, r.name, `${esc(r.gov)} of the ${RACES[r.race].name}${r.alive ? '' : ' · fallen'}`)
     + `<div class="actions"><button type="button" class="btn" data-chron="pin" data-key="realm:${r.id}" aria-pressed="${pinned}">${pinned ? 'Following in the journal' : 'Follow in the journal'}</button></div>`
+    + realmStories(sim, r)
     + rows(r.alive ? [
       ['Ruler', ruler ? `${esc(titleFor(r, ruler))} ${esc(fullName(ruler))}${sexIcon(ruler.female)}, aged ${sim.age(ruler)}` : 'Vacant throne'],
       ['Capital', sim.capital(r) ? townLink(sim, r.capital) : ''], ['Founded', `Year ${r.founded}`], ['Faith', godOf(sim, r.religion)],
@@ -183,7 +186,9 @@ function event(sim, e) {
   const effects = e.effects.map((i) => sim.events[i]);
   return header(img(eventSpec(e), 46), e.title, `Year ${e.year} · ${esc(CATS[e.cat].label)}`, withRulers(e.title, about(e)))
     + (e.x != null ? '<div class="actions"><button type="button" class="btn" data-act="locate">Show on map</button></div>' : '')
+    + (warOf(sim, e) ? `<div class="actions">${storyButton(`war:${warOf(sim, e).id}`, 'Story of this war')}</div>` : '')
     + `<p class="story">${withRulers(said(e), about(e))}</p>`
+    + sceneHtml(sim, e)
     + rows(e.fields.map(([k, v]) => [k, withRulers(v, about(e))]))
     + (e.hands?.length ? `<h4>Named here</h4><p class="tags">${e.hands.map((i) => `<span>${handLink(sim, i)}</span>`).join('')}</p>` : '')
     + e.tables.filter((t) => t.rows.length).map((t) => table(t.title, t.head, t.rows.map((r) => r.map((c) => (typeof c === 'string' ? { html: withRulers(c, about(e)) } : c))))).join('')
@@ -210,10 +215,11 @@ function terrain(sim, item) {
     ]);
 }
 
-export function inspect(sim, item, { pins } = {}) {
+export function inspect(sim, item, { pins, follows } = {}) {
   useWorld(sim);
   const { feat } = sim;
   switch (item.kind) {
+    case 'story': return storyCard(sim, item.id, isFollowed({ pins: pins || new Set(), follows: follows || new Set() }, item.id));
     case 'settlement': return settlement(sim, sim.settlements[item.id]);
     case 'realm': return realm(sim, sim.realms[item.id], !!pins?.has(`realm:${item.id}`));
     case 'event': return event(sim, sim.events[item.id]);
@@ -238,12 +244,12 @@ export function inspect(sim, item, { pins } = {}) {
     }
     case 'beast': {
       const b = sim.beasts[item.id];
-      return beastCard(sim, b) + history(sim, b.history, `beast:${b.id}`);
+      return beastCard(sim, b) + `<div class="actions">${storyButton(`beast:${b.id}`, 'Story of this beast')}</div>` + history(sim, b.history, `beast:${b.id}`);
     }
     case 'sovereign': { const f = sovereignOf(sim, item.id); return sovereignCard(sim, item.id) + (f ? history(sim, f.s.events, `sovereign:${item.id}`) : ''); }
     case 'camp': return frontCard(sim, item.id);
     case 'castle': return castleCard(sim, item.id);
-    case 'hero': { const h = sim.demon.heroes[item.id]; return heroCard(sim, item.id) + history(sim, h.events, `hero:${item.id}`); }
+    case 'hero': { const h = sim.demon.heroes[item.id]; return heroCard(sim, item.id) + `<div class="actions">${storyButton(`hero:${item.id}`, 'Story of this road')}</div>` + history(sim, h.events, `hero:${item.id}`); }
     case 'person': {
       const c = sim.chars[item.id];
       return c ? personCard(sim, c, history(sim, timelineOf(sim, c.id), `person:${c.id}`, 'In the chronicle')) : '';
@@ -304,6 +310,8 @@ export function inspect(sim, item, { pins } = {}) {
 // where a thing sits on the map, and how wide a view suits it
 export function locate(sim, item) {
   const { feat } = sim;
+  // a story sits where the thing it is about does
+  if (item.kind === 'story') { const s = storyOf(sim, item.id); return s ? locate(sim, s.link) : null; }
   const at = (o, w) => (o && o.x != null ? { x: o.x, y: o.y, width: w } : null);
   switch (item.kind) {
     case 'settlement': return at(sim.settlements[item.id], 240);

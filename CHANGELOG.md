@@ -1,5 +1,12 @@
 # Chronicle Atlas: version history
 
+## 1.37 — Stage 37: stitched stories and pacing
+- Story cards for wars, heroes, ruling houses, great beasts and realms, told in chapters from the cause and effect links, with names linking to cards.
+- Stories can be followed; the journal shows the current chapter of each, and pinned wars, beasts and realms show theirs.
+- New "Year by year" view: weighty records stay, lesser ones fold into one line a year with one line per realm inside.
+- Records of high importance carry a longer scene, on their card and in the year view.
+- Interface only: the same seed gives the same history and the same records as 1.36. New tests `test/story.mjs` and `test/story.cjs`.
+
 ## 1.36 — Stage 36: voices that know the event, named hands, echoes
 - A spoken line or opening is no longer reused: once a hand-written one has been heard, the voice builds a new one from the record's place, enemy, death toll, year or person. Rulers, heroes and the demon sovereign have their own words.
 - New `src/sim/hands.js`: named captains, reeves, priests, envoys, and a chronicler for each realm (loyal, bitter, pious or sly), so two sides tell a war differently.

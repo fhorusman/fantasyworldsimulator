@@ -1,5 +1,20 @@
 # Chronicle Atlas: version history
 
+## 1.41.1 — Fixes
+- A child of the first demon sovereign, travelling with a hero in disguise, was treated as an ordinary companion. Histories differ from 1.41 only in worlds where this arose.
+- Names in records no longer link to the wrong person: a captain, reeve, chronicler or priest who shares a notable person's name is left as words, nobody is linked before their birth, and a living namesake in the record's realm is preferred to one long dead. Looking back at the dead still links to them.
+- `test/legends.mjs` no longer counts echo records, which retell old events, as wrong links.
+
+## 1.41 — Stage 41: bodies
+- Rulers, generals, heroes and companions, mages, the demon sovereign and its generals have a body: six parts (seven for peoples with wings, a tail or fins), strength that fades with age by lifespan, and a ledger of wounds.
+- Battles, beasts, duels, captivity, accidents and coups leave wounds that heal, scar or stay. A lost eye, hand or leg costs command, the sword arm or the road. Dwarves and gnomes make iron hands and legs.
+- One named commander leads a realm's armies through a war; skill grows with battles.
+- Mages are sometimes changed by their work.
+- Each people reads a wound or change by its own culture: awe or scorn. This moves a ruler's claim, earns nicknames, can pass over an unfit heir, may lead the proud to hide a mark, and now and then brings mockery from a foreign court.
+- The sovereign keeps its scars and remembers who gave them.
+- Cards show wounds, readings and strength. New `src/sim/body.js`, `body-data.js` (stream `body:<seed>`), `src/ui/body.js`, new tests `test/body.mjs` and `test/body.cjs`.
+- Histories differ from 1.40 for the same seed.
+
 ## 1.40 — Stage 40: minds
 - Rulers, generals, heroes and companions, mages, the demon sovereign and its generals each have a mind: eighteen facets of temperament, twelve values, eight needs and up to a dozen thoughts.
 - Values start from the person's culture. Kin deaths, defeats, victories, insults, trials on the road and great workings are remembered, and values decide how deeply.

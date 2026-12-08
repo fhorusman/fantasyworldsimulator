@@ -4,6 +4,7 @@
 // rules for a short while: it names the successor when one champion clearly stands above the rest, and
 // otherwise calls an emergency gathering. A leader with crippling faults can be challenged at any time.
 // Loosely after Gaelic tanistry, where kin elected a successor and the choice was often settled by combat.
+import { danger } from './body.js';
 import { clamp } from '../core/rng.js';
 import { RACES, GOVS } from './defs.js';
 import { TRAITS } from './traits.js';
@@ -56,6 +57,7 @@ function bout(sim, a, b) {
   w.renown = (w.renown || 0) + 1;
   const died = sim.rng.chance(0.1);
   if (died) kill(sim, l, `wounds taken at the great gathering`);
+  else danger(sim, l, { got: 'duel', chance: 0.12 });
   return { w, l, died };
 }
 
@@ -93,6 +95,7 @@ function duel(sim, realm, leader, champ) {
   const loser = won ? leader : champ;
   const fate = sim.rng.chance(won ? 0.45 : 0.25) ? 'killed' : 'yielded';
   if (fate === 'killed') kill(sim, loser, won ? `the challenge of ${fullName(champ)}` : `the challenge against ${fullName(leader)}`);
+  else danger(sim, loser, { got: 'duel', chance: 0.25 });
   return { won, fate };
 }
 

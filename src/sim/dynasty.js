@@ -128,7 +128,7 @@ function disguise(sim, D, S, api) {
   const rng = sim.demonRng, F = S.family;
   if ((F.infiltrations || 0) >= 3 || !rng.chance(0.14)) return;
   const free = F.children.map((i) => sim.chars[i]).filter((c) => c.alive && c.demonborn.status === 'serving');
-  const marks = D.heroes.filter((h) => h.status === 'rising' && h.sovereign === S.id && h.renown >= 3 && sim.age(sim.chars[h.ch]) >= GROWN && !company.withHero(h).some((m) => m.child));
+  const marks = D.heroes.filter((h) => h.status === 'rising' && h.sovereign === S.id && h.renown >= 3 && sim.age(sim.chars[h.ch]) >= GROWN && !company.withHero(h).some((m) => m.child != null));
   if (!free.length || !marks.length) return;
   const c = rng.weighted(free, (q) => 10 + q.demonborn.loyalty), h = rng.weighted(marks, (q) => 1 + q.renown), n = fullName(sim.chars[h.ch]);
   F.infiltrations = (F.infiltrations || 0) + 1;

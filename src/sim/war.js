@@ -1,4 +1,5 @@
 // Wars: declarations, raids, battles on land, sea and air, sieges and treaties.
+import { commandOf, following, afterBattle, inCaptivity, danger } from './body.js';
 import { clamp } from '../core/rng.js';
 import { B, isForestBiome } from '../gen/constants.js';
 import { campaign, approach, travel, routeText, fleetPower, loseShips, hasNavy, portsOf, BERTHS } from './logistics.js';
@@ -343,10 +344,10 @@ function seaBattle(sim, war, side, A, t, voyage, defenders, surface) {
   const sa = A.race === 'merfolk' ? hulls(A, 0.35) : Math.min(A.ships, Math.ceil(voyage.send / BERTHS) + Math.round(A.ships * 0.15));
   const dParts = defenders.map((r) => ({ r, ships: hulls(r, r === D ? 0.7 : 0.35) }));
   const sd = dParts.reduce((s, p) => s + p.ships, 0);
-  const gA = chooseGeneral(sim, A), gD = chooseGeneral(sim, D);
+  const gA = chooseGeneral(sim, A, war), gD = chooseGeneral(sim, D, war);
   const skill = (r, n) => n * (1 + 0.08 * Math.max(grace(sim, r, 'sea'), grace(sim, r, 'storm'))) * (fleetPower(sim, r) / Math.max(1, r.race === 'merfolk' ? r.population * RACES.merfolk.mob / BERTHS : r.ships || 1));
-  const pa = skill(A, sa) * (1 + gA.martial * 0.5) * Math.exp(rng.gauss() * 0.22);
-  const pd = dParts.reduce((s, p) => s + skill(p.r, p.ships), 0) * (1 + gD.martial * 0.5) * Math.exp(rng.gauss() * 0.22);
+  const pa = skill(A, sa) * (1 + commandOf(sim, gA) * 0.5) * following(sim, gA) * Math.exp(rng.gauss() * 0.22);
+  const pd = dParts.reduce((s, p) => s + skill(p.r, p.ships), 0) * (1 + commandOf(sim, gD) * 0.5) * following(sim, gD) * Math.exp(rng.gauss() * 0.22);
   const ratio = pa / pd, attWins = ratio > 1, edge = clamp(Math.max(ratio, 1 / ratio) - 1, 0, 1.5);
   const bad = clamp(0.24 + edge * 0.22 + rng.range(-0.05, 0.08), 0.1, 0.7), good = clamp(bad * 0.5 / (1 + edge), 0.02, 0.35);
   const lostA = Math.round(sa * (attWins ? good : bad)), lostD = dParts.map((p) => Math.round(p.ships * (attWins ? bad : good)));
@@ -388,13 +389,22 @@ function seaBattle(sim, war, side, A, t, voyage, defenders, surface) {
   return true;
 }
 
-function chooseGeneral(sim, realm) {
+// one commander leads a realm's armies through a war, until death, capture, a bad wound or the court's choice
+function chooseGeneral(sim, realm, war = null) {
+  const held = war?.command?.[realm.id] != null ? sim.chars[war.command[realm.id]] : null;
+  const fit = held?.alive && !held.captive && (realm.ruler === held.id || realm.generals.includes(held.id)) && !(held.body?.wounds || []).some((w) => w.state === 'fresh' && w.sev > 1);
+  if (fit && sim.rng.chance(0.75)) return held;
+  const c = pickGeneral(sim, realm);
+  if (war) (war.command ||= {})[realm.id] = c.id;
+  return c;
+}
+function pickGeneral(sim, realm) {
   const ruler = sim.ruler(realm);
   const gens = realm.generals.map((i) => sim.chars[i]).filter((g) => g.alive && !g.captive);
   if (!gens.length) gens.push(addGeneral(sim, realm));
   const lead = temperOf(sim, realm).lead;
   if (ruler && ruler.alive && !ruler.council && !ruler.captive && ruler.martial > (lead > 1 ? 0.45 : 0.62) && sim.age(ruler) >= RACES[realm.race].adult && sim.rng.chance(clamp(0.4 * lead, 0, 0.8))) return ruler;
-  return sim.rng.weighted(gens, (g) => 0.2 + g.martial);
+  return sim.rng.weighted(gens, (g) => 0.2 + commandOf(sim, g));
 }
 
 // a great mage can decide a battle, most of all beside a mana node; faith and knives answer
@@ -518,7 +528,7 @@ function battle(sim, war, side) {
   let garrison = militia(t) + posted * (t.type === 'fort' ? 0.8 : 0.55);
   const nA = Math.max(20, Math.round(aParts.reduce((s, p) => s + p.n, 0)));
   const nD = Math.max(20, Math.round(dParts.reduce((s, p) => s + p.n, 0) + garrison));
-  const gA = chooseGeneral(sim, A), gD = chooseGeneral(sim, D);
+  const gA = chooseGeneral(sim, A, war), gD = chooseGeneral(sim, D, war);
   const b = sim.world.biome[t.cell];
   const quality = (parts) => parts.reduce((s, p) => s + p.n * RACES[p.r.race].q * brawn(p.r.race) * (1 + 0.08 * grace(sim, p.r, 'war')) * (war.type === 'crusade' ? 1 + 0.16 * level(p.r, FAITH) : 1) * (p.r.horde ? 1.12 : 1) * (sim.artifacts.some((x) => x.realm === p.r.id && !x.lost) ? 1.07 : 1), 0) / (parts.reduce((s, p) => s + p.n, 0) || 1);
   const wonderGuard = t.wonders.some((w) => sim.wonders[w].alive && !sim.wonders[w].damaged && /Gate|Wall|Labyrinth|Sanctum|Fortress|Golem/.test(sim.wonders[w].name)) ? 0.35 : 0;
@@ -542,8 +552,8 @@ function battle(sim, war, side) {
   atkMod += 0.05 * grace(sim, A, 'storm');
   if (D.race === 'fae' || D.race === 'elf') defMod += 0.1 * grace(sim, D, 'moon');
   if (kind === 'Forest battle') defMod += 0.14 * grace(sim, D, 'nature');
-  let pA = nA * quality(aParts) * (1 + gA.martial * 0.55) * atkMod * Math.exp(rng.gauss() * 0.2);
-  let pD = nD * quality(dParts) * (1 + gD.martial * 0.55) * defMod * Math.exp(rng.gauss() * 0.2);
+  let pA = nA * quality(aParts) * (1 + commandOf(sim, gA) * 0.55) * following(sim, gA) * atkMod * Math.exp(rng.gauss() * 0.2);
+  let pD = nD * quality(dParts) * (1 + commandOf(sim, gD) * 0.55) * following(sim, gD) * defMod * Math.exp(rng.gauss() * 0.2);
   const without = pA / pD;
   const sorcery = mageAid(sim, war, A, D, t, c);
   pA *= sorcery.att; pD *= sorcery.def;
@@ -630,8 +640,14 @@ function battle(sim, war, side) {
     noted(q.c, id);
     if (t.realm === q.c.realm) q.c.mage.at = t.id;
     battleRisk(sim, q.c, (q.side === 0) !== attWins, id);
+    danger(sim, q.c, { got: 'battle', where: t.name, event: id, chance: (q.side === 0) !== attWins ? 0.1 : 0.03 });
   }
-  for (const q of taken) capture(sim, q.g, q.realm, winner, id);
+  for (const q of taken) { capture(sim, q.g, q.realm, winner, id); inCaptivity(sim, q.g, winner, t.name, id); }
+  // those who commanded and came through it carry the day with them; losing a commander tells on the war
+  for (const [g, won] of gA === gD ? [[gA, attWins]] : [[gA, attWins], [gD, !attWins]]) {
+    if (g.alive && !g.captive) afterBattle(sim, g, { won, where: t.name, event: id, foe: (won ? loser : winner).name });
+    else if (!g.alive) war.score += g === gA ? -3 : 3;
+  }
   t.lastHarm = { event: id, year: sim.year };
   sim.remember(winner, 'victory', id); sim.remember(loser, 'defeat', id);
   winner.prestige += 3; loser.stability -= 4; loser.legitimacy -= 3; winner.legitimacy += 1.5;

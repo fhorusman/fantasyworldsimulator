@@ -1,6 +1,7 @@
 // The people around a hero: companions met on the road, romance between adults (told only as the chronicle would),
 // the bonds and quarrels between living heroes, parties, and retreat from the throne.
 // All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { danger as hurt } from './body.js';
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { newCharacter, fullName, kill } from './realms.js';
@@ -73,8 +74,10 @@ export function meet(sim, S, h, place, api, saved = true) {
 // a danger shared: it binds those who come through it, and sometimes takes one of them
 export function dared(sim, h, danger, api) {
   const rng = sim.demonRng;
+  hurt(sim, sim.chars[h.ch], { got: danger >= 2 ? 'sovereign' : 'beast', chance: danger * 0.06 });
   for (const m of withHero(h)) {
     if (rng.chance(danger * 0.09)) { fallen(sim, h, m, api, 'killed in battle on the road'); continue; }
+    hurt(sim, sim.chars[m.ch], { got: danger >= 2 ? 'sovereign' : 'beast', chance: danger * 0.04 });
     m.bond = Math.min(100, m.bond + danger * 7);
     m.love = Math.min(100, m.love + danger * 16 * m.spark * mark.mul(h, 'love'));
   }
@@ -104,7 +107,7 @@ function companyYear(sim, h, api) {
       m.lover = true;
       record(sim, h, api, 'romance', `${nm} and ${fullName(o)} become sweethearts`, `Somewhere between one danger and the next, ${nm} and ${fullName(o)} pledged themselves to each other.`, [c, o]);
     }
-    if (m.child) continue; // a child of the throne in disguise has its own reckoning (src/sim/dynasty.js)
+    if (m.child != null) continue; // a child of the throne in disguise has its own reckoning (src/sim/dynasty.js)
     // a hired blade, or a thin loyalty, can be bought without much of a quarrel
     const bought = !m.lover && m.bond < 60 && rng.chance(m.belief === 'coin' || m.why === 'is paid, for now' ? 0.02 : 0.004);
     if (bought || (m.grievance >= 40 && m.grievance > m.bond * 0.6 && rng.chance(0.35))) {

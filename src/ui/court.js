@@ -1,4 +1,5 @@
 // The part of a realm's card that shows who rules it.
+import { bodyCard, brief } from './body.js';
 import { mindCard } from './mind.js';
 import { TRAITS, CREEDS, MOODS, ATTRS } from '../sim/traits.js';
 import { canBeForced, cripple } from '../sim/rulers.js';
@@ -23,7 +24,7 @@ export function fateOf(c, reigning) {
 const PREVIEW = 6;
 const generals = (sim, realm) => {
   const list = realm.generals.map((i) => sim.chars[i]).filter((g) => g.alive).slice(0, 8);
-  return list.length ? rows([['Generals', list.map((g) => link('person', g.id, fullName(g))).join(', ')]]) : '';
+  return list.length ? rows([['Generals', list.map((g) => `${link('person', g.id, fullName(g))}${brief(g) ? ` <small>${esc(brief(g))}</small>` : ''}`).join(', ')]]) : '';
 };
 export function courtCard(sim, realm, c, eventRow) {
   if (!c.traits) return '';
@@ -41,6 +42,7 @@ export function courtCard(sim, realm, c, eventRow) {
     ])}
     <div data-tip="stress">${meter('Strain', Math.min(1, c.stress / 100))}</div>
     ${mindCard(c.mind, { female: c.female, strain: false })}
+    ${bodyCard(sim, c)}
     ${generals(sim, realm)}
     <details data-keep="talents"><summary>Talents</summary>${ATTRS.map((k) => meter(cap(k), c[k])).join('')}</details>
     ${record.length ? `<details data-keep="reign"><summary>This reign in the chronicle (${record.length})</summary><div class="evs">${record.slice(0, PREVIEW).map((e) => eventRow(e, { snippet: false })).join('')}</div>${record.length > PREVIEW ? `<p class="sub">Older entries are in the realm’s chronicle below.</p>` : ''}</details>` : ''}`;

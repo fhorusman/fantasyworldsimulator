@@ -58,7 +58,7 @@ for (const seed of seeds) {
   // links: every link target exists; heroes named in records are linked; shared names pick someone alive that year
   let links = 0, ambiguous = 0, wrongYear = 0, heroLinked = 0, heroNamed = 0;
   for (const e of sim.events) {
-    const html = withRulers(e.text, { year: e.year, realms: e.realms });
+    const html = withRulers(e.text, { year: e.year, realms: e.realms, hands: e.hands });
     for (const m of html.matchAll(/data-go="(person|sovereign):(\d+)"/g)) {
       links++;
       if (m[1] === 'person') check(sim.chars[+m[2]], `link to a missing person ${m[2]}`);
@@ -67,7 +67,7 @@ for (const seed of seeds) {
     for (const m of html.matchAll(/data-go="person:(\d+)">([^<]+)</g)) {
       const same = [...map.keys()].filter((id) => sim.chars[id] && whoIs(m[2], e.year, e.realms)?.id === id);
       const c = sim.chars[+m[1]];
-      if (c.born - 1 > e.year || (c.died != null && c.died < e.year - 1 && e.sub !== 'epic' && e.cat !== 'legend' && e.cat !== 'demon')) wrongYear++;
+      if (c.born - 1 > e.year || (c.died != null && c.died < e.year - 1 && e.sub !== 'epic' && e.cat !== 'legend' && e.cat !== 'demon' && e.cat !== 'echo')) wrongYear++;
       if (same.length > 1) ambiguous++;
     }
   }

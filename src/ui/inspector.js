@@ -41,7 +41,7 @@ import { outerCard, ageCard } from './outer.js';
 import { cultureCard, realmCulture, cultureLink, townsOf } from './culture.js';
 import { townCulture } from '../sim/culture.js';
 
-const about = (e) => ({ year: e.year, realms: e.realms });
+const about = (e) => ({ year: e.year, realms: e.realms, hands: e.hands });
 export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
 
 // the latest few records; the rest are read page by page in the chronicle

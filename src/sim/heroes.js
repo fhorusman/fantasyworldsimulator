@@ -1,6 +1,7 @@
 // Heroes who answer the demon sovereign. Up to five live at once. Each has a nature and a belief that choose
 // where they go and what they do there, and each leaves a road: the places visited, in order, with the feats done
 // at each. All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import * as body from './body.js';
 import { clamp } from '../core/rng.js';
 import { kmToCell } from '../gen/constants.js';
 import { RACES } from './defs.js';
@@ -373,9 +374,10 @@ function raid(sim, D, S, h, c, api, ratio, ready) {
     // a strong showing may take a second guard with it
     const two = g && !S.mighty && (supported || sim.year - S.born >= sins.WAR_MIN) && rng.chance(0.55) && S.guards.find((x) => x.alive && x !== g);
     if (two) { two.alive = false; two.down = sim.year; api.tally(sim, 'guardsBroken'); }
-    if (g) { g.alive = false; g.down = sim.year; } else S.wounds = Math.min(3, S.wounds + 1);
+    if (g) { g.alive = false; g.down = sim.year; } else { S.wounds = Math.min(3, S.wounds + 1); body.mark(sim, S, c, sim.placeName(S.cell)); }
     h.renown += 3; h.might += S.power * 0.03; legion.hurt(S, S.power * 0.03);
   } else h.weakness = Math.min(3, h.weakness + 1);
+  body.danger(sim, c, { got: 'sovereign', where: sim.placeName(S.cell), chance: win ? 0.12 : 0.3 });
   const dies = !win && rng.chance(supported ? 0.06 : 0.16);
   const result = win ? (g ? `${g.name} of the ${k.servants} fell.` : `${S.name} was wounded and drew back.`) : 'The attack was thrown back.';
   const id = sim.log({ cat: 'demon', sub: 'hero-raid', title: `${fullName(c)} attacks ${S.name}${win ? '' : ' and is thrown back'}`, x: S.x, y: S.y, importance: 4, causes: [h.events[0]], realms: [h.realm],
@@ -476,7 +478,7 @@ function challenge(sim, D, S, h, c, api) {
   const beside = helpers.map((f) => fullName(sim.chars[f.ch])).join(', ');
   const joined = helpers.length ? ` ${beside} stood beside the hero.` : '';
   if (helpers.length) { api.tally(sim, 'jointAssaults'); api.tally(sim, `assault:${helpers.length + 1}`); }
-  if (!win && !alone && x > 0.8) { S.wounds = Math.min(3, S.wounds + 1); api.tally(sim, 'wounded'); }
+  if (!win && !alone && x > 0.8) { S.wounds = Math.min(3, S.wounds + 1); api.tally(sim, 'wounded'); body.mark(sim, S, c, where); }
   if (!win && rng.chance(company.fleeChance(D, h))) { retreat(sim, D, S, h, c, api, where, helpers); return; }
   if (win) {
     let lives = rng.chance(0.55), saviour = null;
@@ -488,6 +490,7 @@ function challenge(sim, D, S, h, c, api) {
       text: `After ${sim.year - h.called} years of road and battle, ${fullName(c)} came to ${where} with ${h.allies.length} realm${h.allies.length === 1 ? '' : 's'} behind and the blessing of ${sim.gods[h.god].name}. The sword of the hero found the heart of the ${S.title.toLowerCase()}.${joined}`,
       fields: [['Hero', fullName(c)], ['Sovereign', `${S.name} ${S.by}`], ['Stood together', beside || 'Nobody'], ['Outcome', 'The sovereign is slain']] }), c);
     h.status = 'victor'; h.end = lives ? 'victory' : 'victory-death'; h.endYear = sim.year;
+    if (lives) body.danger(sim, c, { got: 'sovereign', where, chance: 0.5, bias: 0.15 });
     if (saviour) {
       const o = sim.chars[saviour.ch], text = `The last blow was meant for ${fullName(c)}. ${fullName(o)} stepped into it.`;
       kill(sim, o, `gave their life for ${fullName(c)} before ${S.name}`);
@@ -532,6 +535,7 @@ function challenge(sim, D, S, h, c, api) {
       if (ending.capture(sim, S, h, api)) { h.status = 'captive'; h.end = 'captured'; } else h.end = 'captured';
     } else {
       if (dies) kill(sim, c, `slain in a duel with ${S.name}`);
+      else body.danger(sim, c, { got: 'sovereign', where, chance: 1, bias: 0.3 });
       ending.decide(sim, D, h, h.end, api);
     }
     D.heroAfter = sim.year + rng.int(2, 6);
@@ -571,6 +575,7 @@ function succeed(sim, D, S, h, c, api) {
 }
 
 function retreat(sim, D, S, h, c, api, where, helpers) {
+  body.danger(sim, c, { got: 'sovereign', where, chance: 0.35 });
   const paid = company.payForFlight(sim, D, S, h, api);
   duel(sim, h, sim.log({ cat: 'demon', sub: 'retreat', title: `${fullName(c)} flees from ${S.name}`, x: S.x, y: S.y, importance: 5, causes: [h.events[0]], realms: [h.realm],
     text: `In ${where} the fight went against ${fullName(c)}, who broke away to fight another day. The price: ${paid.text}. The hero now knows something of how ${S.name} fights.${helpers.length ? ` ${helpers.map((f) => fullName(sim.chars[f.ch])).join(', ')} fell back too.` : ''}`,

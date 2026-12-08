@@ -15,6 +15,7 @@ import { RESOURCES } from '../gen/features.js';
 import { BIOMES, CELL } from '../gen/constants.js';
 import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
 import { esc, num, cap } from './html.js';
+import { leanings } from './culture.js';
 import { sexSign } from './people.js';
 import { said } from './view.js';
 import { notable } from '../sim/notable.js';
@@ -73,6 +74,7 @@ export function describeItem(sim, item) {
     case 'creed': { const h = sim.creed.list[item.id], p = sim.folk.people[h.person]; return note(`${p.name}, preacher of ${CREEDS[h.kind].label}`, `Teaches against the ${sim.religions[h.faith].name}. ${h.ended ? 'It has ended.' : `${h.followers.toLocaleString('en')} followers.`}`, 'Heresy'); }
     case 'rite': { const r = sim.rites.gods[item.id]; return note(RITES[r.domain][0], `Kept ${r.held} times by the faithful of ${sim.gods[r.god].name}, ${r.season}.`, 'Great rite'); }
     case 'omen': { const o = sim.rites.omens[item.id]; return note(`Omen of ${o.rite}`, `Foretold that ${OMENS[o.kind].text}. ${o.resolved ? (o.resolved === 'true' ? 'It came true.' : 'It did not come to pass.') : 'Not yet settled.'}`, 'Omen'); }
+    case 'culture': { const c = sim.culture.list[item.id]; return note(c.name, `${cap(leanings(c, 2).join('; '))}.${c.lost != null ? ` Lost in year ${c.lost}.` : ''}`, `Culture of the ${RACES[c.people].name}`); }
     case 'hand': { const p = sim.hands.people[item.id]; const r = sim.realms[p.realm]; return note(handName(p), `${handTitle(p)}${p.role === 'reeve' ? ` of ${sim.settlements[p.town]?.name}` : r ? ` of ${r.name}` : ''}, in office from year ${p.since}.`, 'Named person'); }
     case 'folk': { const p = sim.folk.people[item.id]; return note(personName(p), `${titleOf(p)}${p.faith != null ? ` of ${sim.religions[p.faith].name}` : ''}, a ${traitText(p)} ${RACES[p.race].one.toLowerCase()}.`, 'Person'); }
     case 'order': { const o = sim.folk.orders[item.id]; return note(o.name, `Sworn at ${sim.holy.sites[o.seat].name} in year ${o.founded}${o.active ? '' : `, scattered in year ${o.ended}`}.`, 'Holy order'); }

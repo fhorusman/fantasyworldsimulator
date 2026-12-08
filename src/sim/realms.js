@@ -1,4 +1,5 @@
 // Realms and the people who rule them: succession, coups, uprisings, hordes, rise and fall.
+import { realmBorn } from './culture.js';
 import { clamp } from '../core/rng.js';
 import { N } from '../gen/constants.js';
 import { RACES, GOVS, TITLE_VARIANTS, REALM_COLORS } from './defs.js';
@@ -132,6 +133,7 @@ export function realmFounded(sim, realm, { initial = false, causes = [], founder
   });
   realm.foundingEvent = id;
   realm.founder = who ? who.id : null;
+  realmBorn(sim, realm); // its ways: a copy of its origin's, or new ones (culture.js)
   return id;
 }
 const an = (w) => `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`;
@@ -333,6 +335,7 @@ export function splinter(sim, realm, claimants, causeEvent, why, { war = true, k
     const gov = realm.race === 'human' ? (mine.length > 3 ? rng.pick(['Kingdom', 'Duchy', 'Principality', 'Republic']) : rng.pick(['Duchy', 'Principality', 'Free City'])) : realm.gov === 'Empire' ? 'Kingdom' : realm.gov;
     const nr = createRealm(sim, { race: realm.race, gov, religion: seat.religion, parent: realm.id, ruler: claimant });
     claimant.realm = nr.id;
+    nr.born = kind;
     for (const s of mine) { s.realm = nr.id; s.capital = false; s.unrest *= 0.4; }
     pickCapital(sim, nr);
     splitFleet(sim, realm, nr);
@@ -438,6 +441,7 @@ function uprising(sim, realm, angry) {
     const gov = realm.race === 'human' ? (rebels.length > 2 ? 'Republic' : 'Free City') : realm.gov === 'Empire' ? 'Kingdom' : realm.gov;
     const nr = createRealm(sim, { race: realm.race, gov, religion: heart.religion, parent: realm.id, ruler: leader });
     for (const s of rebels) { s.realm = nr.id; s.capital = false; s.unrest = 8; }
+    nr.born = 'uprising';
     pickCapital(sim, nr);
     splitFleet(sim, realm, nr);
     nr.name = nameRealm(sim, nr, sim.settlements[nr.capital]);

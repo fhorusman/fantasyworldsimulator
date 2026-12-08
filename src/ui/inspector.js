@@ -38,6 +38,8 @@ import { cultCard } from './cults.js';
 import { saintCard } from './saints.js';
 import { prophecyCard } from './prophecy.js';
 import { outerCard, ageCard } from './outer.js';
+import { cultureCard, realmCulture, cultureLink, townsOf } from './culture.js';
+import { townCulture } from '../sim/culture.js';
 
 const about = (e) => ({ year: e.year, realms: e.realms });
 export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
@@ -66,6 +68,7 @@ function settlement(sim, s) {
       [gone ? 'Last held by' : 'Realm', realmLink(sim, s.realm)],
       [gone ? 'Cause' : '', gone ? esc(cap(s.cause)) : ''],
       ['Population', gone ? '' : num(s.pop)], ['People', RACES[s.race].name], ['Faith', gone ? '' : godOf(sim, s.religion)],
+      ['Culture', !gone && townCulture(sim, s.id) ? cultureLink(townCulture(sim, s.id)) : ''],
       ['Founded', `Year ${s.founded}${s.founder ? ` by ${esc(s.founder)}` : ''}`],
       ['Walls', gone ? '' : ['None', 'Palisade', 'Stone walls', 'Great walls'][Math.min(3, s.walls)]],
       ['Public works', gone ? '' : worksOf(s).join(', ')],
@@ -164,6 +167,7 @@ function realm(sim, r, pinned) {
     + (wars.length ? `<h4>Wars</h4><ul class="plain">${wars.map((w) => `<li>${link('event', w.event, w.name)} <small>${esc(CAUSES[w.cause]?.label || '')}</small></li>`).join('')}</ul>` : '')
     + (r.alive && ruler ? courtCard(sim, r, ruler, eventRow) : '')
     + (r.alive && r.race !== 'undead' && r.population ? `<h4>The people</h4>${rows([['Nature', esc(natureLine(r.race))], ['Belief of the people', `“${esc(RACES[r.race].creed)}”`], ['Moved to towns with room', r.moved ? `${num(r.moved)} last year` : '']])}${ageMeters(r.ages.map((v) => v / r.population))}` : '')
+    + (r.alive ? realmCulture(sim, r) : '')
     + (r.alive ? craftCard(sim, r) : '')
     + (r.alive ? tradeCard(sim, r) : '')
     + (r.alive ? lawCard(sim, r) : '')
@@ -287,6 +291,7 @@ export function inspect(sim, item, { pins, follows } = {}) {
     case 'creed': { const h = sim.creed?.list[item.id]; return h ? creedCard(sim, h, history(sim, h.history, `creed:${h.id}`)) : ''; }
     case 'rite': { const r = sim.rites?.gods[item.id]; return r ? riteCard(sim, r, history(sim, r.history, `rite:${r.god}`)) : ''; }
     case 'omen': { const o = sim.rites?.omens[item.id]; return o ? omenCard(sim, o, history(sim, o.history, `omen:${o.id}`)) : ''; }
+    case 'culture': { const c = sim.culture?.list[item.id]; return c ? cultureCard(sim, c) : ''; }
     case 'hand': { const p = sim.hands?.people[item.id]; return p ? handCard(sim, p, history(sim, p.history, `hand:${p.id}`)) : ''; }
     case 'folk': { const p = sim.folk?.people[item.id]; return p ? folkCard(sim, p, history(sim, p.history, `folk:${p.id}`)) : ''; }
     case 'order': { const o = sim.folk?.orders[item.id]; return o ? orderCard(sim, o, history(sim, o.history, `order:${o.id}`)) : ''; }
@@ -352,6 +357,7 @@ export function locate(sim, item) {
     case 'creed': { const t = sim.settlements[sim.creed.list[item.id].towns[0]]; return at(t, 260); }
     case 'omen': { const o = sim.rites.omens[item.id]; const c = sim.capital(sim.realms[o.realm]); return c ? at(c, 260) : null; }
     case 'folk': { const t = sim.settlements[sim.folk.people[item.id].town]; return at(t, 260); }
+    case 'culture': { const c = sim.culture.list[item.id]; const t = townsOf(sim, c).sort((a, b) => b.pop - a.pop)[0]; return at(t, 1400); }
     case 'hand': { const t = sim.settlements[sim.hands.people[item.id].town]; return t ? at(t, 260) : null; }
     case 'order': return at(sim.holy.sites[sim.folk.orders[item.id].seat], 260);
     case 'relic': { const r = sim.holy.relics[item.id]; const h = r.holder.t === 'site' ? sim.holy.sites[r.holder.id] : r.holder.t === 'lost' ? r.holder : r.holder.t === 'realm' ? sim.settlements[sim.realms[r.holder.id].capital] : sim.bands?.[r.holder.id]; return at(h || sim.holy.sites[0], 300); }

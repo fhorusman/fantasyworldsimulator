@@ -19,6 +19,7 @@ import * as outer from './outer.js';
 import * as culture from './culture.js';
 import * as ways from './ways.js';
 import * as mind from './mind.js';
+import * as body from './body.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
@@ -127,6 +128,7 @@ export class Sim {
     culture.initCulture(this);
     ways.initWays(this);
     mind.initMinds(this);
+    body.initBodies(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -412,6 +414,7 @@ export class Sim {
     rulers.reign(this);
     mages.replenish(this);
     mind.year(this);
+    body.year(this);
     nature.recover(this);
     echoes.year(this);
     coined.year(this);

@@ -67,8 +67,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 38 | Cultures I: model, origin and inheritance, drift, contact, cards, map mode | - | 1.38 | Done |
 | 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Done |
 | 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Done |
-| 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Next |
-| 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Planned |
+| 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Done |
+| 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Next |
 | 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Planned |
 | 44 | Review: dryness, culture, mind, body and song tests | all | 1.44 | Planned |
 
@@ -1597,3 +1597,22 @@ that quote a ruler's own memories (only breakdowns, some court decisions and gru
 Test notes: `legends.mjs` and `audit.mjs` fail as they did before this stage. `names.mjs` fails at its default 400 years on seed 1:
 the ruler with the highest numeral was crowned in a succession crisis four years before the end, and that record does not name the
 new ruler. It passes at 430 years.
+
+## Stage 41 - Bodies (done, v1.41)
+Principals have body-lite: a frame from their people, six or seven regions, a wound ledger, an age curve by lifespan class, healing, and readings of awe and scorn by the audience's culture. See `src/sim/body.js` and `body-data.js`.
+
+Choices made:
+- Battle death rates are untouched; wounds fall on those who live (0.07 for a winning commander, 0.17 for a losing one).
+- A commander is kept for a war (0.75 chance each battle) and a dead one tells against his side.
+- Readings are worked out when asked, not stored. Claim effects are capped at 8.
+- Mockery needs a poor opinion already, with a 25-year gap, so it stays a handful per world.
+- A lingering wound changes only the words of a cause of death, not when it happens.
+
+Left open from the plan:
+- Awe and scorn do not yet affect alliances or marriages.
+- No infection after long campaigns; no healing by faith or by a great mage.
+- A made hand or leg is a line of text, not a named artifact with a maker.
+- Commanders come only from a realm's generals and ruler.
+- Sea battles wound no commanders.
+- The sovereign's servants do not read its marks, and mage persecution takes no account of changed bodies.
+

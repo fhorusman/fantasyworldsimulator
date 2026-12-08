@@ -3,6 +3,7 @@
 // slavery, strangers, burial and magic. Choices here draw on their own stream (`ways:<seed>`), so the culture's own
 // drift (culture.js) is untouched. Every effect is a bounded factor around the world's average, so the total of war,
 // trade and unrest stays near what it was: culture moves them between realms.
+import { unfit } from './body.js';
 import { RNG, clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { AXIS_KEYS, distance, cultureOf, townCulture, note } from './culture.js';
@@ -72,7 +73,8 @@ export function restless(sim, x, y) {
 export const houseCustom = (sim, realm) => (sim.ways ? cultureOf(sim, realm.id)?.customs.succession ?? null : null);
 const worth = (c) => c.martial + c.wisdom + c.charisma;
 // the heir the custom picks among grown children, listed eldest first
-export function heirOf(sim, realm, adults) {
+export function heirOf(sim, realm, children) {
+  const whole = children.filter((c) => !unfit(sim, realm, c)), adults = whole.length ? whole : children;
   if (houseCustom(sim, realm) !== 'worthiest' || adults.length < 2) return adults[0];
   const best = adults.reduce((a, c) => (worth(c) > worth(a) + 0.25 ? c : a), adults[0]);
   if (best !== adults[0]) sim.ways.tally.passedOver++;

@@ -1,6 +1,7 @@
 // The people around a hero: companions met on the road, romance between adults (told only as the chronicle would),
 // the bonds and quarrels between living heroes, parties, and retreat from the throne.
 // All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { danger as hurt } from './body.js';
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
 import { newCharacter, fullName, kill } from './realms.js';
@@ -73,8 +74,10 @@ export function meet(sim, S, h, place, api, saved = true) {
 // a danger shared: it binds those who come through it, and sometimes takes one of them
 export function dared(sim, h, danger, api) {
   const rng = sim.demonRng;
+  hurt(sim, sim.chars[h.ch], { got: danger >= 2 ? 'sovereign' : 'beast', chance: danger * 0.06 });
   for (const m of withHero(h)) {
     if (rng.chance(danger * 0.09)) { fallen(sim, h, m, api, 'killed in battle on the road'); continue; }
+    hurt(sim, sim.chars[m.ch], { got: danger >= 2 ? 'sovereign' : 'beast', chance: danger * 0.04 });
     m.bond = Math.min(100, m.bond + danger * 7);
     m.love = Math.min(100, m.love + danger * 16 * m.spark * mark.mul(h, 'love'));
   }

@@ -1334,3 +1334,22 @@ FAMILIES['gossip:mind-break'] = {
   lead: [['Those who knew them had seen it coming, and said so afterwards.'], ['Something that had held for years stopped holding.'], ['It happened quietly, and then all at once.'], ['A person can carry much, and not one thing more.']],
   witness: { lo: ['peasant/plain|I left bread at the door and found it there in the morning.', 'peasant/grief|We spoke, and it was like speaking through a wall.', 'elder/cold|Everyone has a load. Not everyone is given help to set it down.'], hi: ['elder/grief|I should have asked sooner.', 'priest/fear|Pray for that one. I am no longer sure what else will serve.'] },
 };
+
+// stage 41: what happens to bodies, and what is said of it
+const BODY_VOICE = (lead, lo, hi) => ({ povs: ['witness'], strict: true, lead: lead.map((x) => [x]), witness: { lo, hi } });
+FAMILIES['gossip:wound'] = BODY_VOICE(
+  ['The surgeons did what surgeons can.', 'Some of what goes into a fight does not come out of it.', 'The news was carried home before the bearer could walk there.'],
+  ['soldier/plain|I have seen worse walk home. I have seen less that did not.', 'priest/cold|It will close. Closing and mending are different things.', 'elder/wry|The songs will make it prettier. They always do.'],
+  ['soldier/grief|I held the lamp while they worked, and I will not say more.', 'soldier/fear|If the fever comes there is nothing any of us can do.']);
+FAMILIES['gossip:changed'] = BODY_VOICE(
+  ['The tower door opened, and not quite the same person came out.', 'The art takes its fee from whatever is nearest.', 'There was a smell in the stair for days afterwards.'],
+  ['scribe/plain|I wrote down what I saw, and then wrote it again, more calmly.', 'peasant/fear|I would not meet that gaze for a sack of silver.', 'elder/wry|Clever people find such expensive ways to hurt themselves.'],
+  ['priest/fear|Whatever was bargained for, something was paid.', 'scribe/awe|I did not know a living body could do that and go on speaking.']);
+FAMILIES['gossip:unveiled'] = BODY_VOICE(
+  ['A thing long covered was covered no longer.', 'A secret kept by many keepers comes loose at last.'],
+  ['noble/wry|Half the court says it knew all along. The other half says so louder.', 'peasant/plain|Is that all? We thought it was something dreadful.'],
+  ['noble/cold|It is not the wound they will hold against anyone. It is the hiding.']);
+FAMILIES['gossip:scar-name'] = BODY_VOICE(
+  ['A name given in the street is hard to take back.', 'It began in one tavern and was in every tavern by winter.'],
+  ['peasant/wry|We have to call them something, and the long name takes all morning.', 'soldier/plain|Say it to the face and see. I only say it at a distance.'],
+  ['elder/plain|My father was named for what he lost, and he wore the name well.']);

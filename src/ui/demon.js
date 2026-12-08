@@ -1,5 +1,6 @@
 // What the cards and the journal say about the demon sovereign, its dominions, the heroes who answer it,
 // and the realms still carrying the stain of having served it.
+import { bodyCard, marksList } from './body.js';
 import { mindCard } from './mind.js';
 import { CATS } from '../sim/defs.js';
 import { fullName } from '../sim/realms.js';
@@ -71,7 +72,8 @@ export function sovereignCard(sim, id) {
       ['Succeeded by', !alive && s.heir != null ? sovLink(sim, s.heir) : ''],
       ['Next born', !alive && s.heir == null ? `Year ${s.died + REBIRTH}` : ''],
     ])
-    + mindCard(s.mind, { female: s.female, alive, title: 'What it carries', strain: false });
+    + mindCard(s.mind, { female: s.female, alive, title: 'What it carries', strain: false })
+    + marksList(s);
 }
 
 export function heroCard(sim, id) {
@@ -101,6 +103,7 @@ export function heroCard(sim, id) {
       ['Became', h.became != null ? sovLink(sim, h.became) : ''],
     ])
     + mindCard(c.mind, { female: c.female, alive: c.alive, strain: false })
+    + bodyCard(sim, c)
     + traitList(h)
     + trialList(h)
     + knifeList(h)

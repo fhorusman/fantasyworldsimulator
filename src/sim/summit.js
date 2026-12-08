@@ -1,5 +1,6 @@
 // Heroes' summits, where every walking hero meets, and the shared assault on the throne.
 // All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { pace } from './body.js';
 import { clamp } from '../core/rng.js';
 import { fullName } from './realms.js';
 import * as company from './company.js';
@@ -12,7 +13,7 @@ const here = (h) => h.road[h.road.length - 1];
 
 // how far a hero can still go this year: about 25 km a day over a long season; legs at sea count for less
 export const YEAR_KM = 3000;
-export const travelLeft = (sim, h) => YEAR_KM - (h.kmYear === sim.year ? h.km || 0 : 0);
+export const travelLeft = (sim, h) => YEAR_KM * pace(sim.chars[h.ch]) - (h.kmYear === sim.year ? h.km || 0 : 0);
 export function spendTravel(sim, h, km) {
   if (h.kmYear !== sim.year) { h.kmYear = sim.year; h.km = 0; }
   h.km += km;

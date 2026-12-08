@@ -1,7 +1,7 @@
 // Stage 38: cultures. One per realm; every town points to its own, so conquered and migrating towns keep what they had.
 // A realm born from another starts as a copy of its origin and then parts from it: by its land, its life, its neighbours,
-// its ruler and faith, and its own chance. Own random stream (`culture:<seed>`). Nothing here changes the history:
-// effects on war, law and minorities are stage 39.
+// its ruler and faith, and its own chance. Own random stream (`culture:<seed>`). This file only shapes cultures;
+// what they do to war, law and minorities is in ways.js (stage 39).
 import { RNG, clamp } from '../core/rng.js';
 import { GW, GH, B } from '../gen/constants.js';
 import { RACES } from './defs.js';
@@ -58,7 +58,7 @@ for (const [kind, list] of Object.entries({
 })) for (const name of list) KIND_OF[B[name]] = kind;
 const LAND_KEYS = Object.keys(LAND);
 
-function landOfTown(sim, s) {
+export function landOf(sim, s) {
   const C = sim.culture;
   if (C.land[s.id]) return C.land[s.id];
   const share = Object.fromEntries(LAND_KEYS.map((k) => [k, 0]));
@@ -81,7 +81,7 @@ function landMix(sim, towns) {
   const mix = Object.fromEntries(LAND_KEYS.map((k) => [k, 0]));
   let total = 0;
   for (const s of towns) {
-    const w = Math.sqrt(s.pop + 50), share = landOfTown(sim, s);
+    const w = Math.sqrt(s.pop + 50), share = landOf(sim, s);
     total += w;
     for (const k of LAND_KEYS) mix[k] += share[k] * w;
   }
@@ -100,12 +100,12 @@ function pickSaying(rng, axes, have) {
   return rng.weighted(pool, (k) => { const [i, hi] = SAYINGS[k], lean = hi ? axes[i] - 0.5 : 0.5 - axes[i]; return lean > 0 ? lean * lean + 0.004 : 0.001; });
 }
 
-const note = (sim, c, text) => { c.notes.push([sim.year, text]); if (c.notes.length > 14) c.notes.splice(1, 1); };
+export const note = (sim, c, text) => { c.notes.push([sim.year, text]); if (c.notes.length > 14) c.notes.splice(1, 1); };
 
 // ---- making a culture ----------------------------------------------------------
 function blank(sim, fields) {
   const C = sim.culture, id = C.list.length;
-  const c = { id, realm: null, born: sim.year, parent: null, family: 0, branch: 0, hostile: false, push: null, influences: {}, songs: [], notes: [], lost: null, bent: AXIS_KEYS.map(() => 0), ...fields };
+  const c = { id, realm: null, born: sim.year, parent: null, family: 0, branch: 0, hostile: false, push: null, influences: {}, songs: [], coined: [], notes: [], lost: null, bent: AXIS_KEYS.map(() => 0), ...fields };
   if (c.parent == null) c.family = C.families++;
   else {
     const p = C.list[c.parent];
@@ -136,7 +136,7 @@ function fresh(sim, realm, towns) {
 function inherit(sim, origin, name) {
   const { rng } = sim.culture;
   const c = blank(sim, {
-    name, parent: origin.id, people: origin.people, axes: origin.axes.slice(), customs: { ...origin.customs }, sayings: origin.sayings.slice(), songs: origin.songs.slice(),
+    name, parent: origin.id, people: origin.people, axes: origin.axes.slice(), customs: { ...origin.customs }, sayings: origin.sayings.slice(), songs: origin.songs.slice(), coined: origin.coined.slice(),
     bent: origin.bent.map((v) => v * 0.4 + rng.range(-0.08, 0.08)),
   });
   note(sim, c, `Parted from the ${origin.name.replace(/^Ways/, 'ways')}.`);
@@ -215,6 +215,8 @@ function breaks(sim) {
     const c = C.list[id], r = sim.realms[c.realm];
     if (r.parent == null) continue;
     const war = sim.wars.some((w) => w.start === sim.year && ((w.att.includes(r.id) && w.def.includes(r.parent)) || (w.def.includes(r.id) && w.att.includes(r.parent))));
+    // only a break from the very ways it copied turns it away; towns that rose to keep their own do not turn from them
+    if (r.keptWays || c.parent !== C.ofRealm[r.parent]) continue;
     if (war || r.born === 'uprising' || r.bandHome != null || r.demonblood) turnAway(sim, c);
   }
   C.newborn.length = 0;

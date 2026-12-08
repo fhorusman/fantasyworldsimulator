@@ -358,6 +358,10 @@ export const FAMILIES = {
 // ====================================================================================== war declarations
 // By the cause of the war (see CAUSES in causes.js): narration, and what the declaring ruler says by temper.
 export const WAR = {
+  ways: {
+    leads: ['Word crossed the border that the old rites were being kept behind shut doors, and {ruler} heard it.', 'Those who kept the customs of {realm} under a foreign crown had sent for help more than once.'],
+    say: { fury: ['They sing our songs and {foe} flogs them for it. Not one season more!'], cold: ['People who keep our law should live under it. {foe} may hand them over or lose them.'], soft: ['They greet strangers as my mother did. I cannot leave them there.'] },
+  },
   ambition: {
     leads: ['{realm} had grown restless, and its ruler had long stared across the border with hungry eyes.', 'Peace sat badly on {ruler}. Idle spears and a full treasury make for dangerous dreams.'],
     say: { fury: ['Why should {foe} hold such fields while my people go without? Let the spears answer!'], cold: ['{foe} is weak, and weakness is a gift to the strong. We take what is offered.'], soft: ['I wish it were otherwise. But a realm that does not grow will be eaten.'] },
@@ -458,6 +462,21 @@ Object.assign(FAMILIES, {
       hi: ['survivor/fear|There were so many that the dark itself seemed to move.', 'child/fear|They did not stop. They did not stop. They did not stop.', 'priest/grief|We barred the temple doors and listened to them test the wood.', 'ruler.fury|Burn every den! Salt the hills! I will not feed my people to the dark!', 'ruler.cold|Dens grow where garrisons are thin. Thicken the garrisons.', 'ruler.soft|They were farmers and shepherds. I had promised them walls.'],
     },
     witness: { lo: ['traveller/plain|The tracks were as wide as a cart wheel, and I did not stay to see what made them.', 'bard/wry|I charged double for the song, as it had a monster in it.'], hi: ['general/cold|Whatever we send after the dens will need to be sent in numbers, and without hope of glory.', 'mage/awe|Dens breed what the land can no longer feed. This is the bill coming due.'] },
+  },
+  'court:forbidding': {
+    povs: ['witness'], strict: true,
+    lead: [['A new law was nailed up, and read out to those who could not read it.'], ['The order came down that an old thing was to be done no longer.'], ['What a people had always done became, overnight, a crime.'], ['Doors were shut early, and old things were done behind them.']],
+    witness: { lo: ['elder/rage|My mother did it, and hers. Let them come and tell me she was a criminal.', 'priest/fear|We will keep it quietly. Quiet things last.', 'peasant/wry|They can forbid the doing. The wanting is harder to nail down.'], hi: ['elder/grief|They have taken the one thing that was not theirs to tax.', 'noble/cold|One law for one realm. They will thank us in two lifetimes.', 'child/fear|Mother says we must not do it where the soldiers can hear.'] },
+  },
+  'court:against-ways': {
+    povs: ['witness'], strict: true,
+    lead: [['The ruler and the ruled had begun to want different things.'], ['In hall and alehouse the same complaint was going round.'], ['A crown can be strong and still sit badly.'], ['The old people shook their heads at the great house.']],
+    witness: { lo: ['elder/cold|A good enough ruler, for some other people.', 'noble/wry|We are governed, I would say, by a foreigner born at home.', 'peasant/plain|That is not how we do things, and everyone knows it but the one who should.'], hi: ['elder/rage|Our grandmothers would not have knelt to such a one.', 'noble/cold|A throne stands on custom. Kick at it and see.'] },
+  },
+  'court:absorbed': {
+    povs: ['witness'], strict: true,
+    lead: [['No one marked the day the last of it was done.'], ['The old manner went out like a lamp nobody trimmed.'], ['The young had learned other ways, and found them easier.'], ['What had been theirs became a story about their grandparents.']],
+    witness: { lo: ['elder/grief|My grandchildren greet me like a stranger would, and mean it kindly.', 'peasant/plain|We feast when our neighbours feast now. It is less trouble.', 'scribe/plain|I wrote down what the old ones remembered, which was not much.'], hi: ['elder/grief|When I go, nobody will know the words.', 'priest/awe|Nothing is lost that is written. Very little of this was written.'] },
   },
   'court:gathering': {
     exclusive: true,

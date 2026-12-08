@@ -14,6 +14,7 @@ import { startWar, activeWarsOf, atWar } from './war.js';
 import { contacts, opinion } from './diplomacy.js';
 import { refreshLand } from './settlements.js';
 import { magesOf, wildSurge, weatherAt, banish } from './mages.js';
+import { witchBent } from './ways.js';
 
 export const TECH = 0, FAITH = 1, MAGIC = 2;
 export const CORNERS = ['Technology', 'Faith', 'Magic'];
@@ -311,7 +312,7 @@ function tensions(sim, realm) {
   const mine = magesOf(sim, realm);
   const rel = sim.religions[realm.religion];
   // a powerful clergy turns on the gifted
-  if (mine.length && realm.focus[FAITH] > 0.38 && realm.mastery[FAITH] > 35 && rel.zeal > 0.4 && !sim.recall(realm, 'witchhunt', 60) && sim.rng.chance(0.045 * (1.2 - rel.tolerance))) {
+  if (mine.length && realm.focus[FAITH] > 0.38 && realm.mastery[FAITH] > 35 && rel.zeal > 0.4 && !sim.recall(realm, 'witchhunt', 60) && sim.rng.chance(0.045 * (1.2 - rel.tolerance) * witchBent(sim, realm))) {
     const c = sim.rng.pick(mine.filter((q) => q.id !== realm.ruler));
     if (c) sim.remember(realm, 'witchhunt', banish(sim, realm, c));
   }

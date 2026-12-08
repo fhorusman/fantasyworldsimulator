@@ -36,10 +36,11 @@ export const CAUSES = {
   link: { label: 'The town in the way', just: false, text: 'A realm whose lands lie scattered goes to war for the foreign town that stands between its core and the piece cut off from it.' },
   enclave: { label: 'Enclave', just: true, text: 'A foreign town ringed by one realm’s lands, which the ringing realm will not leave standing in its midst.' },
   dead: { label: 'Hunger of the dead', just: false, text: 'The risen dead march on the living. They need no other cause.' },
+  ways: { label: 'Those who keep our ways', just: true, text: 'Freeing towns abroad that keep the attacker’s culture, above all where their ways have been forbidden.' },
   secession: { label: 'Secession', just: true, text: 'A realm will not let its own lands break away, or the breakaway fights for its claim.' },
 };
 
-const GRIEF = { brigands: 'brigands', provoked: 'wrath', enslaved: 'vengeance', captive: 'vengeance', raid: 'vengeance', forest: 'vengeance', conquest: 'reclaim', insult: 'honour', clash: 'border', land: 'border', hunting: 'border', claim: 'border', mining: 'border', tribute: 'oath', secession: 'secession', faith: 'faith' };
+const GRIEF = { ways: 'ways', brigands: 'brigands', provoked: 'wrath', enslaved: 'vengeance', captive: 'vengeance', raid: 'vengeance', forest: 'vengeance', conquest: 'reclaim', insult: 'honour', clash: 'border', land: 'border', hunting: 'border', claim: 'border', mining: 'border', tribute: 'oath', secession: 'secession', faith: 'faith' };
 export const griefKind = (reason) => GRIEF[reason] || 'vengeance';
 
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);

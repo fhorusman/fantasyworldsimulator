@@ -17,12 +17,14 @@ import * as saints from './saints.js';
 import * as prophecy from './prophecy.js';
 import * as outer from './outer.js';
 import * as culture from './culture.js';
+import * as ways from './ways.js';
 import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
-import { voice } from './voice.js';
+import { voice, VOICE } from './voice.js';
 import { handsFor, handName } from './hands.js';
 import * as echoes from './echoes.js';
+import * as coined from './coined.js';
 import * as demography from './demography.js';
 import * as diplomacy from './diplomacy.js';
 import * as war from './war.js';
@@ -122,6 +124,7 @@ export class Sim {
     prophecy.initProphecy(this);
     outer.initOuter(this);
     culture.initCulture(this);
+    ways.initWays(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -227,9 +230,10 @@ export class Sim {
     const echo = e.sub === 'echo';
     const hands = echo ? null : handsFor(this, e, this.events.length);
     const spoke = this._spoke || [];
+    const said = VOICE.on ? coined.idiom(this, e, this.events.length) : null; // a people's own idiom (coined.js)
     this._spoke = [];
     const ev = {
-      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy([v?.lead, e.text, hands?.text, v?.tail].filter(Boolean).join(' ')), plain: v ? tidy(e.text) : undefined,
+      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy([v?.lead, e.text, hands?.text, v?.tail, said].filter(Boolean).join(' ')), plain: v || said ? tidy(e.text) : undefined,
       x: e.x ?? null, y: e.y ?? null, fields: (e.fields || []).map((f) => (Array.isArray(f) ? [f[0], tidy(f[1])] : f)), tables: e.tables?.length ? e.tables : NO_TABLES,
       causes: [...new Set((e.causes || []).filter((c) => c != null && c >= 0 && c < this.events.length))],
       effects: [], realms: [...new Set((e.realms || []).filter((r) => r != null))],
@@ -252,7 +256,7 @@ export class Sim {
     const named = new Set([...(hands?.ids || []), ...(e.hands || []), ...spoke.filter((p) => ev.text.includes(handName(p))).map((p) => p.id)]);
     if (named.size) { ev.hands = [...named]; for (const id of ev.hands) this.hands.people[id].history.push(ev.id); }
     this.events.push(ev);
-    if (!echo) echoes.note(this, ev, e.voice);
+    if (!echo) { echoes.note(this, ev, e.voice); coined.note(this, ev, e.voice); }
     if (ev.cat === 'rise') this.territoryDirty = true;
     for (const c of ev.causes) this.events[c].effects.push(ev.id);
     for (const r of ev.realms) {
@@ -369,6 +373,7 @@ export class Sim {
     tribal.gatherings(this);
     cohesion.year(this);
     roads.year(this);
+    ways.year(this);
     realms.internalPolitics(this);
     religion.faith(this);
     myth.year(this);
@@ -406,6 +411,7 @@ export class Sim {
     mages.replenish(this);
     nature.recover(this);
     echoes.year(this);
+    coined.year(this);
     // no realm ends the year with a dead ruler on its throne
     for (const r of this.realms) if (r.alive && !this.ruler(r)?.alive) realms.succession(this, r, this.ruler(r), null);
     if (this.year % 3 === 0) this.computeDanger();

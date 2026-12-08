@@ -49,6 +49,7 @@ const BURDEN = new Set(['tax', 'default', 'debase', 'bankrupt', 'brigands', 'cap
 const HOSTILE = new Set(['tribute', 'insult', 'broken', 'protest', 'reparations', 'protection-end']);
 const BONDAGE = new Set(['slavetrade', 'revolt', 'revolt-end', 'revolt-turn', 'crush', 'abolition']);
 const BEAST = new Set(['beast-raid', 'rampage']);
+const WAYS_SUBS = new Set(['forbidding', 'against-ways', 'absorbed']); // stage 39: they have their own words
 const HERO_GROUP = {};
 for (const [g, list] of Object.entries({
   deed: ['hero-deed'], call: ['hero-called'], war: ['hero-raid', 'duel', 'hero-duel', 'epic', 'retreat', 'sacrifice', 'guard'],
@@ -80,7 +81,8 @@ function classify(e) {
     case 'monster': return s === 'den-raid' ? { fam: 'beast', keys: ['beast:den', 'beast'] } : BEAST.has(s) ? { fam: 'beast', keys: ['beast'] } : HUNT.has(s) ? { fam: 'hunt', keys: ['hunt'] } : { fam: 'lore', keys: ['lore'] };
     case 'stampede': return { fam: 'beast', keys: ['beast:stampede', 'beast'] };
     case 'disaster': { const k = DISASTER[s] || s; return { fam: 'disaster', keys: [`disaster:${k}`, 'disaster'] }; }
-    case 'politics': return UNREST.has(s) ? { fam: 'unrest', keys: ['unrest'] } : { fam: 'court', keys: [`court:${s}`, 'court'] };
+    case 'politics': if (WAYS_SUBS.has(s)) return { fam: 'court', keys: [`court:${s}`] };
+      return UNREST.has(s) ? { fam: 'unrest', keys: ['unrest'] } : { fam: 'court', keys: [`court:${s}`, 'court'] };
     case 'economy': return BURDEN.has(s) ? { fam: 'burden', keys: ['burden'] } : { fam: 'boon', keys: ['boon'] };
     case 'diplomacy': return HOSTILE.has(s) ? { fam: 'hostile', keys: ['hostile'] } : { fam: 'friendly', keys: ['friendly'] };
     case 'trade': return BONDAGE.has(s) ? { fam: 'bondage', keys: ['bondage'] } : { fam: 'market', keys: ['market'] };
@@ -105,7 +107,7 @@ const WHAT_SUB = {
   wildfire: 'the fire', earthquake: 'the quake', drought: 'the drought', hurricane: 'the storm', winter: 'the winter', flood: 'the flood', tsunami: 'the great wave', eruption: 'the eruption', famine: 'the famine', plague: 'the sickness', rift: 'the rift',
   'fire-start': 'the fire', 'fire-out': 'the fire', Siege: 'the siege', 'Fortress siege': 'the siege', 'Sea battle': 'the sea fight', 'Aerial battle': 'the fight in the sky', 'Coastal landing': 'the landing', 'Undersea battle': 'the fight beneath the waves', clash: 'the border clash', 'River crossing': 'the crossing',
   tax: 'the new tax', relief: 'the lighter dues', festival: 'the festival', works: 'the new works', road: 'the new road', bankrupt: 'the empty treasury', default: 'the default', debase: 'the debased coin', ransom: 'the ransom', captive: 'the capture', brigands: 'the robbers on the roads', recovery: 'the recovery',
-  tribute: 'the tribute', insult: 'the insult', gift: 'the gift', alliance: 'the alliance', broken: 'the broken pact', trade: 'the trade pact', marriage: 'the marriage', gathering: 'the gathering', election: 'the election', succession: 'the new reign', uprising: 'the uprising', crushed: 'the crushed rising', coup: 'the coup', independence: 'the breakaway', regency: 'the regency', abdication: 'the abdication', corruption: 'the rot at court', crisis: 'the crisis',
+  tribute: 'the tribute', insult: 'the insult', gift: 'the gift', alliance: 'the alliance', broken: 'the broken pact', trade: 'the trade pact', marriage: 'the marriage', gathering: 'the gathering', election: 'the election', succession: 'the new reign', uprising: 'the uprising', crushed: 'the crushed rising', coup: 'the coup', independence: 'the breakaway', regency: 'the regency', abdication: 'the abdication', corruption: 'the rot at court', crisis: 'the crisis', forbidding: 'the ban', 'against-ways': 'the quarrel over the old ways', absorbed: 'the passing of the old ways',
   martyr: 'the martyrdom', schism: 'the schism', mission: 'the mission', purge: 'the purge', founded: 'the new settlement', post: 'the frontier post', city: 'the city’s growth', fort: 'the new fort', slavetrade: 'the slave market', revolt: 'the revolt', abolition: 'the abolition', guild: 'the guild', grain: 'the grain shipment', salt: 'the salt shortage', embargo: 'the embargo',
   hatch: 'the hatching', curse: 'the curse', report: 'the news of the beast', rampage: 'the rampage', 'beast-raid': 'the beast’s attack', 'den-raid': 'the attack of the dens', stampede: 'the stampede', trait: 'the ruler’s change', decision: 'the ruler’s decree', epithet: 'the new name', breakdown: 'the ruler’s breakdown',
   'hero-deed': 'the hero’s deed', romance: 'the romance', trial: 'the trial', epic: 'the epic', freed: 'the freeing', repelled: 'the repelled host', corruption2: 'the corruption',

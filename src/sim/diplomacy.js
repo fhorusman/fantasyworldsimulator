@@ -9,6 +9,7 @@ import { titleFor, fullName } from './realms.js';
 import { envoy, approach } from './logistics.js';
 import { RESOURCES } from '../gen/features.js';
 import { temperOf } from './rulers.js';
+import { goodwill, envoyBent } from './ways.js';
 import { earn, spend, transferGold } from './finance.js';
 
 export function opinion(sim, a, b) {
@@ -16,6 +17,7 @@ export function opinion(sim, a, b) {
   if (a.race === 'undead' || b.race === 'undead') return a.race === b.race ? 0 : -100;
   let v = affinity(a.race, b.race) + relation(sim, a.religion, b.religion);
   v += a.op[b.id] || 0;
+  v += goodwill(sim, a, b);
   v -= a.grievances[b.id]?.value || 0;
   if (a.trade.has(b.id)) v += 11;
   if (a.ties.has(b.id)) v += 18;
@@ -116,7 +118,7 @@ export function diplomacy(sim) {
     if (a.race === 'undead' || !a.alive) continue;
     const def = RACES[a.race];
     const t = temperOf(sim, a);
-    if (!rng.chance((0.06 + def.diplomacy * 0.17) * t.envoy)) continue;
+    if (!rng.chance((0.06 + def.diplomacy * 0.17) * t.envoy * envoyBent(sim, a))) continue;
     const others = contacts(sim, a).filter((b) => b.race !== 'undead' && !atWar(sim, a, b));
     if (!others.length) continue;
     const b = rng.weighted(others, (o) => 1 / (1 + envoy(sim, a, o).days / 20));
@@ -324,7 +326,7 @@ function gnomeCaravans(sim) {
 }
 
 export const reasonText = (r) => ({
-  forest: 'the burning and felling of forests', mining: 'over-mining on its borders', clash: 'blood spilled in border clashes', raid: 'raids on its people', insult: 'an insult that demands blood', hunting: 'settlers on sacred hunting grounds', land: 'settlers on its land', secession: 'the secession of its own lands', claim: 'rival claims to the same lands', tribute: 'a quarrel over tribute', faith: 'the blood of martyrs', conquest: 'the memory of conquered towns', brigands: 'bandits and pirates in its pay', provoked: 'a great beast it goaded or provoked into ravaging their lands', enslaved: 'its people carried off and sold as slaves', captive: 'a captive put to death for an unpaid ransom',
+  forest: 'the burning and felling of forests', ways: 'the mistreatment of those who keep its ways', mining: 'over-mining on its borders', clash: 'blood spilled in border clashes', raid: 'raids on its people', insult: 'an insult that demands blood', hunting: 'settlers on sacred hunting grounds', land: 'settlers on its land', secession: 'the secession of its own lands', claim: 'rival claims to the same lands', tribute: 'a quarrel over tribute', faith: 'the blood of martyrs', conquest: 'the memory of conquered towns', brigands: 'bandits and pirates in its pay', provoked: 'a great beast it goaded or provoked into ravaging their lands', enslaved: 'its people carried off and sold as slaves', captive: 'a captive put to death for an unpaid ransom',
 }[r] || 'old hatreds');
 
 export { enemies, isForestBiome, B, domainOf };

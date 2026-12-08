@@ -12,6 +12,7 @@ import { opinion, addOpinion } from './diplomacy.js';
 import { fullName, titleFor, kill, crown, newCharacter } from './realms.js';
 import { portsOf } from './logistics.js';
 import { DUTIES } from './trade.js';
+import { slaveBent } from './ways.js';
 import { cover } from './frontiers.js';
 
 export const LAWS = {
@@ -48,7 +49,7 @@ export const revoltsOf = (sim) => (sim.revolts || []).filter((r) => r.state !== 
 
 // ---- the law --------------------------------------------------------------------------------
 export function lawFor(sim, realm) {
-  const s = slaverChance(sim, realm);
+  const s = slaverChance(sim, realm) + slaveBent(sim, realm); // a ranked people holds slaves more readily than a merciful one
   return s >= 0.5 ? 'state' : s >= 0.2 ? 'tolerated' : 'banned';
 }
 function law(sim, realm) {

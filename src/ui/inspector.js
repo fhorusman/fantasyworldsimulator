@@ -69,6 +69,8 @@ function settlement(sim, s) {
       [gone ? 'Cause' : '', gone ? esc(cap(s.cause)) : ''],
       ['Population', gone ? '' : num(s.pop)], ['People', RACES[s.race].name], ['Faith', gone ? '' : godOf(sim, s.religion)],
       ['Culture', !gone && townCulture(sim, s.id) ? cultureLink(townCulture(sim, s.id)) : ''],
+      ['Under foreign ways', !gone && s.foreign?.realm === s.realm ? `Since year ${s.foreign.since}${s.pressed != null && sim.year - s.pressed < 15 ? ' <small>(its customs forbidden)</small>' : ''}` : ''],
+      ['Also called', esc((sim.nicknames?.get(s.id) || []).join(', '))],
       ['Founded', `Year ${s.founded}${s.founder ? ` by ${esc(s.founder)}` : ''}`],
       ['Walls', gone ? '' : ['None', 'Palisade', 'Stone walls', 'Great walls'][Math.min(3, s.walls)]],
       ['Public works', gone ? '' : worksOf(s).join(', ')],

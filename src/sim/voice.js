@@ -22,6 +22,8 @@ import { hash2, hashStr } from '../core/rng.js';
 import { titleFor, fullName } from './realms.js';
 import { traitsOf } from './herotraits.js';
 import { RACES } from './defs.js';
+import { holder, handFull, handName } from './hands.js';
+import { FACT_SAYS, FACT_TAILS, FACT_LEADS, FACT_LEAD_SIZE, FACT_WAR, CHRONICLE, FACT_OWN, HEAT } from './voice-facts.js';
 import { ROLES, TONES, RULER_SAYS, FAMILIES, WAR, WAR_GENERIC, TEMPLATES, MOOD_TONE, LEAD_TEMPLATES, PERSONA_TONES, VALENCE, FAMILY_VALENCE, STATE_SAYS, SUB_VALENCE } from './voice-lines.js';
 
 export const VOICE = { on: true };
@@ -108,7 +110,7 @@ const WHAT_SUB = {
   hatch: 'the hatching', curse: 'the curse', report: 'the news of the beast', rampage: 'the rampage', 'beast-raid': 'the beast’s attack', 'den-raid': 'the attack of the dens', stampede: 'the stampede', trait: 'the ruler’s change', decision: 'the ruler’s decree', epithet: 'the new name', breakdown: 'the ruler’s breakdown',
   'hero-deed': 'the hero’s deed', romance: 'the romance', trial: 'the trial', epic: 'the epic', freed: 'the freeing', repelled: 'the repelled host', corruption2: 'the corruption',
 };
-const whatOf = (e, cls) => (e.cat === 'war' ? 'the war' : WHAT_SUB[e.sub] || WHAT_FAM[cls.fam] || 'the event');
+const whatOf = (e, cls) => (e.cat === 'war' ? 'the war' : /comes? of age/i.test(e.title || '') ? 'the coming of age' : WHAT_SUB[e.sub] || WHAT_FAM[cls.fam] || 'the event');
 const fillWhat = (s, what) => s.replace(/\{What\}/g, cap(what)).replace(/\{what\}/g, what);
 
 // ---- who is who ------------------------------------------------------------------------------------
@@ -183,7 +185,7 @@ function toll(text) {
   const m = /(\d[\d,]*)(?:\s+\w+){0,2}?\s+(?:died|dead|perished|were killed|were slain|lost their lives|starved|had died)/.exec(text || '');
   return m ? num(m[1]) : null;
 }
-const tollWord = (n) => (n < 10 ? 'a handful' : n < 40 ? 'a few dozen' : n < 150 ? 'scores' : n < 600 ? 'hundreds' : n < 2000 ? 'many hundreds' : n < 8000 ? 'thousands' : 'tens of thousands');
+const tollWord = (n) => (n < 20 ? 'a handful' : n < 40 ? 'a few dozen' : n < 150 ? 'scores' : n < 600 ? 'hundreds' : n < 2000 ? 'many hundreds' : n < 8000 ? 'thousands' : 'tens of thousands');
 const deathTier = (n) => (n == null ? 0 : n < 30 ? 0 : n < 200 ? 1 : n < 1500 ? 2 : 3);
 
 function magnitude(e, cls, n) {
@@ -258,6 +260,89 @@ function names(sim, e, ids, cls) {
   return out;
 }
 
+// ---- speaking from the facts (stage 36) ---------------------------------------------------------------------
+const tidyThe = (t) => t.replace(/\b([Tt])he The\b/g, '$1he').replace(/(^|[.!?]\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/^[a-z]/, (c) => c.toUpperCase());
+const REALM_WIDE = new Set(['court', 'gossip', 'rise', 'fall', 'friendly', 'hostile', 'burden', 'boon', 'unrest']);
+// the event together with where it happened: "the flood at Ashford", "the war with Teval"
+function facts(sim, e, cls, ids, pov, nm, tl) {
+  const realm = ids[pov] != null ? sim.realms[ids[pov]] : sim.realms[e.realms?.[0]];
+  const other = pov === 'victim' ? nm.actor : pov === 'actor' ? nm.victim : nm.victim || nm.actor;
+  const foe = other && other !== realm?.name ? other : null;
+  const hero = cls.hero ? fullName(sim.chars[cls.hero.ch]) : null;
+  const ruler = !hero && realm && REALM_WIDE.has(cls.fam) ? sim.ruler(realm) : null;
+  const person = hero || cls.sov?.name || (ruler ? fullName(ruler) : null);
+  const what = nm.what || 'the event', where = nm.place || realm?.name || null;
+  let at;
+  if (cls.fam === 'fall' && realm) at = `the fall of ${realm.name}`;
+  else if (cls.fam === 'rise' && realm) at = `the rise of ${realm.name}`;
+  else if (cls.fam === 'war') at = foe ? `the war with ${foe}` : what;
+  else if (cls.fam === 'peace') at = foe ? `the peace with ${foe}` : what;
+  else if (hero) at = nm.place ? `what befell ${hero} at ${nm.place}` : `the matter of ${hero} in year ${sim.year}`;
+  else if (REALM_WIDE.has(cls.fam)) at = realm ? `${what} in ${realm.name}` : `${what} of year ${sim.year}`;
+  else at = where ? `${what} ${nm.place ? 'at' : 'in'} ${where}` : `${what} of year ${sim.year}`;
+  return { what: at, bare: what, place: nm.place || null, realm: realm?.name || null, foe, person, dead: tl != null && tl > 0 ? tollWord(tl) : null, year: String(sim.year), where };
+}
+const fits = (s, f) => [...s.matchAll(/\{(\w+)\}/g)].every((m) => f[m[1].toLowerCase()]);
+// a sentence that already names the year or the place takes the event without them, so neither is said twice
+const fillFacts = (s, g) => { const f = /\{(year|place)\}/.test(s) && g.bare ? { ...g, what: g.bare } : g; return tidyThe(s.replace(/\{(\w+)\}/g, (_, k) => (k[0] === k[0].toUpperCase() ? cap(f[k.toLowerCase()]) : f[k]))); };
+const usedOf = (sim) => sim._said || (sim._said = { quotes: new Set(), leads: new Set(), bases: new Map() });
+// the pattern least often used so far, so no turn of phrase wears out before the others
+function leastUsed(sim, list, salt) {
+  const B = usedOf(sim).bases;
+  let min = Infinity;
+  for (const x of list) min = Math.min(min, B.get(x) || 0);
+  const pool = list.filter((x) => (B.get(x) || 0) === min);
+  return pool[hash2(seedOf(sim), sim.events.length * 16 + salt, pool.length) % pool.length];
+}
+const took = (sim, x) => usedOf(sim).bases.set(x, (usedOf(sim).bases.get(x) || 0) + 1);
+
+const BRIGHT = new Set(['joy', 'pride', 'hope']);
+// a quote nobody in this world has said yet, in the given feeling
+function factQuote(sim, tone, f, salt, role = null) {
+  const said = usedOf(sim).quotes;
+  const own = FACT_OWN[role]?.[HEAT[tone] || 'cool'];
+  const bases = (own || FACT_SAYS[tone] || FACT_SAYS.plain).filter((s) => fits(s, f));
+  const tails = own ? [] : Object.values(BRIGHT.has(tone) ? FACT_TAILS.bright : FACT_TAILS.grim).flat().filter((s) => fits(s, f));
+  let text = null;
+  for (let a = 0; a < 16; a++) {
+    const base = leastUsed(sim, bases, salt + a * 7);
+    const tail = tails.length && roll(sim, salt + a * 7 + 1, 'tail') < 0.45 ? leastUsed(sim, tails, salt + a * 7 + 2) : null;
+    text = fillFacts(tail ? `${base} ${tail}` : base, f);
+    // a short list of one's own can run out: then the year tells two uses apart
+    if (a === 15 && said.has(text)) text = `${text} ${fillFacts('So it stands in year {year}.', f)}`;
+    if (!said.has(text) || a === 15) { took(sim, base); if (tail) took(sim, tail); break; }
+    took(sim, base);
+  }
+  return text;
+}
+
+// an opening narrated from the facts
+function factLead(sim, e, cls, mag, f) {
+  const key = FACT_LEADS[cls.fam] ? cls.fam : 'any';
+  const own = FACT_LEADS[key].filter((s) => fits(s, f));
+  const any = FACT_LEADS.any.filter((s) => fits(s, f));
+  let text = '';
+  for (let a = 0; a < 16; a++) {
+    const base = leastUsed(sim, a < 8 && own.length ? own : any, 60 + a);
+    const size = f.where && roll(sim, 80 + a, 'lead-size') < 0.5 ? leastUsed(sim, FACT_LEAD_SIZE[mag], 90 + a) : null;
+    text = fillFacts(base, f) + (size ? ` ${fillFacts(size.trim(), f)}` : '');
+    took(sim, base); if (size) took(sim, size);
+    if (!usedOf(sim).leads.has(text)) break;
+  }
+  return text;
+}
+// a lead already heard in this world is replaced by one told from the facts
+function freshLead(sim, e, cls, ids, mag, nm, tl, lead) {
+  if (!lead) return lead;
+  const leads = usedOf(sim).leads;
+  const out = leads.has(lead) ? factLead(sim, e, cls, mag, facts(sim, e, cls, ids, 'witness', nm, tl)) : lead;
+  leads.add(out);
+  return out;
+}
+
+// who speaks by name: the realm's captain, chronicler or priest (stage 36)
+const NAMED_ROLE = { general: 'captain', scribe: 'chronicler', priest: 'priest' };
+
 // A spoken line from `pov`, or null when no line in the pool fits
 function voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
   const realmId = ids[pov];
@@ -304,20 +389,34 @@ function voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
 }
 
 const quoteOf = (line) => (/“(.*)”$/s.exec(line) || [])[1] || line;
-// tries a few times for a line not heard lately in records of the same kind
-function voiceOf(sim, cls, ids, pov, bucket, nm, tl, salt, skip) {
+// tries a few times for a line nobody has said; failing that, the same speaker speaks from the facts
+function voiceOf(sim, cls, ids, pov, bucket, nm, tl, salt, skip, e = cls.event) {
   const heard = sim._voiceKind || (sim._voiceKind = new Map());
   const recent = heard.get(cls.kind) || [];
   let line = null;
-  for (let a = 0; a < 12; a++) {
+  // only a few tries: hunting longer for an unused line drifts away from those with few lines of their own, above all the sovereign
+  for (let a = 0; a < 3; a++) {
     line = voiceOnce(sim, cls, ids, pov, bucket, nm, tl, salt + a * 41, skip);
-    if (!line || !recent.includes(quoteOf(line))) break;
+    if (!line || (!recent.includes(quoteOf(line)) && !usedOf(sim).quotes.has(quoteOf(line)))) break;
+    // now and then the sovereign, whose own lines are few, keeps the floor and speaks from the facts
+    if (a === 0 && cls.lastRole === 'sovereign' && roll(sim, salt + 9, 'floor') < 0.1) break;
   }
+  if (line && (usedOf(sim).quotes.has(quoteOf(line)) || recent.includes(quoteOf(line)))) {
+    const head = line.slice(0, line.indexOf('“'));
+    const verb = Object.keys(TONES).find((t) => TONES[t].some((v) => head.trimEnd().endsWith(`${v}:`)));
+    const val = VALENCE[cls.valence || FAMILY_VALENCE[cls.keys[0]] || FAMILY_VALENCE[cls.fam]];
+    let tone = verb || (/(roared|struck the table|swore|shouted)/.test(head) ? 'rage' : /heavily|no joy|quietly|sighed/.test(head) ? 'grief' : 'cold');
+    if (val && !val.has(tone)) tone = val.has('awe') ? 'awe' : 'plain';
+    if (tone === 'joy' && pov === 'actor' && HARD.has(cls.fam)) tone = 'pride';
+    line = `${head}“${factQuote(sim, tone, facts(sim, e, cls, ids, pov, nm, tl), salt, cls.lastRole)}”`;
+  }
+  if (line) usedOf(sim).quotes.add(quoteOf(line));
   if (line) heard.set(cls.kind, [...recent, quoteOf(line)].slice(-14));
   return line;
 }
 
 function render(sim, p, pov, realm, ruler, mood, nm, tl, salt, cls, rt) {
+  cls.lastRole = p.role === 'named' ? 'sovereign' : p.role;
   const text = fillWhat(p.text, nm.what).replace(/\{(\w+)\}/g, (_, k) => (k === 'toll' ? tollWord(tl) : nm[k] ?? `{${k}}`));
   let who, verbs;
   if (p.role === 'ruler') {
@@ -339,7 +438,9 @@ function render(sim, p, pov, realm, ruler, mood, nm, tl, salt, cls, rt) {
     verbs = TONES[p.tone || 'cold'];
   } else {
     const role = ROLES[p.role];
-    who = choose(sim, `who:${p.role}`, salt + 1, role.says);
+    const hand = NAMED_ROLE[p.role] && realm ? holder(sim, NAMED_ROLE[p.role], realm.id) : null;
+    if (hand) (sim._spoke ||= []).push(hand);
+    who = hand ? handFull(hand) : choose(sim, `who:${p.role}`, salt + 1, role.says);
     const side = role.side === 'realm' ? realm?.name : role.side === 'place' ? ((pov === 'victim' || pov === 'witness') && nm.place) || realm?.name : null;
     if (side) who += ` of ${side}`;
     verbs = TONES[p.tone || 'plain'];
@@ -365,6 +466,7 @@ function voiceCore(sim, e) {
   if (!VOICE.on) return null;
   const cls = classify(e);
   cls.kind = `${e.cat}:${e.sub}`;
+  cls.event = e;
   const ids = sides(e, cls.fam);
   const tl = toll(e.text);
   const mag = magnitude(e, cls, tl);
@@ -408,13 +510,24 @@ function voiceCore(sim, e) {
         if (!recent.includes(line)) break;
       }
       heard.set('war:say', [...recent, line].slice(-14));
+      if (usedOf(sim).quotes.has(line)) {
+        const f = { foe: nm.victim, realm: nm.actor };
+        const pool = FACT_WAR[mood].filter((s) => fits(s, f));
+        if (pool.length) {
+          let next = line;
+          for (let a = 0; a < 12 && usedOf(sim).quotes.has(next); a++) { const b = leastUsed(sim, pool, 30 + a); took(sim, b); next = fillFacts(b, f); }
+          if (usedOf(sim).quotes.has(next)) next = `${next} ${fillFacts('Let year {year} be remembered for it.', { year: String(sim.year) })}`;
+          full = `${cap(`the ${titleFor(aRealm, aRuler)}`)} ${choose(sim, `verb:ruler:${mood}`, 6, RULER_SAYS[mood])}: “${next}”`; line = next;
+        }
+      }
+      usedOf(sim).quotes.add(line);
       said.push(full);
     }
     if (roll(sim, 7, 'war:answer') < (mag >= 3 ? 1 : 0.7)) {
       const reply = voiceOf(sim, cls, ids, 'victim', 'hi', nm, tl, 8, skip);
       if (reply) said.push(reply);
     }
-    return { lead, tail: said.join(' ') };
+    return { lead: freshLead(sim, e, cls, ids, mag, nm, tl, lead), tail: said.join(' ') };
   }
 
   // ---- lead: the size of the event decides its weight
@@ -437,9 +550,38 @@ function voiceCore(sim, e) {
     const line = voiceOf(sim, cls, ids, pov, bucket, nm, tl, 10 + i * 4, skip) || (pov !== 'witness' && povs.includes('witness') ? voiceOf(sim, cls, ids, 'witness', bucket, nm, tl, 12 + i * 4, skip) : null);
     if (line) said.push(line);
   }
-  return { lead, tail: said.join(' ') };
+  return { lead: freshLead(sim, e, cls, ids, mag, nm, tl, lead), tail: said.join(' ') };
 }
 
+// ---- the chronicler of each side (stage 36) -------------------------------------------------------------
+// two realms, two accounts: how a chronicler tells it depends on their leaning and on where their realm stood
+function chroniclers(sim, e, cls, ids, mag, nm, tl) {
+  const fam = cls.fam;
+  let sidesTold = [];
+  if (fam === 'war') sidesTold = [['actor', 'attack'], ['victim', 'defend']];
+  else if (fam === 'peace') sidesTold = e.sub === 'white' ? [['actor', 'even'], ['victim', 'even']] : [['actor', 'won'], ['victim', 'lost']];
+  else if (fam === 'battle' && mag >= 2 && e.voice?.winner != null) sidesTold = [['actor', 'won'], ['victim', 'lost']];
+  else if ((fam === 'disaster' || fam === 'beast') && mag >= 2) sidesTold = [['witness', 'blow']];
+  if (!sidesTold.length) return [];
+  if (roll(sim, 51, 'chronicle') >= (fam === 'war' || fam === 'peace' ? 0.55 : 0.4)) return [];
+  const out = [];
+  for (const [pov, stand] of sidesTold) {
+    const realm = ids[pov] != null ? sim.realms[ids[pov]] : null;
+    const who = realm && holder(sim, 'chronicler', realm.id);
+    if (!who) continue;
+    const f = facts(sim, e, cls, ids, pov, nm, tl);
+    const pool = CHRONICLE[who.leaning][stand].filter((s) => fits(s, f));
+    if (!pool.length) continue;
+    const base = leastUsed(sim, pool, 53 + out.length);
+    took(sim, base);
+    let text = fillFacts(base, f);
+    if (usedOf(sim).quotes.has(text)) text = `${text} So I set it down in year ${sim.year}.`;
+    usedOf(sim).quotes.add(text);
+    (sim._spoke ||= []).push(who);
+    out.push(`${handFull(who)} of ${realm.name} wrote: “${text}”`);
+  }
+  return out;
+}
 
 // ---- memory: a realm, a place and a pair of enemies remember what came before ----------------------------------
 const PLACE_GRIM = new Set(['disaster', 'beast', 'raid', 'unrest', 'battle']);
@@ -551,15 +693,22 @@ export function voice(sim, e) {
   if (!r) return r;
   const cls = classify(e);
   cls.kind = `${e.cat}:${e.sub}`;
+  cls.event = e;
   const ids = sides(e, cls.fam);
   if (cls.fam === 'hero') cls.hero = findHero(sim, e);
-  const found = recallStep(sim, e, cls, ids);
-  if (!found || roll(sim, 41, `${cls.fam}:recall`) >= found.p) return r;
-  (sim._recallKinds ||= {})[found.kind] = (sim._recallKinds[found.kind] || 0) + 1;
   const tl = toll(e.text), mag = magnitude(e, cls, tl);
-  const nm = { ...names(sim, e, ids, cls), ago: found.ago, times: found.times, age: found.age };
-  nm.foe = nm.victim || nm.actor || 'their old enemy';
-  const rcls = { fam: 'recall', keys: [`recall:${found.kind}`], kind: cls.kind, valence: null };
-  const line = voiceOf(sim, rcls, ids, 'witness', mag >= 2 ? 'hi' : 'lo', nm, tl, 44, new Set());
-  return line ? { lead: r.lead, tail: r.tail ? `${r.tail} ${line}` : line } : r;
+  const base = names(sim, e, ids, cls);
+  const more = chroniclers(sim, e, cls, ids, mag, base, tl);
+  const found = recallStep(sim, e, cls, ids);
+  if (found && roll(sim, 41, `${cls.fam}:recall`) < found.p) {
+    (sim._recallKinds ||= {})[found.kind] = (sim._recallKinds[found.kind] || 0) + 1;
+    const nm = { ...base, ago: found.ago, times: found.times, age: found.age };
+    nm.foe = nm.victim || nm.actor || 'their old enemy';
+    const rcls = { fam: 'recall', keys: [`recall:${found.kind}`], kind: cls.kind, valence: null, event: e };
+    // a looking-back line that speaks of graves needs somebody to have died
+    const line = voiceOf(sim, rcls, ids, 'witness', mag >= 2 ? 'hi' : 'lo', nm, tl, 44, new Set());
+    if (line && !(tl === 0 && /grave|bur(y|ied)|the dead/i.test(line))) more.push(line);
+  }
+  if (!more.length) return r;
+  return { lead: r.lead, tail: [r.tail, ...more].filter(Boolean).join(' ') };
 }

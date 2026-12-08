@@ -62,6 +62,15 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 33 | Prophecies and sacred beasts: named prophets and doubters, judged against what happened; beasts a faith holds sacred | 29, 31 | 1.33 | Done |
 | 34 | Outer gods and world ages: signs, seers, whisperer cults with costs, sealing and the stars-align calamity; ages recalled by the one before | all prior | 1.34 | Done |
 | 35 | Final balance: depth review against the plan's targets (`test/depth.mjs`) and a proposal for the next batch | all prior | 1.35 | Done |
+| 36 | Voices that know the event, named hands, echoes (`test/dryness.mjs`, `test/identity.mjs`) | 35 | 1.36 | Done |
+| 37 | Stitched stories and pacing: story cards from cause links, yearly digest of minor records | 36 | 1.37 | Next |
+| 38 | Cultures I: model, origin and inheritance, drift, contact, cards, map mode | - | 1.38 | Planned |
+| 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Planned |
+| 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Planned |
+| 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Planned |
+| 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Planned |
+| 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Planned |
+| 44 | Review: dryness, culture, mind, body and song tests | all | 1.44 | Planned |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1517,3 +1526,19 @@ Proposed next batch (for the user to accept or change):
 - 37 Things that pass between owners: more relics, gifts, inheritance, spoils and theft, and wonders and arms counted, to reach 20 with 3 or more owners.
 - 38 Consequences of a feud: a killing raises a revolt or a schism, and shrine and feud wars become more common, to reach 5 per world.
 - 39 More deeds for notables: milestones (marriage, office, journeys, grief) so 300 people have 3 or more deeds.
+
+## Stage 36 - Voices that know the event, named hands, echoes (done, v1.36)
+
+The plan for stages 36 to 44 (agreed 8 Dec 2026) is in the claude.ai project:
+`claude/chronicle-atlas-plan-dryness-culture-minds.md`. It replaces the batch proposed after stage 35.
+
+- `src/sim/voice.js`, `voice-facts.js`: a hand-written line or opening is heard once in a world; after that it is
+  built from the record's own facts. Rulers, heroes and the sovereign have their own lines.
+- `src/sim/hands.js`: captains, reeves, priests, envoys and a chronicler per realm with a leaning.
+- `src/sim/echoes.js`: great records are heard again after about 1, 5 and 25 years.
+- None of it touches the simulation: `node test/identity.mjs <v1.35 src>` shows the same history, echoes aside.
+- `node test/dryness.mjs 7 300` (1.35 in brackets): distinct quotes 100% (45%), quotes used 5+ times 0 (330), records
+  opening with the 55 most used lines 0.8% (30%), events naming a non-ruler 50% (6.6%), importance 4+ records echoed
+  79% (none). With names and numbers removed, 62% of quotes are distinct sentence shapes.
+- Records of importance 2+ rose from 20.6 to 24 a year; the digest of stage 37 is meant to fold them.
+

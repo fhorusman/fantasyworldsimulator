@@ -31,7 +31,7 @@ export function createMap(container, { onPick = () => {}, onHover = () => {}, on
   const view = { x: WORLD_W / 2, y: WORLD_H / 2, kpp: 5 };
   const opts = {
     mode: 'atlas', style: 'atlas', layers: Object.fromEntries(LAYERS.map(([k]) => [k, !LAYERS_OFF.has(k)])), groups: new Set(ICON_GROUPS.map(([k]) => k)),
-    eventYears: 1, eventCats: new Set(Object.keys(CATS).filter((k) => k !== 'settlement' && k !== 'diplomacy' && k !== 'religion' && k !== 'court')), insets: { left: 0, right: 0, top: 0, bottom: 0 }, selected: null,
+    eventYears: 1, eventCats: new Set(Object.keys(CATS).filter((k) => k !== 'settlement' && k !== 'diplomacy' && k !== 'religion' && k !== 'court' && k !== 'echo')), insets: { left: 0, right: 0, top: 0, bottom: 0 }, selected: null,
   };
   let W = 1, H = 1, dpr = 1, world = null, sim = null, dirtyData = true, queued = false, anim = null, started = false;
 

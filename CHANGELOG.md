@@ -1,5 +1,14 @@
 # Chronicle Atlas: version history
 
+## 1.42 — Stage 42: minds II
+- Every principal has one life aim, chosen from temperament, values and culture. Reaching it brings calm, losing it brings bitterness; about a quarter are reached.
+- A mage's aim is a work. Some become obsessed and risk more; the careful give up when it costs them.
+- Heroes are received by each culture on their road, from a feast to shut doors. They learn from it, carry sayings between peoples, and are praised or condemned by what each culture honours.
+- Shared values bind or strain a hero's company. Courage affects when a hero strikes, trials change temperament, values lean the ending, and a broken body can end the road.
+- The sovereign wants what its sin wants, strikes sooner at the people of one who wounded it, treats that hero worse if taken, and grows rash or careless.
+- New `src/sim/aim.js`, `aim-data.js`, `abroad.js` (stream `aim:<seed>`), `src/ui/aim.js`, new tests `test/aim.mjs` and `test/aim.cjs`.
+- Histories differ from 1.41.1 for the same seed.
+
 ## 1.41.1 — Fixes
 - A child of the first demon sovereign, travelling with a hero in disguise, was treated as an ordinary companion. Histories differ from 1.41 only in worlds where this arose.
 - Names in records no longer link to the wrong person: a captain, reeve, chronicler or priest who shares a notable person's name is left as words, nobody is linked before their birth, and a living namesake in the record's realm is preferred to one long dead. Looking back at the dead still links to them.

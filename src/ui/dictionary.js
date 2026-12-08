@@ -146,6 +146,14 @@ export const SECTIONS = [
     E('mind-stress', 'Strain of a mind', 'What a general, mage or companion is carrying, 0 to 100.', 'At 100 they break, and cope by drink, piety, cruelty, retreat, rage or madness, as their temperament leads.', { match: ['gave way'] }),
   ] },
 
+  { id: 'aims', title: 'Aims and journeys', entries: [
+    E('aim', 'Life’s aim', 'The one thing a principal wants most, chosen from temperament, values and the ways of their people.', 'Reaching it brings calm and losing it brings bitterness. Most are still unfinished at death.', { match: ['life’s aim', 'life aim'] }),
+    E('aim-obsessed', 'Obsession', 'A mage who can think of nothing but the work.', 'The work goes faster and the experiments grow riskier. The careful stop when it costs them.', { match: ['obsessed', 'obsession'] }),
+    E('abroad', 'Among other peoples', 'How a hero was received by each culture met on the road.', 'Open or closed doors, fame, scars and kinship decide it. A welcome or a cold door shifts what the hero values, and sayings travel with them. A warm welcome makes companions easier to find.', { match: ['among other peoples', 'cultures met'] }),
+    E('abroad-fame', 'Fame by culture', 'The same deeds are praised by one people and condemned by another.', 'A people that honours war or mercy judges accordingly, and reads scars its own way.', { match: ['praised by', 'ill spoken of'] }),
+    E('aim-sovereign', 'The sovereign’s heart', 'What the sovereign wants and fears, which its sin decides, and what it remembers.', 'It strikes sooner at the people of one who wounded it, and treats that hero worse if taken. A long war without a win makes it rash; easy wins make it careless.', { match: ['its heart'] }),
+  ] },
+
   { id: 'bodies', title: 'Bodies', entries: [
     E('body', 'Body', 'What a principal carries: wounds, scars and, for a mage, changes wrought by the art.', 'Only principals have one. Battle deaths happen as before; what is new is that those who live may be marked for good. An old, hard wound may be named as what carries someone off.', { match: ['body', 'wounds and changes'] }),
     E('body-regions', 'Parts of the body', 'Head, eyes, arms, hands, torso and legs, and for some peoples wings, a tail or fins.', 'A lost eye weakens command, a lost hand the sword arm, a lost leg or wing the road; a ruined chest may shorten a life. Dwarves and gnomes can make iron hands and legs.', { match: ['parts that can be hurt'] }),

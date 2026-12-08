@@ -68,8 +68,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Done |
 | 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Done |
 | 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Done |
-| 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Next |
-| 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Planned |
+| 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Done |
+| 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Next |
 | 44 | Review: dryness, culture, mind, body and song tests | all | 1.44 | Planned |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
@@ -1615,4 +1615,20 @@ Left open from the plan:
 - Commanders come only from a realm's generals and ruler.
 - Sea battles wound no commanders.
 - The sovereign's servants do not read its marks, and mage persecution takes no account of changed bodies.
+
+## Stage 42 - Minds II (done, v1.42)
+One life aim per principal, mages' obsessions, heroes meeting cultures, and a sovereign whose mind acts. See `src/sim/aim.js` and `abroad.js`.
+
+Choices made:
+- One aim for life; no new one after it is reached or lost.
+- Captains' aims move their own mind but make no record.
+- A culture is listed once per hero, twelve at most.
+- The sovereign's effects are small factors, so war lengths stay as they were.
+
+Left open from the plan:
+- A mage's values do not yet decide whom they serve, whether they hide their work, or whether they join a hero.
+- Aims do not steer where a hero travels or what a ruler decides; they are judged by what happens.
+- Exposure does not carry customs, only sayings.
+- Whether a hero flees is unchanged; courage only moves when they strike.
+- The sovereign's generals have aims but no new choices.
 

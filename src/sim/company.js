@@ -1,6 +1,7 @@
 // The people around a hero: companions met on the road, romance between adults (told only as the chronicle would),
 // the bonds and quarrels between living heroes, parties, and retreat from the throne.
 // All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { affinity } from './abroad.js';
 import { danger as hurt } from './body.js';
 import { clamp } from '../core/rng.js';
 import { RACES } from './defs.js';
@@ -60,7 +61,8 @@ export function meet(sim, S, h, place, api, saved = true) {
   const realm = sim.realms[place.realm];
   if (realm.race === 'undead' || realm.race === 'merfolk') return;
   const p = 0.14 + Math.min(0.2, h.renown * 0.008) + Math.min(0.15, (h.might / S.power) * 0.2) + (h.nature === 'romancer' ? 0.4 : manyHearts(h, sim.chars[h.ch]) ? 0.25 : 0) + sim.chars[h.ch].charisma * 0.15 + (saved ? 0.08 : 0);
-  if (!rng.chance(sim.year < sim.demon.distrust ? p * 0.75 : p)) return;
+  const asked = p * (1 + clamp((h.welcome ?? -0.07) + 0.07, -0.5, 0.5) * 0.3); // a warmer welcome than usual makes friends
+  if (!rng.chance(sim.year < sim.demon.distrust ? asked * 0.75 : asked)) return;
   const adult = Math.max(ADULT, RACES[realm.race].adult);
   const c = newCharacter(sim, realm.race, { age: adult + rng.int(0, 12), realm: realm.id, role: 'companion' });
   const m = { ch: c.id, joined: sim.year, from: place.id, why: rng.pick(WHY), belief: rng.pick(['god', 'justice', 'glory', 'coin', 'freedom', 'kin']), bond: 20 + rng.int(0, 20), grievance: 0, love: 0, spark: rng.range(manyHearts(h, sim.chars[h.ch]) ? 0.4 : 0, 1), skill: rng.range(0.3, 1), lover: false, status: 'with', ended: null };
@@ -97,9 +99,11 @@ function companyYear(sim, h, api) {
       record(sim, h, api, 'companion-death', `${fullName(o)}, companion of ${nm}, dies`, `${fullName(o)} died at the age of ${o.died - o.born}. Cause: ${o.cause}.`, [o]);
       continue;
     }
-    m.bond = clamp(m.bond + (m.belief === h.belief ? 3 : 1.5) + mark.add(h, 'bond'), 0, 100);
-    m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 12)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0) + mark.add(h, 'grief'), 0, 100);
-    m.love = Math.min(100, m.love + ((h.nature === 'romancer' ? 22 : 10) * m.spark + (h.nature === 'romancer' ? 9 : c.charisma * 7)) * mark.mul(h, 'love'));
+    // shared values bind; a companion of other ways strains the party or, with luck, enriches it
+    const like = affinity(sim, c, o);
+    m.bond = clamp(m.bond + (m.belief === h.belief ? 3 : 1.5) + mark.add(h, 'bond') + like * 0.8, 0, 100);
+    m.grievance = clamp(m.grievance - 2 + (m.belief === h.belief ? 0 : rng.range(0, 12)) + (h.nature === 'ruthless' ? 5 : h.nature === 'chaotic' ? 3 : 0) + mark.add(h, 'grief') - like * 0.8, 0, 100);
+    m.love = Math.min(100, m.love + ((h.nature === 'romancer' ? 22 : 10) * m.spark + (h.nature === 'romancer' ? 9 : c.charisma * 7)) * mark.mul(h, 'love') * (1 + like * 0.2));
     // more than one courted at once breeds jealousy; charm and great deeds soothe it
     const soothe = 1 - 0.55 * c.charisma - Math.min(0.3, h.renown / 120);
     if (courting > 1 && m.love > 30) m.grievance = Math.min(100, m.grievance + (h.nature === 'romancer' ? 2.5 : 6) * (courting - 1) * Math.max(0.15, soothe));

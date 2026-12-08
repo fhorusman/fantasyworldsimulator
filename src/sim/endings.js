@@ -1,6 +1,8 @@
 // How a hero's road ends: a bad, normal or good ending chosen from the hero's record, with the tone of the epilogue.
 // Also captivity and what becomes of captives. All numbers are tuning choices. Draws from the sovereign's random
 // stream (`sim.demonRng`).
+import { value, facet } from './mind.js';
+import { harm } from './body.js';
 import { SIN } from './sins.js';
 import { clamp } from '../core/rng.js';
 import { GOVS } from './defs.js';
@@ -51,6 +53,7 @@ function set(sim, h, api, key, text, tone = null) {
 }
 
 const QUIET = {
+  maimed: ['crippled', (n) => `${n} laid the blade down on the road, being no longer able to lift it.`],
   assassinated: ['murdered', (n) => `${n} never saw the throne; the throne saw ${n} first.`],
   faded: ['unfulfilled', (n) => `${n} never stood at the throne with the matter settled.`],
   fallen: ['corrupted', (n) => `${n} is remembered in two ways, and the later one is louder.`],
@@ -87,6 +90,14 @@ function epilogue(sim, D, h, api) {
     crippled: 0.5 + (h.retreats || 0) * 0.8 + scars * 0.3,
     portal: 0.25,
   };
+  // what the hero holds dear leans the ending, and so does what the road did to the body
+  const m = c.mind;
+  if (m) {
+    const lean = (k) => (value(m, k) - 50) / 100;
+    weights.home *= 1 + lean('family'); weights.wander *= 1 + lean('freedom'); weights.wed *= 1 + lean('family') * 0.6; weights.throne *= 1 + lean('power');
+  }
+  const hurt = harm(c);
+  weights.crippled += (hurt.arm + hurt.march) * 5;
   const key = rng.weighted(Object.keys(weights).filter((k) => weights[k] > 0), (k) => weights[k]);
   let text, tone = null;
   if (key === 'home') text = `${n} went back to ${homeName(sim, h)} and asked to be left to the ordinary work of the place.`;
@@ -148,10 +159,18 @@ const TOLD = {
   crystal: (n, s) => `${s} sealed ${n} awake in crystal.`,
 };
 
+// what its mind does with a captive: the one who marked it is made to pay, the vain keep a trophy
+function keeping(S, h, k) {
+  const m = S.mind, grudge = S.marks?.some((q) => q.ch === h.ch);
+  if (k === 'tortured') return (grudge ? 2.5 : 1) * (m ? 1 + (value(m, 'vengeance') - 50) / 100 : 1);
+  if (k === 'trophy' || k === 'crystal') return (grudge && k === 'trophy' ? 2 : 1) * (m ? 1 + (facet(m, 'vanity') - 50) / 100 : 1);
+  return grudge ? 0.5 : 1;
+}
+
 // a beaten hero taken alive: some die of it, some wait for the sovereign to fall
 export function capture(sim, S, h, api) {
   const rng = sim.demonRng, c = sim.chars[h.ch], n = nameOf(sim, h);
-  const key = rng.weighted(CAPTIVE, (k) => ({ enslaved: 3, tortured: 2, trophy: 1.5, devoured: 1.5, crystal: 2 }[k]) * (SIN[S.sin]?.fate === k ? 4 : 1));
+  const key = rng.weighted(CAPTIVE, (k) => ({ enslaved: 3, tortured: 2, trophy: 1.5, devoured: 1.5, crystal: 2 }[k]) * (SIN[S.sin]?.fate === k ? 4 : 1) * keeping(S, h, k));
   const text = TOLD[key](n, `${S.name} ${S.by}`);
   if (!LIVING.includes(key)) kill(sim, c, key === 'devoured' ? `devoured by the host of ${S.name}` : `tortured to death by ${S.name}`);
   set(sim, h, api, key, text);

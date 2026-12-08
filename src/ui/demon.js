@@ -1,5 +1,6 @@
 // What the cards and the journal say about the demon sovereign, its dominions, the heroes who answer it,
 // and the realms still carrying the stain of having served it.
+import { aimCard, metCard, heartCard } from './aim.js';
 import { bodyCard, marksList } from './body.js';
 import { mindCard } from './mind.js';
 import { CATS } from '../sim/defs.js';
@@ -19,7 +20,7 @@ import { esc, num, link, rows, img, meter, table } from './html.js';
 
 const SEAL = (sym) => ({ t: 'seal', sym, color: CATS.demon.color });
 const listOf = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
-export const END = { victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast', assassinated: 'Murdered by an assassin', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes', backstab: 'Victory, then betrayal', captured: 'Taken alive by the sovereign', succession: 'Became the next sovereign' };
+export const END = { maimed: 'Could go no farther', victory: 'Victory over the sovereign', 'victory-death': 'Victory, at the cost of life', defeat: 'Slain by the sovereign', broken: 'Broken by the sovereign', corruption: 'Fell to corruption', faded: 'Died with the sovereign unbeaten', peace: 'The sovereign fell to another hand', beast: 'Slain by a great beast', assassinated: 'Murdered by an assassin', shared: 'Victory, beside another hero', summit: 'Slain at the summit of heroes', backstab: 'Victory, then betrayal', captured: 'Taken alive by the sovereign', succession: 'Became the next sovereign' };
 const STANDING = { rising: 'Hero of the gods', fallen: 'Fallen hero', captive: 'Captive hero', sovereign: 'Hero turned sovereign', redeemed: 'Hero brought back' };
 
 const personLink = (sim, id) => link('person', id, fullName(sim.chars[id]));
@@ -73,7 +74,8 @@ export function sovereignCard(sim, id) {
       ['Next born', !alive && s.heir == null ? `Year ${s.died + REBIRTH}` : ''],
     ])
     + mindCard(s.mind, { female: s.female, alive, title: 'What it carries', strain: false })
-    + marksList(s);
+    + marksList(s)
+    + heartCard(sim, s);
 }
 
 export function heroCard(sim, id) {
@@ -103,7 +105,9 @@ export function heroCard(sim, id) {
       ['Became', h.became != null ? sovLink(sim, h.became) : ''],
     ])
     + mindCard(c.mind, { female: c.female, alive: c.alive, strain: false })
+    + aimCard(sim, c)
     + bodyCard(sim, c)
+    + metCard(sim, h)
     + traitList(h)
     + trialList(h)
     + knifeList(h)

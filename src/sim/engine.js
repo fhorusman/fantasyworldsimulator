@@ -20,6 +20,8 @@ import * as settle from './settlements.js';
 import * as realms from './realms.js';
 import * as tribal from './tribal.js';
 import { voice } from './voice.js';
+import { handsFor, handName } from './hands.js';
+import * as echoes from './echoes.js';
 import * as demography from './demography.js';
 import * as diplomacy from './diplomacy.js';
 import * as war from './war.js';
@@ -217,9 +219,15 @@ export class Sim {
   // ---- chronicle ------------------------------------------------------------
   log(e) {
     // the chronicle's voice wraps the dry record in a reaction and a spoken line; the record itself stays whole (see voice.js)
-    const v = voice(this, e.cat === 'demon' && HERO_SUBS.has(e.sub) ? { ...e, cat: 'hero' } : e);
+    this._spoke = [];
+    const v = e.sub === 'echo' ? { lead: '', tail: e.say } : voice(this, e.cat === 'demon' && HERO_SUBS.has(e.sub) ? { ...e, cat: 'hero' } : e);
+    // an echo tells itself (echoes.js)
+    const echo = e.sub === 'echo';
+    const hands = echo ? null : handsFor(this, e, this.events.length);
+    const spoke = this._spoke || [];
+    this._spoke = [];
     const ev = {
-      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy(v ? [v.lead, e.text, v.tail].filter(Boolean).join(' ') : e.text), plain: v ? tidy(e.text) : undefined,
+      id: this.events.length, year: this.year, cat: e.cat === 'demon' && HERO_SUBS.has(e.sub) ? 'hero' : e.cat, sub: e.sub || null, title: tidy(e.title), text: tidy([v?.lead, e.text, hands?.text, v?.tail].filter(Boolean).join(' ')), plain: v ? tidy(e.text) : undefined,
       x: e.x ?? null, y: e.y ?? null, fields: (e.fields || []).map((f) => (Array.isArray(f) ? [f[0], tidy(f[1])] : f)), tables: e.tables?.length ? e.tables : NO_TABLES,
       causes: [...new Set((e.causes || []).filter((c) => c != null && c >= 0 && c < this.events.length))],
       effects: [], realms: [...new Set((e.realms || []).filter((r) => r != null))],
@@ -238,7 +246,11 @@ export class Sim {
       if (s) { ev.x = s.x; ev.y = s.y; }
     }
     if (ev.cat === 'rise' && ev.realms.length) { const par = this.realms[ev.realms[0]]?.parent; if (par != null && !ev.realms.includes(par)) ev.realms.push(par); } // a breakaway shares its record with the realm it left
+    // the named people in this record: those who had a hand in it, and those whose words are in the final text
+    const named = new Set([...(hands?.ids || []), ...(e.hands || []), ...spoke.filter((p) => ev.text.includes(handName(p))).map((p) => p.id)]);
+    if (named.size) { ev.hands = [...named]; for (const id of ev.hands) this.hands.people[id].history.push(ev.id); }
     this.events.push(ev);
+    if (!echo) echoes.note(this, ev, e.voice);
     if (ev.cat === 'rise') this.territoryDirty = true;
     for (const c of ev.causes) this.events[c].effects.push(ev.id);
     for (const r of ev.realms) {
@@ -391,6 +403,7 @@ export class Sim {
     rulers.reign(this);
     mages.replenish(this);
     nature.recover(this);
+    echoes.year(this);
     // no realm ends the year with a dead ruler on its throne
     for (const r of this.realms) if (r.alive && !this.ruler(r)?.alive) realms.succession(this, r, this.ruler(r), null);
     if (this.year % 3 === 0) this.computeDanger();

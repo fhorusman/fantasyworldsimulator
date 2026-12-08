@@ -71,6 +71,7 @@ export function scopeIds(sim, scope) {
   if (kind === 'rite') return sim.rites?.gods[id]?.history || [];
   if (kind === 'omen') return sim.rites?.omens[id]?.history || [];
   if (kind === 'folk') return sim.folk?.people[id]?.history || [];
+  if (kind === 'hand') return sim.hands?.people[id]?.history || [];
   if (kind === 'order') return sim.folk?.orders[id]?.history || [];
   if (kind === 'holy') return sim.holy?.sites[id]?.history || [];
   if (kind === 'relic') return sim.holy?.relics[id]?.history || [];
@@ -85,6 +86,7 @@ function scopeName(sim, scope) {
   if (kind === 'event') return `what followed “${sim.events[id].title}”`;
   if (kind === 'quarrel') { const [, a, b] = scope.split(':'); return `the frontier quarrel of ${sim.realms[a].name} and ${sim.realms[b].name}`; }
   if (kind === 'den') return sim.dens[id].name;
+  if (kind === 'hand') { const p = sim.hands.people[id]; return `${p.name} ${p.house}`; }
   if (kind === 'sovereign') { const D = sim.demon, f = D.sovereign?.id === +id ? D.sovereign : D.reigns.find((r) => r.id === +id); return f ? `${f.name} ${f.by}` : 'the sovereign'; }
   if (kind === 'hero') return sim.chars[sim.demon.heroes[id].ch].name;
   return { war: sim.wars, realm: sim.realms, beast: sim.beasts, settlement: sim.settlements }[kind][id].name;

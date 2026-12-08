@@ -10,6 +10,7 @@ import { STATUS, statusOf } from '../sim/wonders.js';
 import { mageName, powerWord, loyaltyWord } from '../sim/mages.js';
 const KINDS_LABEL = { bandit: 'Bandit camp', pirate: 'Pirate haven', company: 'Mercenary company' };
 import { CATS, RACES, NATURES, tierName } from '../sim/defs.js';
+import { handName, handTitle } from '../sim/hands.js';
 import { RESOURCES } from '../gen/features.js';
 import { BIOMES, CELL } from '../gen/constants.js';
 import { BY_ID, HELP, lookup, bySymbol, byGroup } from './dictionary.js';
@@ -72,6 +73,7 @@ export function describeItem(sim, item) {
     case 'creed': { const h = sim.creed.list[item.id], p = sim.folk.people[h.person]; return note(`${p.name}, preacher of ${CREEDS[h.kind].label}`, `Teaches against the ${sim.religions[h.faith].name}. ${h.ended ? 'It has ended.' : `${h.followers.toLocaleString('en')} followers.`}`, 'Heresy'); }
     case 'rite': { const r = sim.rites.gods[item.id]; return note(RITES[r.domain][0], `Kept ${r.held} times by the faithful of ${sim.gods[r.god].name}, ${r.season}.`, 'Great rite'); }
     case 'omen': { const o = sim.rites.omens[item.id]; return note(`Omen of ${o.rite}`, `Foretold that ${OMENS[o.kind].text}. ${o.resolved ? (o.resolved === 'true' ? 'It came true.' : 'It did not come to pass.') : 'Not yet settled.'}`, 'Omen'); }
+    case 'hand': { const p = sim.hands.people[item.id]; const r = sim.realms[p.realm]; return note(handName(p), `${handTitle(p)}${p.role === 'reeve' ? ` of ${sim.settlements[p.town]?.name}` : r ? ` of ${r.name}` : ''}, in office from year ${p.since}.`, 'Named person'); }
     case 'folk': { const p = sim.folk.people[item.id]; return note(personName(p), `${titleOf(p)}${p.faith != null ? ` of ${sim.religions[p.faith].name}` : ''}, a ${traitText(p)} ${RACES[p.race].one.toLowerCase()}.`, 'Person'); }
     case 'order': { const o = sim.folk.orders[item.id]; return note(o.name, `Sworn at ${sim.holy.sites[o.seat].name} in year ${o.founded}${o.active ? '' : `, scattered in year ${o.ended}`}.`, 'Holy order'); }
     case 'holy': { const h = sim.holy.sites[item.id]; return note(h.name, `Holy to ${sim.gods[h.god].name}, ${h.why}.${h.holder != null ? ` Kept by ${sim.realms[h.holder].name}.` : ''}`, 'Holy place'); }

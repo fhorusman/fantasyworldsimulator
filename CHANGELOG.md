@@ -1,5 +1,13 @@
 # Chronicle Atlas: version history
 
+## 1.36 — Stage 36: voices that know the event, named hands, echoes
+- A spoken line or opening is no longer reused: once a hand-written one has been heard, the voice builds a new one from the record's place, enemy, death toll, year or person. Rulers, heroes and the demon sovereign have their own words.
+- New `src/sim/hands.js`: named captains, reeves, priests, envoys, and a chronicler for each realm (loyal, bitter, pious or sly), so two sides tell a war differently.
+- New `src/sim/echoes.js`: records of importance 4+ are heard again (survivors, a vow, a memorial, a grudge, a name for a field), gathered into one record per realm per year.
+- Removed two lines that could contradict their record.
+- UI: cards for named people, a "Named here" list on records, an Aftermath category (off on the map by default), dictionary entries.
+- The history is the same as 1.35 for the same seed; only words differ and echo records are added. New tests `test/dryness.mjs` and `test/identity.mjs`.
+
 ## 1.35 — Stage 35: depth review
 - New `test/depth.mjs` counts the plan's depth targets over 5 worlds of 500 years. No change to the simulation, so histories match 1.34.
 - Result: cults, prophecies and schisms all begin with a named person; named non-ruler actors in 6% of events (target 50%), 147 people with 3+ deeds per world (300), 1.6 relics with 3+ owners (20), 1.2 feud-led wars, revolts and schisms per world (5). A next batch is proposed in ROADMAP.md.

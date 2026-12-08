@@ -13,6 +13,7 @@ import { titleFor, fullName, kill, succession, fallRealm, addGeneral, newCharact
 import { transfer, destroy } from './settlements.js';
 import { ignite } from './nature.js';
 import { temperOf, motives as rulerMotives, warNotes, restraint } from './rulers.js';
+import { warBent, motives as wayMotives } from './ways.js';
 import { warCauses, griefKind, CAUSES } from './causes.js';
 import { earn, spend, transferGold, plunder, enslave, capture, warPurse } from './finance.js';
 import { musterPoint, available, draw, stationed, militia, cover, coverWord, settleDamp } from './frontiers.js';
@@ -183,15 +184,16 @@ export function declarations(sim) {
     if (!ruler) continue;
     const others = contacts(sim, A);
     const temper = temperOf(sim, A);
+    const bent = warBent(sim, A); // what the culture asks, beside what the ruler wants
     // a thinly watched border invites the warlike
-    if (def.aggression > 0.28 && rng.chance(def.aggression * 0.06 * temper.war)) {
+    if (def.aggression > 0.28 && rng.chance(def.aggression * 0.06 * temper.war * bent)) {
       const thin = others.filter((o) => o.race !== 'undead' && o.alliance !== (A.alliance ?? -1) && o.overlord !== A.id && A.overlord !== o.id && (A.truce[o.id] || 0) <= sim.year && opinion(sim, A, o) < 8 && !atWar(sim, A, o))
         .flatMap((o) => sim.placesOf(o)).filter((s) => cover(s) < 0.95 && nearestOwn(sim, A, s).d < 330);
       const t = rng.weighted(thin, (s) => (1.05 - cover(s)) ** 2 * (s.type === 'post' ? 1.6 : 1));
       if (t && rng.chance(clamp((1.05 - cover(t)) * 1.5, 0.05, 1))) raid(sim, A, sim.realms[t.realm], null, t);
     }
     // raiders strike neighbours weakened by hunger, disaster or revolt
-    if (def.aggression > 0.45 && rng.chance(def.aggression * 0.09 * (0.5 + temper.war * 0.5))) {
+    if (def.aggression > 0.45 && rng.chance(def.aggression * 0.09 * (0.5 + temper.war * 0.5) * bent)) {
       const prey = others.filter((o) => o.race !== 'undead' && o.alliance !== (A.alliance ?? -1) && o.overlord !== A.id && A.overlord !== o.id && opinion(sim, A, o) < 12)
         .map((o) => ({ o, m: [sim.recall(o, 'famine', 2), sim.recall(o, 'disaster', 2), sim.recall(o, 'uprising', 2), sim.recall(o, 'plague', 2)].find((m) => m && hurt(sim, m.event)) })).filter((p) => p.m);
       if (prey.length) { const p = rng.pick(prey); raid(sim, A, p.o, p.m.event); }
@@ -215,7 +217,7 @@ export function declarations(sim) {
       const lawful = warCauses(sim, A, D, { rs, places, active: running });
       // peaceable peoples fight only for a grievance, a free cause, or a lawful claim
       if (def.aggression < 0.2 && !(g && g.value > 18) && !(A.race === 'merfolk' && (D.ships || 0) > 40) && !own.some((m) => m.free) && !lawful.some((m) => m.w > 0.3 && CAUSES[m.kind].just)) continue;
-      const motives = [...own.map((m) => ({ kind: 'ruler', ...m })), ...lawful];
+      const motives = [...own.map((m) => ({ kind: 'ruler', ...m })), ...lawful, ...wayMotives(sim, A, D, places)];
       if (g && g.value > 10) motives.push({ w: g.value / 30, type: 'conquest', kind: griefKind(g.reason), cb: reasonText(g.reason), event: sim.year - (g.year ?? sim.year) <= 40 ? g.event : null });
       const rel = sim.religions[A.religion];
       if (A.religion !== D.religion && rel.zeal > 0.58 && sim.gods[rel.god].rivals.includes(sim.religions[D.religion].god)) motives.push({ w: rel.zeal * 0.55, type: 'holy', kind: 'faith', cb: `a holy war for ${sim.gods[rel.god].name} against the ${sim.religions[D.religion].name}`, event: sim.recall(A, 'conversion', 60)?.event });
@@ -230,7 +232,7 @@ export function declarations(sim) {
       const elusive = { fae: 0.1, birdman: 0.45, gnome: 0.5, elf: 0.65 }[D.race] ?? 1;
       // rulers judge the odds as their nature lets them; a cause held to be holy forgives bad ones
       const zeal = m.free ? 0.35 : 0;
-      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold * Math.sqrt(sim.tension) - 0.55, zeal, 1.3) * (op > 32 && !m.free ? (CAUSES[m.kind]?.just ? 0.45 : 0.15) : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war * restless * sim.tension * (m.free || CAUSES[m.kind]?.just ? 1 : 0.6) * purse * (m.type === 'conquest' && !m.free && !CAUSES[m.kind]?.just && m.kind !== 'hunger' ? cheaper : 1);
+      const want = (share) => (def.aggression + 0.12 + (m.free ? 0.2 : 0)) * (0.45 + ruler.ambition) * hostility * clamp(rs * share * temper.bold * Math.sqrt(sim.tension) - 0.55, zeal, 1.3) * (op > 32 && !m.free ? (CAUSES[m.kind]?.just ? 0.45 : 0.15) : 1) * (g && g.value > 30 ? 1 : elusive) * temper.war * bent * restless * sim.tension * (m.free || CAUSES[m.kind]?.just ? 1 : 0.6) * purse * (m.type === 'conquest' && !m.free && !CAUSES[m.kind]?.just && m.kind !== 'hunger' ? cheaper : 1);
       if (temper.war < 0.65 && (!held || want(1) / temper.war > held.desire) && want(1) / temper.war > 0.45) held = { D, desire: want(1) / temper.war };
       if (want(1) * (1 + temper.whim) <= Math.max(0.2, best?.desire || 0)) continue;
       // only now ask the marshals whether an army could get there

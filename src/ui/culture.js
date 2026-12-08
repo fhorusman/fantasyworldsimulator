@@ -1,5 +1,8 @@
 // Stage 38: the culture card, the rows other cards show, and the list of culture families.
 import { RACES } from '../sim/defs.js';
+import { bodyWays, BODY_WAYS } from '../sim/culture-data.js';
+import { COIN_KINDS } from '../sim/coined.js';
+import { warBent, envoyBent, witchBent, slaveBent, houseCustom, policyOf, minorities, POLICIES } from '../sim/ways.js';
 import { AXES, AXIS_KEYS, LAND, SLOTS, CUSTOMS, SAYINGS, distance, likeness, parted, cultureOf, townCulture, livingCultures, colour } from '../sim/culture.js';
 import { esc, num, cap, link, swatch, rows, meter, img } from './html.js';
 
@@ -54,22 +57,55 @@ export function cultureCard(sim, c) {
     + '<h4>Leanings</h4>' + AXES.map((a, i) => meter(a[1], c.axes[i])).join('')
     + `<h4>Customs</h4><dl class="facts">${Object.keys(SLOTS).filter((s) => c.customs[s]).map((s) => `<div><dt>${SLOTS[s]}</dt><dd>It ${esc(CUSTOMS[c.customs[s]][1])}.</dd></div>`).join('')}</dl>`
     + `<h4>Sayings</h4><ul class="plain">${c.sayings.map((k) => `<li><i>“${esc(SAYINGS[k][2])}”</i></li>`).join('')}</ul>`
+    + coinedList(sim, c)
+    + `<h4>The body</h4><dl class="facts">${Object.entries(bodyWays(c.axes)).map(([k, v]) => `<div><dt>${BODY_WAYS[k][0]}</dt><dd>${BODY_WAYS[k][1][v]}</dd></div>`).join('')}</dl>`
     + (kin.length ? `<h4>Kin</h4><ul class="plain">${kin.map((o) => kinLine(sim, c, o)).join('')}</ul>` : '')
     + (nearest ? `<h4>Beside other living cultures</h4>${rows([['Closest', compare(nearest[0], nearest[1])], ['Furthest', farthest !== nearest ? compare(farthest[0], farthest[1]) : '']])}` : '')
     + (abroad.length ? `<details><summary>Under other crowns (${abroad.length})</summary><ul class="plain">${abroad.slice(0, 40).map((s) => `<li>${link('settlement', s.id, s.name)} <small>in ${esc(sim.realms[s.realm].name)}</small></li>`).join('')}</ul></details>` : '')
     + (c.notes.length ? `<details><summary>How its ways changed (${c.notes.length})</summary><ul class="plain">${c.notes.slice().reverse().map(([y, t]) => `<li><small>Year ${y}</small> ${esc(t)}</li>`).join('')}</ul></details>` : '');
 }
 
+// what the culture asks of the realm that holds it, in words
+function asks(sim, r) {
+  const out = [];
+  const say = (v, hi, lo, edge = 0.06) => { if (v > 1 + edge) out.push(hi); else if (v < 1 - edge) out.push(lo); };
+  say(warBent(sim, r), 'readier for war than most', 'slower to war than most');
+  say(envoyBent(sim, r), 'sends envoys freely', 'keeps to itself');
+  say(witchBent(sim, r), 'quick to hunt witches', 'slow to hunt witches', 0.15);
+  const slave = slaveBent(sim, r);
+  if (Math.abs(slave) > 0.03) out.push(slave > 0 ? 'leans toward holding slaves' : 'leans against holding slaves');
+  const house = houseCustom(sim, r);
+  if (house === 'worthiest') out.push('the worthiest child inherits the throne');
+  else if (house === 'shared') out.push('a large realm may be divided among the heirs');
+  return out;
+}
+
+// great events leave things behind: sayings, names, days and taboos
+function coinedList(sim, c) {
+  if (!c.coined.length) return '';
+  const line = (q) => {
+    const words = q.kind === 'saying' ? `<i>“${esc(q.text)}”</i>` : q.kind === 'taboo' ? `It ${esc(q.text)}.` : esc(cap(q.text));
+    const from = q.from !== c.id ? `, taken from the ${esc(sim.culture.list[q.from].name.replace(/^Ways/, 'ways'))}` : '';
+    return `<li>${words} <small>${COIN_KINDS[q.kind]} · ${link('event', q.event, `year ${q.year}`)}${from}</small></li>`;
+  };
+  return `<details><summary>Left by its history (${c.coined.length})</summary><ul class="plain">${c.coined.slice().reverse().map(line).join('')}</ul></details>`;
+}
+
 // on a realm's card
 export function realmCulture(sim, r) {
   const c = sim.culture && cultureOf(sim, r.id);
   if (!c) return '';
-  const others = new Map();
-  for (const s of sim.placesOf(r)) { const t = townCulture(sim, s.id); if (t && t !== c) { const list = others.get(t) || []; list.push(s); others.set(t, list); } }
+  const others = minorities(sim, r);
   return '<h4>Culture</h4>' + rows([
     ['Ways', cultureLink(c)],
     ['In short', esc(cap(join(leanings(c))))],
     ['Other ways within', [...others].sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([t, list]) => `${cultureLink(t)} <small>${list.length} settlement${list.length === 1 ? '' : 's'}</small>`).join('<br>')],
+    ...(r.race === 'undead' ? [] : [
+      ['Asks of the realm', cap(asks(sim, r).join('; '))],
+      ['Toward other ways', others.size ? `${POLICIES[r.policy || policyOf(sim, r)].label} <small>${POLICIES[r.policy || policyOf(sim, r)].text}</small>` : ''],
+      ['Ruler against custom', sim.ruler(r)?.gap ? `The ruler ${esc(sim.ruler(r).gapWhy.join(', and '))}.` : ''],
+      ['Refugees taken in', r.sheltered ? num(r.sheltered) : ''],
+    ]),
   ]);
 }
 

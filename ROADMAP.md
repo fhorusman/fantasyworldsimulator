@@ -65,8 +65,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 36 | Voices that know the event, named hands, echoes (`test/dryness.mjs`, `test/identity.mjs`) | 35 | 1.36 | Done |
 | 37 | Stitched stories and pacing: story cards from cause links, yearly digest of minor records | 36 | 1.37 | Done |
 | 38 | Cultures I: model, origin and inheritance, drift, contact, cards, map mode | - | 1.38 | Done |
-| 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Next |
-| 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Planned |
+| 39 | Cultures II: effects on rulers, war, minorities and law; coined culture; culture-voiced lines | 36, 38 | 1.39 | Done |
+| 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Next |
 | 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Planned |
 | 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Planned |
 | 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Planned |
@@ -1566,3 +1566,16 @@ The plan for stages 36 to 44 (agreed 8 Dec 2026) is in the claude.ai project:
   bitter after a war that year, an uprising, a band's or demon-born seizure; songs are an empty list until stage 43.
 - Checks: `test/culture.mjs`, `test/culture.cjs [phone]`.
 
+## Stage 39 - Cultures II (done, v1.39)
+- `src/sim/ways.js` (own stream `ways:<seed>`): effects as bounded factors around the world's average culture; a ruler
+  against custom; minorities (let be, drawn in, pressed), forbidding, breakaways, a war motive for kin ways; inheritance,
+  slave law, witch hunts, mages, refuge, the restless dead.
+- `src/sim/coined.js` (words only): sayings, place names, remembrance days and taboos from great records; they are
+  inherited and travel; records sometimes quote a people's idiom.
+- Choices beyond the plan: a daughter turns away only from ways it actually copied; towns that rise to keep their ways do
+  not turn from them. Ways of the body are read from the leanings, not stored. Refuge is only for towns whose unrest is
+  high and who find no room at home.
+- Left open: remembrance days are described but not celebrated; taboos have no effect.
+- Checks: `test/ways.mjs`, `test/culture.mjs`, `test/culture.cjs [phone]`.
+
+Known test faults, older than this stage (1.38 fails them too): `test/legends.mjs` (shared names linked to someone not alive that year) and `test/audit.mjs` (six record kinds with text such as "a idealist" or a double space).

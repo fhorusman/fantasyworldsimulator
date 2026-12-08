@@ -1,5 +1,14 @@
 # Chronicle Atlas: version history
 
+## 1.39 — Stage 39: what culture does
+- Culture bends a realm's choices beside the ruler's character: readiness for war, envoys, goodwill between like and kin peoples, slave law, witch hunts, a mage's contentment, and how readily the dead rise.
+- A ruler who cuts across the people's ways has a weaker claim, uneasier towns and more strain.
+- Towns of other ways are let be, drawn in or pressed. Crowns forbid customs and force conversions; towns break away to keep their culture, and the people they came from may fight for them. The angry may take refuge in a welcoming neighbour's town.
+- Inheritance follows custom: the worthiest child may take the throne, and a large realm may be divided in peace.
+- Great events leave sayings, names for places, days of remembrance and taboos, which daughters inherit and neighbours take up. The chronicle sometimes quotes a people in their own idiom.
+- New `src/sim/ways.js` (own stream `ways:<seed>`) and `src/sim/coined.js` (words only), new test `test/ways.mjs`.
+- Histories differ from 1.38 for the same seed.
+
 ## 1.38 — Stage 38: cultures
 - Every realm has a culture and every town keeps its own: ten leanings, customs, sayings and a family tree.
 - A realm born from another starts as a copy of its origin's culture and then parts from it, faster after a bitter break. Cultures drift with land, war, trade, hardship, neighbours, rulers, faith and chance; far provinces grow their own.

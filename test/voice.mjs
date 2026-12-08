@@ -53,7 +53,7 @@ for (const seed of seeds) {
     if (e.cat === 'hero' && e.sub === 'epic') {
       const h = (a.demon?.heroes || []).find((x) => a.chars[x.ch] && e.title.includes(fullNameOf(a.chars[x.ch])));
       if (h && ['slain', 'faded'].includes(h.status) && new RegExp(`${fullNameOf(a.chars[h.ch])}[^“.]{0,30}: “`).test(said)) fail(`seed ${seed}: record ${e.id}: a dead hero speaks in their own song`);
-      if (h && !['victor'].includes(h.status) && !['victory-death', 'peace', 'shared'].includes(h.end) && /\b(hope|triumph|glad|joy)\b/i.test(said) && !/no triumph|hopeless|without hope/i.test(said)) fail(`seed ${seed}: record ${e.id}: a grim song has a glad word: ${said.slice(0, 160)}`);
+      if (h && !['victor'].includes(h.status) && !['victory-death', 'peace', 'shared'].includes(h.end) && /\b(hope|triumph|glad|joy)\b/i.test(said.split(fullNameOf(a.chars[h.ch])).join('')) && !/no triumph|hopeless|without hope/i.test(said)) fail(`seed ${seed}: record ${e.id}: a grim song has a glad word: ${said.slice(0, 160)}`);
     }
     if (/\b[Tt]he [A-Z][^“:.]{2,50}: “/.test(said)) own.ruler++;
     const kind = `${e.cat}:${e.sub}`, win = recent.get(kind) || [];

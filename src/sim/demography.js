@@ -4,6 +4,8 @@
 // Births follow the town's growth; the young come of age, workers grow old, elders die or fade.
 // Hunger takes the young and old first. Working-age people also leave crowded or troubled towns
 // for places with room in the same realm.
+import { welcomes } from './ways.js';
+import { atWar } from './war.js';
 import { RACES } from './defs.js';
 import { capacity } from './settlements.js';
 
@@ -73,6 +75,22 @@ function move(from, to, n) {
 }
 
 // within each realm, crowded or troubled towns send working people to towns with room
+// the nearest town of the same people in a neighbouring realm at peace, if its ways welcome strangers
+function haven(sim, realm, from, by) {
+  let best = null, bd = 300;
+  for (const id of sim.adj.get(realm.id)?.keys() || []) {
+    const host = sim.realms[id];
+    if (!host.alive || atWar(sim, realm, host)) continue;
+    for (const s of by.get(id) || []) {
+      const dist = Math.hypot(s.x - from.x, s.y - from.y);
+      if (dist >= bd || s.race !== from.race || !welcomes(sim, s.id)) continue;
+      const k = capacity(sim, s);
+      if (s.pop <= k * 0.75) { bd = dist; best = { s, k }; }
+    }
+  }
+  return best;
+}
+
 export function migrate(sim) {
   const by = new Map();
   for (const s of sim.settlements) {
@@ -95,11 +113,15 @@ export function migrate(sim) {
         const dist = Math.hypot(q.s.x - d.s.x, q.s.y - d.s.y);
         if (dist < bd) { bd = dist; best = q; }
       }
+      // with no room at home, the angry cross a border to a town that keeps its doors open
+      const abroad = !best && d.s.unrest > 55;
+      if (abroad) best = haven(sim, realm, d.s, by);
       if (!best) continue;
       const n = Math.round(Math.min(d.s.pop * agesOf(d.s)[1] * 0.04, best.k * 0.85 - best.s.pop));
       if (n < 10) continue;
       move(d.s, best.s, n);
       realm.moved += n;
+      if (abroad) { const host = sim.realms[best.s.realm]; host.sheltered = (host.sheltered || 0) + n; if (sim.ways) sim.ways.tally.sheltered += n; }
     }
   }
 }

@@ -111,6 +111,11 @@ for (const seed of [1, 4242]) {
   for (let y = 0; y < 400; y++) again.tick();
   check(again.events.length === sim.events.length && again.events.every((e, i) => e.title === sim.events[i].title), `seed ${seed} repeats itself`);
 }
+// one trait comes only from a bewitching beast, which not every world has: look for it where one hunts
+if (!seen.traits.has('enthralled')) {
+  const sim = fresh(7);
+  for (let y = 0; y < 400 && !seen.traits.has('enthralled'); y++) { sim.tick(); if (sim.aliveRealms().some((r) => sim.ruler(r)?.traits?.includes('enthralled'))) seen.traits.add('enthralled'); }
+}
 check(seen.traits.size === Object.keys(TRAITS).length, `every trait appears (missing ${Object.keys(TRAITS).filter((k) => !seen.traits.has(k))})`);
 check(seen.creeds.size === Object.keys(CREEDS).length, 'every belief appears');
 check(seen.moods.size === Object.keys(MOODS).length, `every mood appears (missing ${Object.keys(MOODS).filter((k) => !seen.moods.has(k))})`);

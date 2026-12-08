@@ -1,5 +1,6 @@
 // Realms and the people who rule them: succession, coups, uprisings, hordes, rise and fall.
 import { realmBorn } from './culture.js';
+import { heirOf, shares, legitimacyFrom, unrestFrom } from './ways.js';
 import { clamp } from '../core/rng.js';
 import { N } from '../gen/constants.js';
 import { RACES, GOVS, TITLE_VARIANTS, REALM_COLORS } from './defs.js';
@@ -250,14 +251,22 @@ export function succession(sim, realm, old, causeEvent) {
     return;
   }
   if (adults.length) {
-    const heir = adults[0];
+    const heir = heirOf(sim, realm, adults), passed = heir !== adults[0];
     crown(sim, realm, heir);
     realm.legitimacy = clamp(58 + heir.charisma * 30, 40, 92);
-    const id = sim.log({ cat: 'politics', sub: 'succession', title: `${fullName(heir)} succeeds in ${realm.name}`, text: `${oldName} died of ${how} at the age of ${oldAge}. ${heir.female ? 'Daughter' : 'Son'} and heir ${fullName(heir)} took the seat.`, realms: [realm.id], causes, importance: 2, fields: [['Died', oldName], ['Age', String(oldAge)], ['Cause', how], ['Heir', fullName(heir)]] });
+    const id = sim.log({ cat: 'politics', sub: 'succession', title: `${fullName(heir)} succeeds in ${realm.name}`, text: `${oldName} died of ${how} at the age of ${oldAge}. ${passed ? `By custom the worthiest child inherits: ${fullName(adults[0])}, the eldest, was passed over and ${fullName(heir)} took the seat.` : `${heir.female ? 'Daughter' : 'Son'} and heir ${fullName(heir)} took the seat.`}`, realms: [realm.id], causes, importance: 2, fields: [['Died', oldName], ['Age', String(oldAge)], ['Cause', how], ['Heir', fullName(heir)]] });
     sim.remember(realm, 'succession', id);
     // an ambitious sibling may contest a weak claim
-    const rivalHeir = adults.slice(1).find((c) => c.ambition > 0.74);
+    const others = adults.filter((c) => c !== heir);
+    const rivalHeir = others.find((c) => c.ambition > 0.74);
     if (rivalHeir && places.length >= 4 && realm.stability < 52) splinter(sim, realm, [rivalHeir], id, 'a disputed inheritance', { kind: 'succession' });
+    else if (shares(sim, realm, adults, places.length)) {
+      // a house divided by custom parts in peace
+      for (const nr of splinter(sim, realm, [others[0]], id, 'the custom of dividing a house among its children', { kind: 'succession', war: false })) {
+        delete realm.grievances[nr.id]; delete nr.grievances[realm.id];
+        sim.ways.tally.shared++;
+      }
+    }
     return;
   }
   if (minors.length) {
@@ -372,7 +381,7 @@ export function internalPolitics(sim) {
         if (s.remoteFrom !== seat.id || (sim.year + s.id) % 8 === 0) { const t = travel(sim, realm, seat, s); s.remoteFrom = seat.id; s.remote = t ? t.days : 99; }
         s.unrest = clamp(s.unrest + clamp((s.remote - 15) / 40, 0, 1.5), 0, 100);
       } else s.remote = 0;
-      s.unrest = clamp(s.unrest + temperOf(sim, realm).unrest * 0.6 + Math.max(0, realm.corruption - 46) * 0.11 + realm.exhaustion * 0.035 - 0.4 * Math.max(grace(sim, realm, 'knowledge'), grace(sim, realm, 'sun')), 0, 100);
+      s.unrest = clamp(s.unrest + temperOf(sim, realm).unrest * 0.6 + Math.max(0, realm.corruption - 46) * 0.11 + realm.exhaustion * 0.035 + unrestFrom(sim, realm) - 0.4 * Math.max(grace(sim, realm, 'knowledge'), grace(sim, realm, 'sun')), 0, 100);
       unrest += s.unrest;
     }
     unrest /= places.length;
@@ -380,7 +389,7 @@ export function internalPolitics(sim) {
     const wonders = sim.wonders.filter((w) => w.alive && sim.settlements[w.settlement].realm === realm.id).length;
     const target = clamp(64 + (realm.legitimacy - 60) * 0.25 - realm.corruption * 0.24 - realm.exhaustion * 0.32 - unrest * 0.35 + ((ruler?.wisdom ?? 0.5) - 0.5) * 24 + temperOf(sim, realm).stab + 1 + wonders * 7 - Math.max(0, places.length - 16) * 1.1, 4, 96);
     realm.stability = clamp(realm.stability + (target - realm.stability) * 0.14, 0, 100);
-    const legTarget = 58 + ((ruler?.charisma ?? 0.5) - 0.5) * 40 + temperOf(sim, realm).leg + wonders * 5 - Math.max(0, realm.corruption - 50) * 0.35 - realm.exhaustion * 0.2 + 8 * grace(sim, realm, 'sun');
+    const legTarget = 58 + ((ruler?.charisma ?? 0.5) - 0.5) * 40 + temperOf(sim, realm).leg + wonders * 5 - Math.max(0, realm.corruption - 50) * 0.35 - realm.exhaustion * 0.2 + 8 * grace(sim, realm, 'sun') + legitimacyFrom(sim, realm);
     realm.legitimacy = clamp(realm.legitimacy + (legTarget - realm.legitimacy) * 0.07, 0, 100);
     realm.prestige = clamp(realm.prestige * 0.985 + wonders * 0.4 + places.length * 0.03, 0, 200);
     if (!ruler) continue;

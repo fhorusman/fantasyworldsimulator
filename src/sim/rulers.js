@@ -1,5 +1,6 @@
 // The people on the thrones: traits, beliefs, strain, moods, choices, nicknames and forced abdication.
 // Rolls come from the history's own stream, so a seed still tells the same story every time.
+import { strainFrom } from './ways.js';
 import { clamp } from '../core/rng.js';
 import { RACES, GOVS } from './defs.js';
 import { ATTRS, SCALES, SUMS, TRAITS, RACE_LEAN, CREEDS, MOODS, EPITHETS } from './traits.js';
@@ -342,6 +343,7 @@ function strain(sim, c, got) {
   if (got.atWar) add += has(c, 'timid', 'merciful', 'melancholic') ? 12 : 4;
   if ('tribute' in got && has(c, 'proud', 'brave', 'wrathful')) add += 25;
   if (c.tally.peace > 8 && has(c, 'bloodthirsty')) add += 7;
+  add += strainFrom(c); // ruling against the ways of one's people (ways.js)
   let ease = 6;
   if ('victory' in got) ease += 22;
   if ('wonder' in got) ease += 20;

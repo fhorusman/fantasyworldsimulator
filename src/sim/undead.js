@@ -1,4 +1,5 @@
 // The Blighted Remnants: they rise from mass death and the living unite to end them.
+import { restless } from './ways.js';
 import { clamp } from '../core/rng.js';
 import { GW, GH, CELL, isWaterBiome, kmToCell, cellCenterKm } from '../gen/constants.js';
 import { createRealm, newCharacter, realmFounded, fullName, kill } from './realms.js';
@@ -27,7 +28,7 @@ export function undead(sim) {
     const group = sim.deathSites.filter((b) => !b.sea && Math.hypot(a.x - b.x, a.y - b.y) < 260);
     const sum = group.reduce((t, b) => t + b.dead, 0);
     const ley = sim.world.ley[kmToCell(a.x, a.y)];
-    const score = sum * (1 + ley * 0.5);
+    const score = sum * (1 + ley * 0.5) * restless(sim, a.x, a.y);
     if (!best || score > best.score) best = { a, group, sum, score };
   }
   const deathFaith = sim.religions.find((r) => sim.gods[r.god].domain === 'death');

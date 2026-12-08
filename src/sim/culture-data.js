@@ -112,3 +112,19 @@ export const SAYINGS = Object.fromEntries([
   ...S('mercy', 1, 'A mended pot still holds.', 'Spare today the one you may need tomorrow.', 'Anger is a poor ploughman.'),
   ...S('mercy', 0, 'A wrong unanswered breeds.', 'The debt of blood draws interest.', 'Forgive after, never before.'),
 ]);
+
+// Stage 39: what a culture makes of the body. Read from the leanings, so they change as the leanings do.
+// Stage 41 (wounds) uses them; until then they are only described.
+export function bodyWays(axes) {
+  const x = (k) => axes[AXIS_KEYS.indexOf(k)];
+  return {
+    ruler: x('hierarchy') + x('tradition') + x('ritual') > 1.95 && x('honour') < 0.7 ? 'unblemished' : 'any',
+    scars: x('honour') > 0.62 ? 'prized' : x('honour') < 0.4 && x('ritual') > 0.5 ? 'hidden' : 'plain',
+    mockery: x('mercy') < 0.35 && x('honour') > 0.5 ? 'blood' : x('mercy') > 0.62 ? 'shamed' : 'shrugged',
+  };
+}
+export const BODY_WAYS = {
+  ruler: ['A ruler’s body', { unblemished: 'A ruler must be whole: a maimed one is thought unfit.', any: 'A ruler is judged by deeds, not by the body.' }],
+  scars: ['Scars', { prized: 'Scars won face to face are shown with pride.', hidden: 'Scars are covered; they are not polite to show.', plain: 'A scar is a scar, and little is made of it.' }],
+  mockery: ['A mocked wound', { blood: 'To mock a wound is to ask for blood.', shamed: 'Whoever mocks a wound is shamed for it.', shrugged: 'Mockery is shrugged off.' }],
+};

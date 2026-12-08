@@ -1,5 +1,6 @@
 // Great mages: magic is rare and mighty. There is no everyday magic; it acts through a handful of
 // named people who are born, trained, travel, quarrel and die. The numbers are tuning choices.
+import { mageEase } from './ways.js';
 import { holds } from './wonders.js';
 import { clamp } from '../core/rng.js';
 import { CELL, GW, GH, N, kmToCell, isWaterBiome } from '../gen/constants.js';
@@ -172,7 +173,7 @@ function ambitions(sim, c) {
   const t = temperOf(sim, realm);
   const ruler = sim.ruler(realm);
   // how content this mage could be here: favour, money, the temper of the court and the mage's own hunger
-  const content = 72 + (realm.focus[MAGIC] - 0.25) * 90 - (realm.broke ? 25 : 0) - (realm.focus[FAITH] > 0.45 ? 16 : 0) + t.pm * 80 - (ruler?.cruelty > 0.75 ? 14 : 0) - c.ambition * 48;
+  const content = 72 + (realm.focus[MAGIC] - 0.25) * 90 - (realm.broke ? 25 : 0) - (realm.focus[FAITH] > 0.45 ? 16 : 0) + t.pm * 80 + mageEase(sim, realm) - (ruler?.cruelty > 0.75 ? 14 : 0) - c.ambition * 48;
   c.mage.loyalty = clamp(c.mage.loyalty + (clamp(content, 0, 100) - c.mage.loyalty) * 0.1 + rng.range(-5, 5), 0, 100);
   if (!c.mage.great || sim.year - (c.mage.moved ?? -99) < 15 || c.mage.loyalty > 30) return;
   if (c.ambition > 0.66 && realm.legitimacy < 58 && ruler && ruler.alive && !realm.horde && rng.chance(0.08)) return usurp(sim, realm, c, ruler);

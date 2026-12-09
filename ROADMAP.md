@@ -1632,3 +1632,8 @@ Left open from the plan:
 - Whether a hero flees is unchanged; courage only moves when they strike.
 - The sovereign's generals have aims but no new choices.
 
+
+### After 1.42 (v1.42.1)
+- Fixed: sworn companions whose realm cannot raise a hero; "a idealist" and "a ambitious"; a double space in a failed prophecy's record; the courage centre.
+- `audit` passes again. `demon` ("nature steers the errands", "heroes both win and lose") and `endings` ("companions follow, flee or swear", "generals meet the newcomer in different ways") still fail on their default worlds. They count a handful of events on three worlds; in 24 other worlds of 600 years victories (90 against 92) and successions (11 against 12) did not move. Not tuned to those worlds.
+- Open: against 1.41.1, 24 worlds of 600 years show about 10% fewer companions (1557 to 1384), romances (848 to 761) and sworn hearts (303 to 236), and hero careers about 1 year shorter (13.4 to 12.3 over 12 worlds). Switching off either the welcome and affinity effects or the reception effects brought careers back, but 12 worlds are too few to say which. Deaths in a duel with the sovereign fell from 64 to 48 (10% to 8% of heroes).

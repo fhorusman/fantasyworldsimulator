@@ -158,7 +158,7 @@ function judge(sim, x, how) {
     const ruin = pa && rng.chance(0.5);
     if (ruin) prophet.disgraced = true;
     const id = log(sim, x, { title: `The prophecy of ${prophet ? nm(prophet) : 'the seer'} comes to nothing`, at: town, realms: [home?.id, x.subject.realm], importance: 2,
-      text: `It was foretold in year ${x.made} ${x.text}, and it did not happen. ${ruin ? `${nm(prophet)} was driven from the temple.` : pa ? `${nm(prophet)} says the sign was misread.` : ''}${da ? ` ${nm(doubter)} has been waiting for this day.` : ''}`,
+      text: `It was foretold in year ${x.made} ${x.text}, and it did not happen.${ruin ? ` ${nm(prophet)} was driven from the temple.` : pa ? ` ${nm(prophet)} says the sign was misread.` : ''}${da ? ` ${nm(doubter)} has been waiting for this day.` : ''}`,
       fields: [['Foretold', x.text], ['Years later', String(sim.year - x.made)], ['Prophet', prophet ? nm(prophet) : ''], ...(doubter ? [['Doubter', nm(doubter)]] : [])] });
     if (prophet) folk.deed(sim, prophet, `The prophecy that ${x.text} came to nothing${ruin ? '; driven from the temple' : ''}.`, id);
     if (da) folk.deed(sim, doubter, `Was proved right when the prophecy of ${nm(prophet)} failed.`, id);

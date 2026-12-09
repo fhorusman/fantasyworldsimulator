@@ -1,7 +1,7 @@
 // The tooltip balloon: a name and a short note for whatever the pointer rests on
 // (press and hold on a touch screen). Words come from the dictionary and the world.
 import { relicHolderText } from '../sim/holy.js';
-import { titleOf, fullName as personName, traitText } from '../sim/folk.js';
+import { titleOf, fullName as personName, aTraits } from '../sim/folk.js';
 import { RITES, OMENS } from '../sim/rites.js';
 import { KINDS as CREEDS } from '../sim/creed.js';
 import { FACES as CULTFACES } from '../sim/cults.js';
@@ -76,7 +76,7 @@ export function describeItem(sim, item) {
     case 'omen': { const o = sim.rites.omens[item.id]; return note(`Omen of ${o.rite}`, `Foretold that ${OMENS[o.kind].text}. ${o.resolved ? (o.resolved === 'true' ? 'It came true.' : 'It did not come to pass.') : 'Not yet settled.'}`, 'Omen'); }
     case 'culture': { const c = sim.culture.list[item.id]; return note(c.name, `${cap(leanings(c, 2).join('; '))}.${c.lost != null ? ` Lost in year ${c.lost}.` : ''}`, `Culture of the ${RACES[c.people].name}`); }
     case 'hand': { const p = sim.hands.people[item.id]; const r = sim.realms[p.realm]; return note(handName(p), `${handTitle(p)}${p.role === 'reeve' ? ` of ${sim.settlements[p.town]?.name}` : r ? ` of ${r.name}` : ''}, in office from year ${p.since}.`, 'Named person'); }
-    case 'folk': { const p = sim.folk.people[item.id]; return note(personName(p), `${titleOf(p)}${p.faith != null ? ` of ${sim.religions[p.faith].name}` : ''}, a ${traitText(p)} ${RACES[p.race].one.toLowerCase()}.`, 'Person'); }
+    case 'folk': { const p = sim.folk.people[item.id]; return note(personName(p), `${titleOf(p)}${p.faith != null ? ` of ${sim.religions[p.faith].name}` : ''}, ${aTraits(p)} ${RACES[p.race].one.toLowerCase()}.`, 'Person'); }
     case 'order': { const o = sim.folk.orders[item.id]; return note(o.name, `Sworn at ${sim.holy.sites[o.seat].name} in year ${o.founded}${o.active ? '' : `, scattered in year ${o.ended}`}.`, 'Holy order'); }
     case 'holy': { const h = sim.holy.sites[item.id]; return note(h.name, `Holy to ${sim.gods[h.god].name}, ${h.why}.${h.holder != null ? ` Kept by ${sim.realms[h.holder].name}.` : ''}`, 'Holy place'); }
     case 'relic': { const r = sim.holy.relics[item.id]; return note(r.name, `A relic of ${sim.gods[r.god].name}. ${relicHolderText(sim, r)}.`, 'Relic'); }

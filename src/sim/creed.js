@@ -34,7 +34,7 @@ function raise(sim, realm, p, reason, source) {
   C.list.push(h); C.tally.raised++;
   const id = sim.log({
     cat: 'religion', sub: 'heresy', title: `${folk.fullName(p)} preaches against the ${rel.name}`,
-    text: `${who(p)}, a ${folk.traitText(p)} ${RACES[p.race].one.toLowerCase()} of ${town.name}, began to preach that ${KINDS[kind].says}. They blame ${reason}, and the poor of ${town.name} come to listen.`,
+    text: `${who(p)}, ${folk.aTraits(p)} ${RACES[p.race].one.toLowerCase()} of ${town.name}, began to preach that ${KINDS[kind].says}. They blame ${reason}, and the poor of ${town.name} come to listen.`,
     x: town.x, y: town.y, settlements: [town.id], realms: [realm.id], importance: 2,
     fields: [['Preacher', who(p)], ['Faith', rel.name], ['God', `${god.name} ${god.title}`], ['Teaching', KINDS[kind].label], ['Reason', reason]],
   });
@@ -173,7 +173,7 @@ export function founderOf(sim, parent, reformed, at, id) {
   parent.lastSchism = sim.year;
   if (!p) return;
   sim.creed.tally.founders++; reformed.founder = p.id; p.faith = reformed.id;
-  folk.addToEvent(sim, id, `The preaching began with ${who(p)} of ${at.name}, a ${folk.traitText(p)} ${RACES[p.race].one.toLowerCase()}.`);
+  folk.addToEvent(sim, id, `The preaching began with ${who(p)} of ${at.name}, ${folk.aTraits(p)} ${RACES[p.race].one.toLowerCase()}.`);
   folk.deed(sim, p, `Founded the ${reformed.name}, breaking from the ${parent.name}.`, id);
 }
 // the missionary who won a ruler over

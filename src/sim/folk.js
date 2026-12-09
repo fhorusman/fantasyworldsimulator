@@ -62,6 +62,8 @@ export function person(sim, { town, role, faith = null, age = null, born = null,
 }
 
 export const traitText = (p) => p.traits.map((k) => TRAITS[k].label.toLowerCase()).join(' and ');
+// "a proud and merciful", "an idealist and cautious"
+export const aTraits = (p) => { const t = traitText(p); return `${/^([aeiou]|hon)/.test(t) ? 'an' : 'a'} ${t}`; };
 export const fullName = (p) => `${p.name} ${p.house}`;
 
 // a deed in a person's life: a line on their card and a link to the chronicle record
@@ -151,7 +153,7 @@ function heads(sim) {
     const big = rel.followers > 40000;
     const id = logClergy(sim, {
       title: `${rel.name} chooses a new ${titleOf(n).toLowerCase()}`,
-      text: `${titleOf(h)} ${fullName(h)} of ${rel.name} died ${h.cause === 'old age' ? 'of old age' : `of ${h.cause}`}, aged ${h.died - h.born}, after ${sim.year - h.since} years at the head of the faith. The priests chose ${fullName(n)}, a ${traitText(n)} ${RACES[n.race].one.toLowerCase()} of ${townOf(sim, n).name}, to follow ${h.female ? 'her' : 'him'}.`,
+      text: `${titleOf(h)} ${fullName(h)} of ${rel.name} died ${h.cause === 'old age' ? 'of old age' : `of ${h.cause}`}, aged ${h.died - h.born}, after ${sim.year - h.since} years at the head of the faith. The priests chose ${fullName(n)}, ${aTraits(n)} ${RACES[n.race].one.toLowerCase()} of ${townOf(sim, n).name}, to follow ${h.female ? 'her' : 'him'}.`,
       at: townOf(sim, n), importance: big ? 2 : 1, faith: rel.id,
       fields: [['Died', `${titleOf(h)} ${fullName(h)}`], ['Chosen', `${titleOf(n)} ${fullName(n)}`], ['Followers', rel.followers.toLocaleString('en')]],
     });
@@ -197,7 +199,7 @@ function orders(sim) {
     const holder = sim.realms[site.holder];
     const id = logClergy(sim, {
       title: `${o.name} are sworn at ${site.name}`,
-      text: `${fullName(master)}, a ${traitText(master)} ${RACES[master.race].one.toLowerCase()} of ${town.name}, gathered the zealous of ${rel.name} at ${site.name} and swore them to its defence. ${holder.name} gave them the keep, and the pilgrims go in safer for it.`,
+      text: `${fullName(master)}, ${aTraits(master)} ${RACES[master.race].one.toLowerCase()} of ${town.name}, gathered the zealous of ${rel.name} at ${site.name} and swore them to its defence. ${holder.name} gave them the keep, and the pilgrims go in safer for it.`,
       at: site, realms: [holder.id], faith: rel.id, importance: 3, fields: [['Order', o.name], ['Master', `${titleOf(master)} ${fullName(master)}`], ['Seat', site.name]],
     });
     o.history.push(id); site.history.push(id); deed(sim, master, `Founded ${o.name} at ${site.name}.`, id);

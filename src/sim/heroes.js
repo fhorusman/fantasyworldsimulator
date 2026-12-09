@@ -348,7 +348,8 @@ function heroYear(sim, D, S, h, api, walkers) {
 // grown careless after easy wins, it guards itself a little less well
 const temperEdge = (S) => (S.temper === 'careless' ? 0.98 : 1);
 // the bold strike a little sooner, the fearful wait for better odds
-const nerve = (sim, c) => { const m = mindOf(sim, c); return m ? (50 - facet(m, 'bravery')) / 500 : 0; };
+// 66 is the bravery heroes usually have, so the average hero is neither rushed nor held back
+const nerve = (sim, c) => { const m = mindOf(sim, c); return m ? (66 - facet(m, 'bravery')) / 500 : 0; };
 
 // march as far toward the sovereign's seat as the year allows, to the free town nearest it
 function towardSeat(sim, h, S) {
@@ -416,17 +417,18 @@ function spawnHero(sim, D, S, api) {
   const pts = api.presence(sim, S);
   const pool = sim.aliveRealms().filter((r) => !r.dominion && r.race !== 'undead' && r.race !== 'merfolk' && sim.placesOf(r).length);
   if (!pool.length) return;
-  // one who swore to end a fallen hero answers first
+  // one who swore to end a fallen hero answers first; if their own land cannot raise a hero, they swear from another
   let sworn = null;
   while (D.avengers?.length && !sworn) {
     const a = D.avengers.shift(), o = sim.chars[a.ch];
-    if (o.alive && o.hero == null && !o.demon && sim.age(o) < o.deathAge && pool.includes(sim.realms[o.realm])) sworn = { c: o, of: a.of };
+    if (o.alive && o.hero == null && !o.demon && sim.age(o) < o.deathAge && o.race !== 'undead' && o.race !== 'merfolk') sworn = { c: o, of: a.of };
   }
-  const realm = sworn ? sim.realms[sworn.c.realm] : rng.weighted(pool, (r) => 1 / (api.nearestTo(sim, r, pts).d + 150) + 0.0004);
+  const refuge = !!sworn && !pool.includes(sim.realms[sworn.c.realm]);
+  const realm = sworn && !refuge ? sim.realms[sworn.c.realm] : rng.weighted(pool, (r) => 1 / (api.nearestTo(sim, r, pts).d + 150) + 0.0004);
   const places = sim.placesOf(realm), home = rng.pick(places);
   const def = RACES[realm.race];
   const c = sworn ? sworn.c : newCharacter(sim, realm.race, { age: Math.max(company.ADULT, def.adult) + rng.int(0, 3), realm: realm.id, role: 'hero' });
-  if (sworn) { c.role = 'hero'; c.wasCompanionOf = c.companionOf; c.companionOf = null; }
+  if (sworn) { c.realm = realm.id; c.role = 'hero'; c.wasCompanionOf = c.companionOf; c.companionOf = null; }
   company.hale(sim, c);
   c.charisma = clamp(c.charisma + 0.15, 0, 1); // the god's sign draws the eye
   c.martial = clamp(0.85 + rng.range(0, 0.15), 0, 1); c.piety = clamp(c.piety + 0.2, 0, 1); c.cruelty = clamp(c.cruelty - 0.2, 0, 1);
@@ -438,14 +440,14 @@ function spawnHero(sim, D, S, api) {
   const belief = rng.weighted(Object.keys(BELIEFS), (k) => (k === 'god' && c.piety > 0.7 ? 2 : 1));
   if (nature === 'ruthless') c.cruelty = clamp(c.cruelty + 0.45, 0, 1);
   const h = {
-    id: D.heroes.length, ch: c.id, realm: realm.id, home: home.id, race: realm.race, god: god.id, called: sim.year, might: 180 + rng.int(0, 60), support: 0, allies: [],
+    id: D.heroes.length, ch: c.id, realm: realm.id, home: home.id, race: c.race, god: god.id, called: sim.year, might: 180 + rng.int(0, 60), support: 0, allies: [],
     status: 'rising', nextTry: sim.year + rng.int(3, 9), nature, belief, at: home.id, road: [stopAt(sim.year, home)], visits: {}, feats: [], events: [], end: null, endYear: null, epic: null, renown: 0, sovereign: S.id, doubts: 0, company: [], traits: [], trials: [], omens: [], strain: 0, party: null, retreats: 0, weakness: 0, rest: 0,
   };
   c.hero = h.id;
   D.heroes.push(h);
   const id = sim.log({
     cat: 'demon', sub: 'hero-called', title: `${fullName(c)} is marked by ${god.name}`, x: home.x, y: home.y, settlements: [home.id], realms: [realm.id], importance: 4, causes: [S.events[S.events.length - 1]],
-    text: `As the fame of ${S.name} spread, ${god.name} ${god.title} set a sign on ${fullName(c)} of ${home.name} in ${realm.name}. A blessed child of the gods now walks out to answer the ${S.title.toLowerCase()}. ${NATURES[nature].tale} ${BELIEFS[belief].tale} Only such a hero can kill it.${sworn ? ` ${fullName(c)} had sworn to end what ${fullName(sim.chars[D.heroes[sworn.of].ch])} became.` : ''}`,
+    text: `As the fame of ${S.name} spread, ${god.name} ${god.title} set a sign on ${fullName(c)} of ${home.name} in ${realm.name}. ${refuge ? 'With no land of their own left to send them, they keep their oath from here. ' : ''}A blessed child of the gods now walks out to answer the ${S.title.toLowerCase()}. ${NATURES[nature].tale} ${BELIEFS[belief].tale} Only such a hero can kill it.${sworn ? ` ${fullName(c)} had sworn to end what ${fullName(sim.chars[D.heroes[sworn.of].ch])} became.` : ''}`,
     fields: [['Hero', fullName(c)], ['Nature', NATURES[nature].label], ['Believes in', BELIEFS[belief].label], ['Home', `${home.name}, ${realm.name}`], ['Blessed by', `${god.name} ${god.title}`], ['Against', `${S.name} ${S.by}`]],
   });
   h.events.push(id); if (sworn) { api.tally(sim, 'swornHeroes'); (c.record ||= []).push(id); } S.lastHero = sim.year; api.tally(sim, 'heroes'); api.tally(sim, `nature:${nature}`);

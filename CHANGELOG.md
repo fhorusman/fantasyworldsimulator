@@ -1,5 +1,11 @@
 # Chronicle Atlas: version history
 
+## 1.42.1 — Fixes
+- A companion who swore to end a fallen hero keeps the oath when their own realm has fallen or cannot raise a hero; they swear from another realm and the record says so.
+- Text: "an idealist" and "an ambitious" for those traits (creeds, rites, clergy, tooltip); no double space in a failed prophecy's record.
+- The courage rule that sets when a hero strikes is centred on the bravery heroes usually have (66, not 50).
+- Histories differ from 1.42 for the same seed.
+
 ## 1.42 — Stage 42: minds II
 - Every principal has one life aim, chosen from temperament, values and culture. Reaching it brings calm, losing it brings bitterness; about a quarter are reached.
 - A mage's aim is a work. Some become obsessed and risk more; the careful give up when it costs them.

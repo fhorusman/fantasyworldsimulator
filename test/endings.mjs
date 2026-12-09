@@ -11,8 +11,8 @@ const pen = new Proxy({}, { get: (t, k) => t[k] ?? (() => ({ addColorStop() {} }
 globalThis.document = { createElement: () => ({ getContext: () => pen, toDataURL: () => 'data:,' }) };
 
 TUNE.lure = 6;
-const seeds = (process.argv[2] || '42,5,7').split(',').map(Number);
-const years = Number(process.argv[3] || 500);
+const seeds = (process.argv[2] || '101,102,103,104,105,106,107,108').split(',').map(Number);
+const years = Number(process.argv[3] || 600);
 let fails = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) fails++; };
 const T = {};

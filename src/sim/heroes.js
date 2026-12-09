@@ -23,6 +23,7 @@ import * as mark from './herotraits.js';
 import * as ending from './endings.js';
 import * as heir from './succession.js';
 import * as reckon from './reckoning.js';
+import * as song from './song.js';
 import { GOVS } from './defs.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -104,6 +105,7 @@ const towns = (sim, pred) => sim.aliveRealms().filter((r) => !r.dominion && r.ra
 function feat(sim, h, c, line, at, title, text) {
   const id = sim.log({ cat: 'demon', sub: 'hero-deed', title, text, settlements: at?.id != null ? [at.id] : [], realms: at?.realm != null ? [at.realm] : [], x: at?.x, y: at?.y, importance: 3, causes: [h.events[h.events.length - 1]] }); // each step of the road follows from the one before
   h.events.push(id); h.feats.push({ year: sim.year, text: line, event: id, settlement: at?.id ?? null });
+  song.deed(sim, h, h.feats[h.feats.length - 1]);
   h.road[h.road.length - 1].feats.push(h.feats.length - 1);
 }
 

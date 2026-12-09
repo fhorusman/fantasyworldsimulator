@@ -1,5 +1,6 @@
 // Wars: declarations, raids, battles on land, sea and air, sieges and treaties.
 import { commandOf, following, afterBattle, inCaptivity, danger } from './body.js';
+import { lift } from './song.js';
 import { clamp } from '../core/rng.js';
 import { B, isForestBiome } from '../gen/constants.js';
 import { campaign, approach, travel, routeText, fleetPower, loseShips, hasNavy, portsOf, BERTHS } from './logistics.js';
@@ -346,8 +347,8 @@ function seaBattle(sim, war, side, A, t, voyage, defenders, surface) {
   const sd = dParts.reduce((s, p) => s + p.ships, 0);
   const gA = chooseGeneral(sim, A, war), gD = chooseGeneral(sim, D, war);
   const skill = (r, n) => n * (1 + 0.08 * Math.max(grace(sim, r, 'sea'), grace(sim, r, 'storm'))) * (fleetPower(sim, r) / Math.max(1, r.race === 'merfolk' ? r.population * RACES.merfolk.mob / BERTHS : r.ships || 1));
-  const pa = skill(A, sa) * (1 + commandOf(sim, gA) * 0.5) * following(sim, gA) * Math.exp(rng.gauss() * 0.22);
-  const pd = dParts.reduce((s, p) => s + skill(p.r, p.ships), 0) * (1 + commandOf(sim, gD) * 0.5) * following(sim, gD) * Math.exp(rng.gauss() * 0.22);
+  const pa = skill(A, sa) * (1 + commandOf(sim, gA) * 0.5) * following(sim, gA) * lift(sim, gA) * Math.exp(rng.gauss() * 0.22);
+  const pd = dParts.reduce((s, p) => s + skill(p.r, p.ships), 0) * (1 + commandOf(sim, gD) * 0.5) * following(sim, gD) * lift(sim, gD) * Math.exp(rng.gauss() * 0.22);
   const ratio = pa / pd, attWins = ratio > 1, edge = clamp(Math.max(ratio, 1 / ratio) - 1, 0, 1.5);
   const bad = clamp(0.24 + edge * 0.22 + rng.range(-0.05, 0.08), 0.1, 0.7), good = clamp(bad * 0.5 / (1 + edge), 0.02, 0.35);
   const lostA = Math.round(sa * (attWins ? good : bad)), lostD = dParts.map((p) => Math.round(p.ships * (attWins ? bad : good)));
@@ -552,8 +553,8 @@ function battle(sim, war, side) {
   atkMod += 0.05 * grace(sim, A, 'storm');
   if (D.race === 'fae' || D.race === 'elf') defMod += 0.1 * grace(sim, D, 'moon');
   if (kind === 'Forest battle') defMod += 0.14 * grace(sim, D, 'nature');
-  let pA = nA * quality(aParts) * (1 + commandOf(sim, gA) * 0.55) * following(sim, gA) * atkMod * Math.exp(rng.gauss() * 0.2);
-  let pD = nD * quality(dParts) * (1 + commandOf(sim, gD) * 0.55) * following(sim, gD) * defMod * Math.exp(rng.gauss() * 0.2);
+  let pA = nA * quality(aParts) * (1 + commandOf(sim, gA) * 0.55) * following(sim, gA) * lift(sim, gA) * atkMod * Math.exp(rng.gauss() * 0.2);
+  let pD = nD * quality(dParts) * (1 + commandOf(sim, gD) * 0.55) * following(sim, gD) * lift(sim, gD) * defMod * Math.exp(rng.gauss() * 0.2);
   const without = pA / pD;
   const sorcery = mageAid(sim, war, A, D, t, c);
   pA *= sorcery.att; pD *= sorcery.def;
@@ -628,7 +629,7 @@ function battle(sim, war, side) {
   const title = `${earlier ? `${['Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'][earlier - 1] || 'Another'} ` : ''}${noun} of ${t.name}`;
   const id = sim.log({
     cat: 'battle', sub: kind, title,
-    voice: { winner: winner.id, loser: loser.id },
+    voice: { winner: winner.id, loser: loser.id, general: (attWins ? gA : gD)?.id, host: attWins ? nA : nD },
     text: `At ${place}, ${label(A, gA)} led ${fmt(nA)} warriors against ${fmt(nD)} defenders under ${label(D, gD)}. ${winner.name} carried the day.${turned ? ` The sorcery of ${mageName(turned.c)} decided it.` : ''} ${outcome}${deaths.length ? ` ${deaths.map((q) => `${label(q.realm, q.g)} was slain`).join(' and ')}.` : ''}${taken.length ? ` ${taken.map((q) => `${label(q.realm, q.g)} was taken captive`).join(' and ')}.` : ''}`,
     x, y, settlements: [t.id], realms: [...new Set([...aParts, ...dParts].map((p) => p.r.id))], causes: [war.event], importance: nA + nD > 9000 || captured && t.wasCapital ? 4 : 2, route: c.travel.path,
     fields: [['War', war.name], ['Theme', kind], ['Victor', winner.name], ['Result', outcome], ...sorcery.fields, ...(turned ? [['Decided by', mageName(turned.c)]] : []), ...(storm ? [['Storm', 'The attacking fleet was scattered on the crossing']] : []), ...(spoils ? [['Plunder', `${fmt(spoils)} crowns`]] : []), ...(sold ? [['Carried off as slaves', `${fmt(sold.n)} people; the crown paid a bounty of ${fmt(sold.gold)} crowns`]] : []), ...(taken.length ? [['Held for ransom', taken.map((q) => label(q.realm, q.g)).join(', ')]] : [])],

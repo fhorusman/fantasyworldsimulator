@@ -6,6 +6,7 @@ import { SAYINGS } from './culture-data.js';
 import { fullName } from './realms.js';
 import * as mind from './mind.js';
 import { standing } from './body.js';
+import * as song from './song.js';
 
 const A = Object.fromEntries(AXIS_KEYS.map((k, i) => [k, i]));
 const KEPT = 12;
@@ -35,6 +36,7 @@ export function fameIn(sim, h, culture) {
   const scars = standing(sim, c, culture), net = scars.awe - scars.scorn;
   if (Math.abs(net) > 0.1) why.push(net > 0 ? 'honours the scars' : 'mocks the scars');
   score += net * 0.5;
+  score += song.fameBy(sim, c.id, culture);
   return { score: clamp(score, -1, 1), why };
 }
 
@@ -62,6 +64,7 @@ export function arrive(sim, h, p) {
   if (!culture || (home && culture.id === home.id)) { h.welcome = 0.15; return; }
   const { v, why } = warmthOf(sim, h, culture);
   h.welcome = v;
+  song.arrive(sim, h, culture);
   h.met ||= [];
   const before = h.met.find((q) => q.culture === culture.id);
   if (before) { before.again = sim.year; return; }

@@ -295,9 +295,9 @@ function begin(sim, realm, lot, P, v) {
   rv.peak = rv.n; rv.strength = rv.n * 0.35 * (lot.leader ? 1.3 : 1);
   const label = REVOLTS[kind].label;
   const text = {
-    spartacus: `${fmt(lot.n)} bondsmen near ${at?.name} broke their chains under ${leader.name} ${leader.house}, a captive of ${home?.name ?? 'a lost land'}. The overseers were few, and the rising spread.`,
-    zanj: `${leader.name} ${leader.house} led the enslaved of ${at?.name} against their masters. Whole gangs from the fields and mines followed, and the town fell to them.`,
-    palmares: `${fmt(rv.n)} bondsmen slipped away from ${at?.name} into the wild country under ${leader.name} ${leader.house}, and began to raise a free settlement beyond the reach of ${realm.name}.`,
+    spartacus: `${fmt(lot.n)} bondsmen near ${at?.name ?? realm.name} broke their chains under ${leader.name} ${leader.house}, a captive of ${home?.name ?? 'a lost land'}. The overseers were few, and the rising spread.`,
+    zanj: `${leader.name} ${leader.house} led the enslaved of ${at?.name ?? realm.name} against their masters. Whole gangs from the fields and mines followed, and the town fell to them.`,
+    palmares: `${fmt(rv.n)} bondsmen slipped away from ${at?.name ?? realm.name} into the wild country under ${leader.name} ${leader.house}, and began to raise a free settlement beyond the reach of ${realm.name}.`,
     mamluk: `The purchased soldiers of ${realm.name}, trained for the crown and never freed, turned on their masters under ${leader.name} ${leader.house}.`,
   }[kind];
   const id = sim.log({
@@ -363,10 +363,10 @@ function revolts(sim) {
       rv.strength = rv.n * 0.4 * backed;
       if (at) { at.unrest = 100; at.market = 0.3; at.garrison = 0; }
       realm.stability = Math.max(0, realm.stability - 2); realm.legitimacy = Math.max(0, realm.legitimacy - 1.5);
-      if (rv.age === 2 && !rv.turned && sim.rng.chance(0.4)) { rv.turned = true; recruit(sim, rv, realm, army * 0.1); realm.soldiers *= 0.97; rv.events.push(sim.log({ cat: 'trade', sub: 'revolt-turn', title: `Soldiers go over to the rebels of ${at?.name}`, text: `Men sent to put down the rising at ${at?.name} threw down their spears and joined it.`, settlements: at ? [at.id] : [], realms: [realm.id], importance: 2, fields: [['Rebels', fmt(rv.n)]] })); }
+      if (rv.age === 2 && !rv.turned && sim.rng.chance(0.4)) { rv.turned = true; recruit(sim, rv, realm, army * 0.1); realm.soldiers *= 0.97; rv.events.push(sim.log({ cat: 'trade', sub: 'revolt-turn', title: `Soldiers go over to the rebels of ${at?.name ?? realm.name}`, text: `Men sent to put down the rising at ${at?.name ?? realm.name} threw down their spears and joined it.`, settlements: at ? [at.id] : [], realms: [realm.id], importance: 2, fields: [['Rebels', fmt(rv.n)]] })); }
       const crushed = rv.age >= 3 && sim.rng.chance(clamp(0.1 + (army / (army + rv.strength * 1.4)) * 0.3, 0.08, 0.4));
       const won = rv.age >= 5 && (sim.rng.chance(0.12 + (rv.strength / (army + rv.strength)) * 0.12) || rv.age >= 12);
-      if (crushed) crush(sim, rv, realm, 0.7, `After years of siege the army of ${realm.name} retook ${at?.name} street by street.`);
+      if (crushed) crush(sim, rv, realm, 0.7, `After years of siege the army of ${realm.name} retook ${at?.name ?? realm.name} street by street.`);
       else if (won) win(sim, rv, realm);
     } else if (rv.kind === 'palmares') {
       rv.strength = rv.n * 0.3;
@@ -410,7 +410,7 @@ function win(sim, rv, realm) {
   realm.legitimacy = Math.max(0, realm.legitimacy - 12);
   if (sim.rng.chance(0.5)) { realm.slavery = 'banned'; realm.slaveLaw = sim.year; realm.freeing = true; } else if (realm.slavery === 'state') { realm.slavery = 'tolerated'; realm.slaveLaw = sim.year; }
   const at2 = sim.settlements[rv.at]; if (at2) { at2.market = 1; at2.unrest = 30; }
-  end(sim, rv, 'ended', 'Won freedom', `${rv.leader.name} ${rv.leader.house} held ${at?.name} until ${realm.name} was forced to bargain. The rebels were freed and given leave to stay.${realm.slavery === 'banned' ? ` The court banned slavery.` : ''}`, [['Freed', fmt(freed + more)], ['Law afterwards', LAWS[realm.slavery].label]]);
+  end(sim, rv, 'ended', 'Won freedom', `${rv.leader.name} ${rv.leader.house} held ${at?.name ?? realm.name} until ${realm.name} was forced to bargain. The rebels were freed and given leave to stay.${realm.slavery === 'banned' ? ` The court banned slavery.` : ''}`, [['Freed', fmt(freed + more)], ['Law afterwards', LAWS[realm.slavery].label]]);
 }
 function settle(sim, rv, realm, text) {
   const at = haven(sim, rv, realm);

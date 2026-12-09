@@ -28,6 +28,7 @@ import { voice, VOICE } from './voice.js';
 import { handsFor, handName } from './hands.js';
 import * as echoes from './echoes.js';
 import * as coined from './coined.js';
+import * as song from './song.js';
 import * as demography from './demography.js';
 import * as diplomacy from './diplomacy.js';
 import * as war from './war.js';
@@ -131,6 +132,7 @@ export class Sim {
     mind.initMinds(this);
     body.initBodies(this);
     aim.initAims(this);
+    song.initSongs(this);
     this.refreshStats();
     this.noteTerritories();
     this.record();
@@ -262,7 +264,7 @@ export class Sim {
     const named = new Set([...(hands?.ids || []), ...(e.hands || []), ...spoke.filter((p) => ev.text.includes(handName(p))).map((p) => p.id)]);
     if (named.size) { ev.hands = [...named]; for (const id of ev.hands) this.hands.people[id].history.push(ev.id); }
     this.events.push(ev);
-    if (!echo) { echoes.note(this, ev, e.voice); coined.note(this, ev, e.voice); }
+    if (!echo) { echoes.note(this, ev, e.voice); coined.note(this, ev, e.voice); song.note(this, ev, e.voice); }
     if (ev.cat === 'rise') this.territoryDirty = true;
     for (const c of ev.causes) this.events[c].effects.push(ev.id);
     for (const r of ev.realms) {
@@ -426,6 +428,7 @@ export class Sim {
     if (this.year % 3 === 0) this.computeDanger();
     if (this.territoryDirty || this.year % 4 === 0) settle.computeTerritory(this);
     culture.year(this); // after the year's borders and realms are settled (stage 38)
+    song.year(this);    // songs are made, sung, spread and forgotten once the year's lives and records are in (stage 43)
     this.refreshStats();
     this.noteTerritories();
     this.record();

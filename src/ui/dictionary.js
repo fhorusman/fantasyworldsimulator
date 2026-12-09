@@ -146,6 +146,19 @@ export const SECTIONS = [
     E('mind-stress', 'Strain of a mind', 'What a general, mage or companion is carrying, 0 to 100.', 'At 100 they break, and cope by drink, piety, cruelty, retreat, rage or madness, as their temperament leads.', { match: ['gave way'] }),
   ] },
 
+  { id: 'songs', title: 'Songs', entries: [
+    E('song', 'Song', 'A ballad, hymn, lament or marching song about a life, a battle, a disaster, a saint or a great work.', 'It has a refrain and at most two verse lines made from real facts, a maker and the people who sing it. It travels to near peoples, fades unless it is sung, and is retold a little differently each generation. A people keeps about twenty.', { match: ['Songs', 'Songs about this person'] }),
+    E('song-form-ballad', 'Ballad', 'A song that tells a life or a deed.', 'Ballads of heroes and rulers raise their name among the people who know them, a little.', { match: ['Ballad'] }),
+    E('song-form-lament', 'Lament', 'A song of mourning for a fallen hero or a ruined place.', 'A lament for a disaster can grow into a day of remembrance.', { match: ['Lament'] }),
+    E('song-form-hymn', 'Hymn', 'A song of praise for a saint or a founder.', 'A sung founder lends a little legitimacy to the founder’s house.', { match: ['Hymn'] }),
+    E('song-form-march', 'Marching song', 'A song of a battle won, sung on the road.', 'A people that knows a marching song fights with slightly more heart, up to two songs at a time.', { match: ['Marching song'] }),
+    E('song-form-satire', 'Satire', 'A mocking song about someone with a mark that the people despise.', 'It adds scorn to the person’s name, and where rulers are touchy it is sung only in secret.', { match: ['Satire'] }),
+    E('song-form-lullaby', 'Lullaby of dread', 'A hushing song about the dark sovereign.', 'It spreads fear of the sovereign and nothing else.', { match: ['Lullaby of dread'] }),
+    E('song-as-sung', 'As it was made', 'The lines as the maker set them down, with the true names and numbers.', 'What really happened, as far as the song knew it.'),
+    E('song-drift', 'As it is sung now', 'The same song after generations of retelling.', 'Numbers grow, enemies darken and a second hero is mixed in. The card shows both so the difference can be seen. It changes only the words; nothing in history depends on it.'),
+    E('song-known', 'Who sings it', 'The peoples that know the song, and how it reached them.', 'Songs cross borders and trade roads between peoples of near ways, are carried by travelling heroes, and pass to daughter peoples when they part. A song nobody sings is lost, and is sometimes found again.'),
+  ] },
+
   { id: 'aims', title: 'Aims and journeys', entries: [
     E('aim', 'Life’s aim', 'The one thing a principal wants most, chosen from temperament, values and the ways of their people.', 'Reaching it brings calm and losing it brings bitterness. Most are still unfinished at death.', { match: ['life’s aim', 'life aim'] }),
     E('aim-obsessed', 'Obsession', 'A mage who can think of nothing but the work.', 'The work goes faster and the experiments grow riskier. The careful stop when it costs them.', { match: ['obsessed', 'obsession'] }),

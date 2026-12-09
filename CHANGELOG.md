@@ -1,5 +1,14 @@
 # Chronicle Atlas: version history
 
+## 1.43 — Stage 43: songs
+- Lives, battles, disasters, saints, founders, reigns, mages' works, grave scars and the dark sovereign are sung. Each song has a form, a named maker, its subjects, a refrain and at most two verse lines from real facts.
+- Songs spread to near peoples (by border, trade, a hero's road and kinship), fade unless sung, are retold up to three times (numbers grow, enemies darken, heroes merge) and are sometimes forgotten and found again. A people keeps at most 20; a world at most 420.
+- Small, capped effects: fame by culture follows songs known, marching songs lift an army by about 1% each, a sung ruler or founder lends up to 4 legitimacy, scar songs add awe and satires scorn, a refrain can become a saying, a great sorrow a day of remembrance, and what a people sings deepens the way it already leans (at most 0.03 on any one way, never the other way).
+- Cards: a song card (as made, as sung now, who sings it, how it came to them), a Songs list on each culture and on a person's card, saying links, tooltips and a dictionary section.
+- Fixed: `shrineChange` in `holy.js` could crash sorting by the capital of a realm that had none.
+- Histories differ from 1.42.2 for the same seed.
+- Tests: `test/songs.mjs`, `test/songs.cjs`.
+
 ## 1.42.2 — Test fix
 - `test/demon.mjs` and `test/endings.mjs` now default to eight worlds (seeds 101 to 108) of 600 years, not three worlds of 500. Their checks count a handful of rare events (a hero beating the sovereign, a sworn companion rising, generals meeting a newcomer in four ways), so three worlds failed by chance whenever history changed. No check or threshold was changed.
 - No change to the simulation; histories are the same as 1.42.1.

@@ -5,6 +5,7 @@ import { COIN_KINDS } from '../sim/coined.js';
 import { warBent, envoyBent, witchBent, slaveBent, houseCustom, policyOf, minorities, POLICIES } from '../sim/ways.js';
 import { AXES, AXIS_KEYS, LAND, SLOTS, CUSTOMS, SAYINGS, distance, likeness, parted, cultureOf, townCulture, livingCultures, colour } from '../sim/culture.js';
 import { esc, num, cap, link, swatch, rows, meter, img } from './html.js';
+import { songsList } from './song.js';
 
 export const cultureLink = (c) => `${swatch(colour(c))}${link('culture', c.id, c.name)}`;
 
@@ -57,6 +58,7 @@ export function cultureCard(sim, c) {
     + '<h4>Leanings</h4>' + AXES.map((a, i) => meter(a[1], c.axes[i])).join('')
     + `<h4>Customs</h4><dl class="facts">${Object.keys(SLOTS).filter((s) => c.customs[s]).map((s) => `<div><dt>${SLOTS[s]}</dt><dd>It ${esc(CUSTOMS[c.customs[s]][1])}.</dd></div>`).join('')}</dl>`
     + `<h4>Sayings</h4><ul class="plain">${c.sayings.map((k) => `<li><i>“${esc(SAYINGS[k][2])}”</i></li>`).join('')}</ul>`
+    + songsList(sim, c)
     + coinedList(sim, c)
     + `<h4>The body</h4><dl class="facts">${Object.entries(bodyWays(c.axes)).map(([k, v]) => `<div><dt>${BODY_WAYS[k][0]}</dt><dd>${BODY_WAYS[k][1][v]}</dd></div>`).join('')}</dl>`
     + (kin.length ? `<h4>Kin</h4><ul class="plain">${kin.map((o) => kinLine(sim, c, o)).join('')}</ul>` : '')
@@ -86,7 +88,8 @@ function coinedList(sim, c) {
   const line = (q) => {
     const words = q.kind === 'saying' ? `<i>“${esc(q.text)}”</i>` : q.kind === 'taboo' ? `It ${esc(q.text)}.` : esc(cap(q.text));
     const from = q.from !== c.id ? `, taken from the ${esc(sim.culture.list[q.from].name.replace(/^Ways/, 'ways'))}` : '';
-    return `<li>${words} <small>${COIN_KINDS[q.kind]} · ${link('event', q.event, `year ${q.year}`)}${from}</small></li>`;
+    const when = q.song != null ? link('song', q.song, `song, year ${q.year}`) : link('event', q.event, `year ${q.year}`);
+    return `<li>${words} <small>${COIN_KINDS[q.kind]} · ${when}${from}</small></li>`;
   };
   return `<details><summary>Left by its history (${c.coined.length})</summary><ul class="plain">${c.coined.slice().reverse().map(line).join('')}</ul></details>`;
 }

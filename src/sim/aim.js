@@ -7,6 +7,7 @@ import { RACES } from './defs.js';
 import { fullName } from './realms.js';
 import * as mind from './mind.js';
 import { woundsOf } from './body.js';
+import * as song from './song.js';
 import { AIMS, SIN_AIM, WORKS } from './aim-data.js';
 
 export function initAims(sim) {
@@ -237,6 +238,7 @@ function settle(sim, c, a, how) {
   if (good && c.mage) {
     c.mage.workings++;
     c.mage.works = [...(c.mage.works || []), { key: a.key, year: sim.year }];
+    song.work(sim, c, a);
     if (a.key === 'undying') c.deathAge = Math.round(c.deathAge * 1.15);
   }
 }

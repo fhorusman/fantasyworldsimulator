@@ -1,4 +1,5 @@
 import { PATHS } from '../sim/assassins.js';
+import { songsAboutCard } from './song.js';
 import { aimCard } from './aim.js';
 import { bodyCard } from './body.js';
 import { mindCard } from './mind.js';
@@ -119,6 +120,7 @@ export function personCard(sim, c, historyHtml = '') {
     ])
     + mindCard(c.mind, { female: c.female, alive: c.alive })
     + aimCard(sim, c)
+    + songsAboutCard(sim, c.id)
     + bodyCard(sim, c)
     + works(sim, c)
     + (c.deeds?.length ? `<h4>Deeds</h4><ul class="plain">${c.deeds.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : '')

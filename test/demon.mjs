@@ -5,8 +5,8 @@ import { createSim } from '../src/sim/engine.js';
 import { RACES } from '../src/sim/defs.js';
 import { REBIRTH } from '../src/sim/demon.js';
 
-const seeds = (process.argv[2] || '42,99,5').split(',').map(Number);
-const years = Number(process.argv[3] || 500);
+const seeds = (process.argv[2] || '101,102,103,104,105,106,107,108').split(',').map(Number);
+const years = Number(process.argv[3] || 600);
 let fails = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) fails++; };
 

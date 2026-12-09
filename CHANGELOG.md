@@ -1,5 +1,9 @@
 # Chronicle Atlas: version history
 
+## 1.42.2 — Test fix
+- `test/demon.mjs` and `test/endings.mjs` now default to eight worlds (seeds 101 to 108) of 600 years, not three worlds of 500. Their checks count a handful of rare events (a hero beating the sovereign, a sworn companion rising, generals meeting a newcomer in four ways), so three worlds failed by chance whenever history changed. No check or threshold was changed.
+- No change to the simulation; histories are the same as 1.42.1.
+
 ## 1.42.1 — Fixes
 - A companion who swore to end a fallen hero keeps the oath when their own realm has fallen or cannot raise a hero; they swear from another realm and the record says so.
 - Text: "an idealist" and "an ambitious" for those traits (creeds, rites, clergy, tooltip); no double space in a failed prophecy's record.

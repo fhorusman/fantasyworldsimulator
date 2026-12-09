@@ -91,6 +91,13 @@ export function shaped(c, trait, gain = true, by = 0.5) {
   for (const [k, v] of Object.entries(TRAIT_FACETS[trait] || {})) m.facets[F[k]] = bound(m.facets[F[k]] + (gain ? v : -v) * by);
 }
 
+// experience moves a facet or a value a little
+export function nudge(m, key, by, which = 'facets') {
+  if (!m) return;
+  const i = (which === 'values' ? V : F)[key];
+  m[which][i] = bound(m[which][i] + by);
+}
+
 // ---- thoughts ------------------------------------------------------------------
 // w is how it felt before the person's values weigh it: below zero hurts, above zero pleases
 export function think(sim, m, { key, text, w, about = null, years = 6, foe = null, who = null, event = null }) {

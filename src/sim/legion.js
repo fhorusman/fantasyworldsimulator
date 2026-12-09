@@ -3,6 +3,7 @@
 // overland from a camp, builds new camps wherever it needs them, fights several battles a year, eats the people it
 // beats (and its own weakest when hungry), and meets defenders who use the ordinary modifiers and their allies.
 // Apex beasts that follow the sovereign are sent to raze cities. All chance comes from `sim.demonRng`.
+import { facet } from './mind.js';
 import { clamp } from '../core/rng.js';
 import { CELL, GW, GH, N, B, isWaterBiome, kmToCell } from '../gen/constants.js';
 const BIOME_NAME = []; for (const k of Object.keys(B)) BIOME_NAME[B[k]] = k;
@@ -224,13 +225,13 @@ function launch(sim, D, S, api) {
     if (odds >= 0.3) cands.push({ r, d: best, s: at, from, odds }); // hopeless fights are not started; weaker prey is likelier
   }
   if (!cands.length) return;
-  const T = rng.weighted(cands, (c) => clamp(c.odds, 0.3, 2) * worth(S, c.r, sim) / (c.d + 80));
+  const T = rng.weighted(cands, (c) => clamp(c.odds, 0.3, 2) * worth(S, c.r, sim) * remembers(sim, S, c.r) / (c.d + 80));
   const r = T.r, ruler = sim.ruler(r);
   const def0 = Math.max(120, soldiersOf(sim, r)) * (1 + 0.12 * (T.s.walls || 0));
   const e = ruler ? api.evilOf(ruler) : { factor: 1 };
   api.know(sim, S, T.s.x, T.s.y);
   S.assaults++; api.tally(sim, 'assaults');
-  if (ruler && e.factor >= 1.3 && reserveStr / def0 >= 1.5) { api.breakRealm(sim, D, S, r, ruler, 1, true); return; }
+  if (ruler && e.factor >= 1.3 && reserveStr / def0 >= terms(S)) { api.breakRealm(sim, D, S, r, ruler, 1, true); return; }
   const route = landRoute(sim, T.from, T.s);
   if (!route || route.km > 1900 + 120 * S.dominions.length) return;
   const origin = T.from.realm != null ? sim.capital(sim.realms[T.from.realm]) : null;
@@ -239,8 +240,8 @@ function launch(sim, D, S, api) {
   // the army the general takes: enough to beat the defenders, never more than most of the reserve
   const coastal = !!T.s.port;
   const usable = coastal ? reserveStr : strength(Object.fromEntries(Object.entries(S.reserve).filter(([k]) => !isSea(k))));
-  if (usable < def0 * 0.4) return;
-  const want = clamp(def0 * 1.3, usable * 0.25, usable * 0.6), phi = want / usable, army = {};
+  if (usable < def0 * (S.temper === 'rash' ? 0.34 : 0.4)) return;
+  const want = clamp(def0 * (S.temper === 'careless' ? 1.15 : 1.3), usable * 0.25, usable * 0.6), phi = want / usable, army = {};
   for (const k of Object.keys(S.reserve)) { if (!coastal && isSea(k)) continue; const n = S.reserve[k] * phi; if (n >= 0.5) { addTo(army, k, n); S.reserve[k] -= n; } }
   const general = pickGeneral(sim, S, rng);
   D.frontSeq = (D.frontSeq || 0) + 1;
@@ -255,6 +256,11 @@ function launch(sim, D, S, api) {
   f.event = id; S.events.push(id); sim.remember(r, 'demon', id);
   S.fronts.push(f);
 }
+
+// it does not forget the people of one who wounded it
+const remembers = (sim, S, r) => (S.marks?.some((m) => sim.chars[m.ch]?.realm === r.id) ? 1.8 : 1);
+// how much stronger it must be before terms are offered in place of war: the cruel would sooner have the war
+const terms = (S) => 1.5 + (S.mind ? (facet(S.mind, 'cruelty') - 70) / 200 : 0);
 
 function feed(sim, S, f, api) {
   const A = strength(f.army);

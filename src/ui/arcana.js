@@ -1,4 +1,5 @@
 // What the cards and the journal say about technology, faith and magic.
+import { aimCard } from './aim.js';
 import { bodyCard } from './body.js';
 import { mindCard } from './mind.js';
 import { RACES } from '../sim/defs.js';
@@ -66,6 +67,7 @@ export function mageCard(sim, c, history) {
     + (c.alive && q.great ? meter('Power', q.power) : '')
     + (c.alive && q.great ? '<p class="sub">A great mage is in one place at a time, can reach a battle or a lair within 45 days’ travel, and fights at most once a year.</p>' : '')
     + mindCard(c.mind, { female: c.female, alive: c.alive })
+    + aimCard(sim, c)
     + bodyCard(sim, c)
     + history;
 }

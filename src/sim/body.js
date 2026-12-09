@@ -198,8 +198,9 @@ export function lingering(sim, c, cause) {
 export function risk(sim, c, grand) {
   const m = c.mind, q = c.mage;
   const wild = m ? (50 - mind.facet(m, 'discipline')) / 100 + (mind.facet(m, 'ambition') - 50) / 150 : 0;
+  const driven = q.obsessed ? 0.35 : 0; // one who can think of nothing else cuts corners
   const care = (q.pupil != null ? 0.12 : 0) + (q.power - 0.5) * 0.8;
-  return clamp((grand ? 0.22 : 0.008) * (1 + wild - care), 0.001, 0.45);
+  return clamp((grand ? 0.22 : 0.008) * (1 + wild + driven - care), 0.001, 0.45);
 }
 function magery(sim, c) {
   const rng = sim.body.rng, q = c.mage, b = c.body;

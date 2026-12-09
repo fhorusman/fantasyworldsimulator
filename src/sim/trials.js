@@ -1,7 +1,7 @@
 // Tragedy cards: what befalls a hero on the road, how the hero answers, and what the answer leaves behind.
 // A card answers itself, weighted by nature, belief and traits, so a seed always keeps one history.
 // All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
-import { mindOf, think, broke, heroBreak } from './mind.js';
+import { mindOf, think, broke, heroBreak, nudge } from './mind.js';
 import { clamp } from '../core/rng.js';
 import { fullName, kill } from './realms.js';
 import * as company from './company.js';
@@ -112,6 +112,9 @@ export function play(sim, h, key, x, api, extra = '') {
   api.tally(sim, `card:${key}`); api.tally(sim, `answer:${key}:${a.key}`);
   // the card stays with the hero
   think(sim, mindOf(sim, sim.chars[h.ch]), { key: `card:${key}`, text: `${card.title.toLowerCase()} on the road`, w: a.strain > 0 ? -9 * a.strain - 6 : 12, about: 'loyalty', years: 15, event: entry.event });
+  // what was lived through changes who lives on
+  const heart = sim.chars[h.ch].mind;
+  if (a.strain > 0) { nudge(heart, 'anxiety', 4); nudge(heart, 'trust', -3); } else { nudge(heart, 'perseverance', 3); nudge(heart, 'bravery', 2); }
   strained(sim, h, a.strain, api);
   return a.key;
 }

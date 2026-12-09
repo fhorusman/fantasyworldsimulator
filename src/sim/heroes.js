@@ -1,6 +1,8 @@
 // Heroes who answer the demon sovereign. Up to five live at once. Each has a nature and a belief that choose
 // where they go and what they do there, and each leaves a road: the places visited, in order, with the feats done
 // at each. All numbers are tuning choices. Draws from the sovereign's random stream (`sim.demonRng`).
+import { mindOf, facet } from './mind.js';
+import * as abroad from './abroad.js';
 import * as body from './body.js';
 import { clamp } from '../core/rng.js';
 import { kmToCell } from '../gen/constants.js';
@@ -80,6 +82,7 @@ function arrive(sim, h, p, leg = undefined) {
   meet.spendTravel(sim, h, Math.max(km, Math.hypot(last.x - p.x, last.y - p.y)) * (w?.sea ? 0.4 : 1));
   h.road.push(stopAt(sim.year, p, w || { path: [[last.x, last.y], [Math.round(p.x), Math.round(p.y)]], sea: false }));
   if (p.id != null) { h.at = p.id; h.here = null; h.visits[p.id] = (h.visits[p.id] || 0) + 1; } else { h.at = null; h.here = { cell: p.cell, x: p.x, y: p.y }; }
+  abroad.arrive(sim, h, p);
 }
 
 // pick a destination near the hero, preferring the near and the not yet visited, and go there
@@ -300,6 +303,9 @@ function heroYear(sim, D, S, h, api, walkers) {
   // a town once walked through, struck while the hero was elsewhere
   const burnt = Object.keys(h.visits).map(Number).find((id) => sim.settlements[id].demonStruck >= sim.year - 1 && id !== here(h).settlement);
   if (burnt != null) trials.omen(h, 'burned', { place: burnt });
+  // a body too broken to go on ends the road
+  const hurt = body.harm(c);
+  if (hurt.arm + hurt.march >= 0.18 && !company.leaderOf(D, h) && sim.aim.rng.chance(0.1)) { c.crippled = sim.year; endHero(sim, D, S, h, 'maimed', api); return; }
   // the rare fall
   if (rng.chance(0.0035 * nature.fall * belief.fall * mark.mul(h, 'fall') + (realm.dominion ? 0.004 : 0) + Math.min(0.004, h.doubts * 0.0005))) { fallHero(sim, D, S, h, api); return; }
   const lead = company.leaderOf(D, h);
@@ -329,7 +335,7 @@ function heroYear(sim, D, S, h, api, walkers) {
   const ready = backed(sim, h) && (company.withHero(h).length > 0 || backers > 0 || walkers > 1);
   const open = age >= sins.WAR_MIN && sins.guardsLeft(S) === 0;
   // the real duel: only one hero reaches the throne in any year
-  if (open && S.lastDuel !== sim.year && journey >= ROAD_YEARS && dist(here(h), S) <= meet.travelLeft(sim, h) && (ready ? ratio >= 0.6 || journey >= 7 || whim : journey >= 12 && rng.chance(0.1))) { challenge(sim, D, S, h, c, api); return; }
+  if (open && S.lastDuel !== sim.year && journey >= ROAD_YEARS && dist(here(h), S) <= meet.travelLeft(sim, h) && (ready ? ratio >= 0.6 + nerve(sim, c) || journey >= 7 || whim : journey >= 12 && rng.chance(0.1))) { challenge(sim, D, S, h, c, api); return; }
   // every hero tries the sovereign within a few years of the calling, and no decade passes without an attempt
   if (S.lastAttack !== sim.year && (sim.year >= h.nextTry || sim.year - S.lastAttack >= sins.DECADE)) {
     // the seat must be within this year's road; otherwise the hero marches toward it and strikes later
@@ -338,6 +344,11 @@ function heroYear(sim, D, S, h, api, walkers) {
     h.nextTry = sim.year + rng.int(5, 9);
   }
 }
+
+// grown careless after easy wins, it guards itself a little less well
+const temperEdge = (S) => (S.temper === 'careless' ? 0.98 : 1);
+// the bold strike a little sooner, the fearful wait for better odds
+const nerve = (sim, c) => { const m = mindOf(sim, c); return m ? (50 - facet(m, 'bravery')) / 500 : 0; };
 
 // march as far toward the sovereign's seat as the year allows, to the free town nearest it
 function towardSeat(sim, h, S) {
@@ -463,7 +474,7 @@ function challenge(sim, D, S, h, c, api) {
   const M = h.might * (1 + h.support * 0.5 + company.strengthBonus(D, h) + meet.jointBonus(D, h, helpers)) * (1 + 0.07 * h.weakness) * blessed;
   const k = sins.sinData(S), mates = company.withHero(h).length + helpers.length, support = backed(sim, h) || helpers.some((f) => backed(sim, f));
   // the opening a sin leaves counts once witnesses have named it; a wounded sovereign is weaker
-  const x = M * (1 + (S.known != null ? k.exploit : 0) + 0.08 * S.wounds) / (S.power * THRONE);
+  const x = M * (1 + (S.known != null ? k.exploit : 0) + 0.08 * S.wounds) / (S.power * THRONE * temperEdge(S));
   const alone = !mates || !support;
   // the longer the war, the more the world has learned; an exceptional sovereign gives up little
   const age = sim.year - S.born;
@@ -636,6 +647,7 @@ function epicText(sim, D, S, h, how) {
     defeat: `In year ${sim.year}, ${nm} faced ${sov.name} and was slain; the gods lit a new sign elsewhere.`,
     broken: `In year ${sim.year}, ${nm} was beaten by ${sov.name} and let go, to carry the warning home.`,
     fallen: `In year ${sim.year}, ${nm} listened too long to the dark and was lost to it; the blessing passed away.`,
+    maimed: `In year ${sim.year}, ${nm} could go no farther: what the road had done to ${c.female ? 'her' : 'his'} body would not mend.`,
     faded: `In year ${sim.year}, ${nm} died of ${c.cause} with the sovereign still unbeaten, and the gods looked for another.`,
     assassinated: `In year ${sim.year}, an assassin sent by ${sov.name} reached ${nm} before ${nm} could reach the throne.`,
     beast: `In year ${sim.year}, ${nm} went against a great beast and did not come back.`,

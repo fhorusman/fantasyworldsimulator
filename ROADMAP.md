@@ -69,8 +69,8 @@ stage 9 (1.9), and the stages after it moved up by one.
 | 40 | Minds I: facets, values, needs, thoughts and stress for all principals | 38, 39 | 1.40 | Done |
 | 41 | Bodies: wounds, scars, age, awe and scorn, mages' changed bodies, named generals | 39, 40 | 1.41 | Done |
 | 42 | Minds II: goals, heroes meeting cultures, the sovereign's mind, mages' obsessions | 40, 41 | 1.42 | Done |
-| 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Next |
-| 44 | Review: dryness, culture, mind, body and song tests | all | 1.44 | Planned |
+| 43 | Songs about lives and what they do to culture and fame | 36, 39, 41, 42 | 1.43 | Done |
+| 44 | Review: dryness, culture, mind, body and song tests | all | 1.44 | Next |
 
 Fix 1.24.2: performance and memory (same history; see CHANGELOG).
 
@@ -1641,3 +1641,24 @@ Left open from the plan:
 ### After 1.42.1 (v1.42.2)
 - `demon` and `endings` now run eight worlds of 600 years by default (seeds 101 to 108) and pass. A separate block (seeds 201 to 208) also passes. The checks themselves are unchanged. Time for each test is about 10 minutes.
 - The 10% drop in companions, romances and sworn hearts against 1.41.1 stays open (see above).
+
+## Stage 43 - Songs (done, v1.43)
+Songs about lives, battles, disasters, saints, founders, reigns, works and scars; how they travel, drift and fade; and the small things they do. See `src/sim/song.js`, `song-data.js`, `src/ui/song.js`.
+
+Choices made:
+- A song is a title, a form (ballad, lament, hymn, marching song, satire, lullaby of dread), a culture, a named maker (bard, skald, soldier-singer, pilgrim or chronicler), its subjects, a refrain and at most two verse lines built from real facts. No full lyrics.
+- Songs are made at the end of the year from a queue; hooks in other modules only add a job, so no record is written inside another record and no other random stream is touched (own stream `song:<seed>`, plus hashed rolls).
+- Lives of heroes (a lament for those who fell), founders, long reigns, saints, great disasters, battles (with the general and host), mages' works, grave scars (praised or mocked by the culture's ways) and the dark sovereign are sung.
+- Spread: to neighbouring realms of near ways (distance under 0.3, faster by trade), with a hero's road, and to daughter cultures at their parting. A culture keeps at most 20 songs, the weakest let go; at most 420 in a world.
+- Retelling every generation (28 years, scaled by the people's lifespan) up to three times: numbers grow, enemies darken, another sung hero is mixed in. The card shows "as it was made" and "as it is sung now". Retelling changes only words.
+- Effects, all small and capped: fame in a culture follows the songs it knows (-0.2 to +0.3 on a hero's welcome); up to two marching songs lift an army by 1.2% each; a sung ruler or founder adds at most 4 legitimacy; a song of a scar adds awe and a satire adds scorn (each at most 0.3); a loved refrain becomes a saying; a great disaster or saint can start a day of remembrance; what a people sings about deepens the way it already leans by 0.004 a song, at most 0.03 on any one way (a song never turns a people the other way; an earlier try that pushed every people the same way made eldest-born inheritance far commoner than before).
+- Satires are sung in secret where rulers are touchy; forgotten songs are sometimes found again.
+- Fixed on the way: a crash in `holy.js` (`shrineChange` sorted by the capital of a realm that had none), which different histories exposed.
+
+Left open from the plan:
+- Songs do not yet travel on pilgrim roads or with armies that march, only by neighbours, trade, heroes and kinship.
+- Rebel songs and cult songs are not made; only satires are banned.
+- A sovereign's lullaby and a saint's hymn have no effect beyond the words and the saying; fear and faith are unchanged.
+- Songs of generals are made only for battles they won.
+- Drift changes the words only; it does not change what a culture believes of the person.
+

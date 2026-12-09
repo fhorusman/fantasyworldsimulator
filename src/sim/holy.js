@@ -98,7 +98,7 @@ function shrineChange(sim, site, old, now) {
   if (!now || oldFaith === nowFaith || sim.year - site.lastShrine < 8) return;
   site.lastShrine = sim.year;
   const fell = oldFaith && !nowFaith;
-  const faithful = living(sim).filter((r) => claim.has(r.religion) && r.id !== (now?.id) && dist(sim.capital(r) || site, site) < 700).sort((a, b) => dist(sim.capital(a), site) - dist(sim.capital(b), site)).slice(0, 3);
+  const faithful = living(sim).filter((r) => claim.has(r.religion) && r.id !== (now?.id) && dist(sim.capital(r) || site, site) < 700).sort((a, b) => dist(sim.capital(a) || site, site) - dist(sim.capital(b) || site, site)).slice(0, 3);
   const at = site.town != null ? sim.settlements[site.town] : site;
   const id = sim.log({
     cat: 'religion', sub: 'shrine', title: fell ? `${site.name} falls to unbelievers` : `${site.name} is restored to the faithful`,

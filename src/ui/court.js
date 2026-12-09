@@ -1,4 +1,5 @@
 // The part of a realm's card that shows who rules it.
+import { songsAboutCard } from './song.js';
 import { aimCard } from './aim.js';
 import { bodyCard, brief } from './body.js';
 import { mindCard } from './mind.js';
@@ -44,6 +45,7 @@ export function courtCard(sim, realm, c, eventRow) {
     <div data-tip="stress">${meter('Strain', Math.min(1, c.stress / 100))}</div>
     ${mindCard(c.mind, { female: c.female, strain: false })}
     ${aimCard(sim, c)}
+    ${songsAboutCard(sim, c.id)}
     ${bodyCard(sim, c)}
     ${generals(sim, realm)}
     <details data-keep="talents"><summary>Talents</summary>${ATTRS.map((k) => meter(cap(k), c[k])).join('')}</details>

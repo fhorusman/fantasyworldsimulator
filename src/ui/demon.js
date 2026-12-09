@@ -1,5 +1,6 @@
 // What the cards and the journal say about the demon sovereign, its dominions, the heroes who answer it,
 // and the realms still carrying the stain of having served it.
+import { songsAboutCard } from './song.js';
 import { aimCard, metCard, heartCard } from './aim.js';
 import { bodyCard, marksList } from './body.js';
 import { mindCard } from './mind.js';
@@ -106,6 +107,7 @@ export function heroCard(sim, id) {
     ])
     + mindCard(c.mind, { female: c.female, alive: c.alive, strain: false })
     + aimCard(sim, c)
+    + songsAboutCard(sim, c.id)
     + bodyCard(sim, c)
     + metCard(sim, h)
     + traitList(h)

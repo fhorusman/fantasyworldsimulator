@@ -10,6 +10,7 @@ import { fullName } from './realms.js';
 import * as mind from './mind.js';
 import { addOpinion, grievance, contacts } from './diplomacy.js';
 import { REGIONS, SPECIAL, SIDED, AIM, SHOWS, GOT, CHANGES, SCAR_NAMES, woundWords } from './body-data.js';
+import * as song from './song.js';
 
 const A = Object.fromEntries(AXIS_KEYS.map((k, i) => [k, i]));
 const MOCK_GAP = 25; // years between one court's mocking of the same ruler
@@ -110,6 +111,7 @@ function tell(sim, c, w) {
     text: `${name}, ${role}${sim.realms[c.realm] ? ` of ${sim.realms[c.realm].name}` : ''}, ${woundWords(w).startsWith('lost') ? woundWords(w) : `was left with ${woundWords(w)}`}, ${GOT[w.got].said}.`,
     fields: [['Who', name], ['Wound', woundWords(w)], ['How it was got', GOT[w.got].said]],
   });
+  song.scar(sim, c, w, net(sim, c));
 }
 
 // ---- how others read what they see ----------------------------------------------
@@ -140,6 +142,8 @@ export function reading(sim, c, w, culture) {
 export function standing(sim, c, culture) {
   let awe = 0, scorn = 0;
   for (const w of woundsOf(c)) { if (w.sev < 2 && !w.change) continue; const r = reading(sim, c, w, culture); awe = Math.max(awe, r.awe) + Math.min(awe, r.awe) * 0.25; scorn = Math.max(scorn, r.scorn) + Math.min(scorn, r.scorn) * 0.25; }
+  const sung = song.scarFame(sim, c.id, culture);
+  awe += sung.awe; scorn += sung.scorn;
   const m = c.mind;
   if (m) scorn *= clamp(1 - (mind.facet(m, 'humour') - 50) / 150 - (mind.facet(m, 'discipline') - 50) / 220, 0.5, 1.4);
   if (c.epithet?.rank >= 4) { awe *= 1.2; scorn *= 0.8; }

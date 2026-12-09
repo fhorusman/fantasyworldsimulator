@@ -40,6 +40,7 @@ import { prophecyCard } from './prophecy.js';
 import { outerCard, ageCard } from './outer.js';
 import { cultureCard, realmCulture, cultureLink, townsOf } from './culture.js';
 import { townCulture } from '../sim/culture.js';
+import { songCard } from './song.js';
 
 const about = (e) => ({ year: e.year, realms: e.realms, hands: e.hands });
 export const eventRow = (e, { snippet = true } = {}) => `<button type="button" class="ev" data-go="event:${e.id}">${img(eventSpec(e), 26)}<span><b>${withRulers(e.title, about(e))}</b><small>Year ${e.year} · ${esc(CATS[e.cat].label)}</small>${snippet ? `<span class="snip">${withRulers(said(e), about(e))}</span>` : ''}</span></button>`;
@@ -253,6 +254,7 @@ export function inspect(sim, item, { pins, follows } = {}) {
       return beastCard(sim, b) + `<div class="actions">${storyButton(`beast:${b.id}`, 'Story of this beast')}</div>` + history(sim, b.history, `beast:${b.id}`);
     }
     case 'sovereign': { const f = sovereignOf(sim, item.id); return sovereignCard(sim, item.id) + (f ? history(sim, f.s.events, `sovereign:${item.id}`) : ''); }
+    case 'song': return songCard(sim, item.id);
     case 'camp': return frontCard(sim, item.id);
     case 'castle': return castleCard(sim, item.id);
     case 'hero': { const h = sim.demon.heroes[item.id]; return heroCard(sim, item.id) + `<div class="actions">${storyButton(`hero:${item.id}`, 'Story of this road')}</div>` + history(sim, h.events, `hero:${item.id}`); }
@@ -350,7 +352,7 @@ export function locate(sim, item) {
     case 'person': { const c = sim.chars[item.id]; const r = c?.realm != null ? sim.realms[c.realm] : null; return r ? at(sim.settlements[r.capital], 400) : null; }
     case 'band': return at(sim.bands[item.id], 300);
     case 'holy': return at(sim.holy.sites[item.id], 260);
-    case 'rite': return null;
+    case 'rite': case 'song': return null;
     case 'outer': return at(sim.outer.gods[item.id], 260);
     case 'age': { const a = sim.ages.list[item.id]; const e = sim.events[a.event]; return e && e.x != null ? at(e, 200) : null; }
     case 'prophecy': return at(sim.settlements[sim.prophecy.list[item.id].town], 260);

@@ -132,11 +132,11 @@ function fresh(sim, realm, towns) {
   return c;
 }
 
-// a daughter begins as a copy: the same leanings, customs, sayings and songs
+// a daughter begins as a copy: the same leanings, customs and sayings; the songs follow when the year's songs are settled (stage 43)
 function inherit(sim, origin, name) {
   const { rng } = sim.culture;
   const c = blank(sim, {
-    name, parent: origin.id, people: origin.people, axes: origin.axes.slice(), customs: { ...origin.customs }, sayings: origin.sayings.slice(), songs: origin.songs.slice(), coined: origin.coined.slice(),
+    name, parent: origin.id, people: origin.people, axes: origin.axes.slice(), customs: { ...origin.customs }, sayings: origin.sayings.slice(), songs: [], coined: origin.coined.slice(),
     bent: origin.bent.map((v) => v * 0.4 + rng.range(-0.08, 0.08)),
   });
   note(sim, c, `Parted from the ${origin.name.replace(/^Ways/, 'ways')}.`);

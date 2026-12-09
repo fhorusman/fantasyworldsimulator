@@ -1,5 +1,6 @@
 // Realms and the people who rule them: succession, coups, uprisings, hordes, rise and fall.
 import { lingering, legitimacyFrom as bodyLegitimacy, wound } from './body.js';
+import { legit as songLegit } from './song.js';
 import { bodyWays } from './culture-data.js';
 import { cultureOf } from './culture.js';
 import { plotting } from './mind.js';
@@ -394,7 +395,7 @@ export function internalPolitics(sim) {
     const wonders = sim.wonders.filter((w) => w.alive && sim.settlements[w.settlement].realm === realm.id).length;
     const target = clamp(64 + (realm.legitimacy - 60) * 0.25 - realm.corruption * 0.24 - realm.exhaustion * 0.32 - unrest * 0.35 + ((ruler?.wisdom ?? 0.5) - 0.5) * 24 + temperOf(sim, realm).stab + 1 + wonders * 7 - Math.max(0, places.length - 16) * 1.1, 4, 96);
     realm.stability = clamp(realm.stability + (target - realm.stability) * 0.14, 0, 100);
-    const legTarget = 58 + bodyLegitimacy(sim, realm) + ((ruler?.charisma ?? 0.5) - 0.5) * 40 + temperOf(sim, realm).leg + wonders * 5 - Math.max(0, realm.corruption - 50) * 0.35 - realm.exhaustion * 0.2 + 8 * grace(sim, realm, 'sun') + legitimacyFrom(sim, realm);
+    const legTarget = 58 + bodyLegitimacy(sim, realm) + songLegit(sim, realm) + ((ruler?.charisma ?? 0.5) - 0.5) * 40 + temperOf(sim, realm).leg + wonders * 5 - Math.max(0, realm.corruption - 50) * 0.35 - realm.exhaustion * 0.2 + 8 * grace(sim, realm, 'sun') + legitimacyFrom(sim, realm);
     realm.legitimacy = clamp(realm.legitimacy + (legTarget - realm.legitimacy) * 0.07, 0, 100);
     realm.prestige = clamp(realm.prestige * 0.985 + wonders * 0.4 + places.length * 0.03, 0, 200);
     if (!ruler) continue;

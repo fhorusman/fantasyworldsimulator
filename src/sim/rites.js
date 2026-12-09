@@ -84,7 +84,7 @@ function greatRite(sim, rel) {
   F.next = sim.year + rng.int(10, 30); F.last = sim.year; rite.held++; R.tally.held++;
   if (out === 'ordinary') { effect(sim, realm, def[5], 0.4 * power); return; }
   const at = cap || places[0], who = `${folk.titleOf(priest)} ${folk.fullName(priest)}`;
-  const base = `${who}, a ${folk.traitText(priest)} ${RACES[priest.race].one.toLowerCase()}, led ${def[0]} at ${at.name}, ${rite.season}: ${realm.name} ${def[1]}${pay ? '' : ', though the court paid little for it'}`;
+  const base = `${who}, ${folk.aTraits(priest)} ${RACES[priest.race].one.toLowerCase()}, led ${def[0]} at ${at.name}, ${rite.season}: ${realm.name} ${def[1]}${pay ? '' : ', though the court paid little for it'}`;
   if (out === 'blessed') {
     rite.blessed++; R.tally.blessed++;
     effect(sim, realm, def[5], power);
